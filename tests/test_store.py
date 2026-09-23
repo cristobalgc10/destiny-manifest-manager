@@ -16,6 +16,26 @@ from test_manifest import make_archive
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "set TEST_DATABASE_URL for PostgreSQL integration")
 class StoreTests(unittest.TestCase):
+    def test_metric_write_failure_after_commit_keeps_run_published(self):
+        class BrokenMetricStream(StringIO):
+            def write(self, value):
+                if '"phase":"commit"' in value:
+                    raise BrokenPipeError("metric output closed")
+                return super().write(value)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                with patch("manifest_manager.metrics.sys.stderr", BrokenMetricStream()):
+                    capture = import_files(store, "v1", {"es": archive}, {"es": "/first"}, root / "data")
+                self.assertEqual(store.current_capture_id(), capture)
+                self.assertEqual(store.get("es", "Items", "1")["body"]["name"], "A")
+                self.assertEqual(store.latest_runs(1)[0]["status"], "published")
+
     def test_low_disk_after_staging_preserves_pointer_and_reclaims_space(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
             root = Path(tmp)

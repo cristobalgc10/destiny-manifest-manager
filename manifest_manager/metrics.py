@@ -7,7 +7,12 @@ from datetime import datetime, timezone
 
 
 def emit_metric(record: dict) -> None:
-    print(json.dumps(record, separators=(",", ":"), ensure_ascii=False), file=sys.stderr, flush=True)
+    encoded = json.dumps(record, separators=(",", ":"), ensure_ascii=False)
+    try:
+        print(encoded, file=sys.stderr, flush=True)
+    except (OSError, ValueError):
+        # Metrics must not change the result of an import, especially after commit.
+        pass
 
 
 class PhaseMetric:

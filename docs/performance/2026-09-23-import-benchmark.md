@@ -53,6 +53,7 @@ La meta provisional de 15 minutos se cumple en estos dos casos acotados. No hay 
 | Falta de espacio tras staging | `test_low_disk_after_staging_preserves_pointer_and_reclaims_space` | Puntero anterior, ejecución fallida, staging vacío. |
 | Fallo antes del commit | `test_stage_cleanup_rolls_back_with_failed_publication` | Puntero anterior; rollback de la limpieza y posterior recuperación. |
 | Interrupción real durante `COPY` | Reinicio del mini PC y recuperación del clon | 387.110 filas retiradas; puntero 2 conservado. |
+| Error de stderr después de commit | `test_metric_write_failure_after_commit_keeps_run_published` | Captura y ejecución siguen publicadas. |
 | 13 ZIP reempaquetados | Ensayo interrumpido por caída del host | Tiempo total y estabilidad sin verificar. |
 
-La suite final ejecutó 32 pruebas con cero fallos en PostgreSQL exclusivo de pruebas. Las pruebas sintéticas no sustituyen una actualización real de Bungie.
+La suite final ejecutó 33 pruebas con cero fallos en PostgreSQL exclusivo de pruebas. Las pruebas sintéticas no sustituyen una actualización real de Bungie.

@@ -8,7 +8,7 @@
 | Idiomas independientes, fallo de idioma y captura con misma versión | [`test_runner.py`](../tests/test_runner.py) con almacén simulado | Mismo comando, sin red ni PostgreSQL |
 | Publicación e histórico, recuentos, idioma incompleto, reconstrucción, cambios de idiomas, reutilización, ZIP reempaquetado, rollback y falta de espacio | [`test_store.py`](../tests/test_store.py) | Requiere `TEST_DATABASE_URL` hacia PostgreSQL **exclusivo de pruebas**. Cada prueba ejecuta `TRUNCATE ... RESTART IDENTITY CASCADE`. Nunca usar base con datos que deban conservarse. |
 
-[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 32 pruebas en `docker-minipc` contra el proyecto desechable `manifestperf_test` (0 fallos). No hay CI, lint, comprobación de tipos ni gate de build configurados.
+[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 33 pruebas en `docker-minipc` contra el proyecto desechable `manifestperf_test` (0 fallos). No hay CI, lint, comprobación de tipos ni gate de build configurados.
 
 ## Gates manuales actuales
 
@@ -16,6 +16,7 @@
 - `status`, `snapshots` y `capacity` permiten inspeccionar publicaciones, fallos y espacio. El README registra una importación real de 13 idiomas y prueba de restauración; son medidas históricas, no gates automáticos.
 - Revisar `git diff`, pruebas aplicables y capacidad antes de publicar versión nueva.
 - Cada importación emite una línea JSON por fase en stderr con `run_id`, idioma, duración, filas, bytes y resultado. Las fases iniciales incluyen conservación/descarga, inspección, `COPY`, validación, inserción de revisiones, comparación, limpieza y commit. No se registran JSON del Manifest ni credenciales.
+- La emisión de métricas es tolerante a errores de escritura en stderr: si falla, la importación conserva su resultado y `import_run` no se marca fallida tras un commit válido. Una prueba PostgreSQL fuerza el fallo justo al emitir la métrica `commit`.
 - La limpieza de `stage_row` usa `TRUNCATE` dentro de la transacción de publicación o recuperación y devuelve espacio físico. Los tests PostgreSQL comprueban rollback del puntero y de staging ante fallo posterior a la limpieza.
 
 ## Deseados, aún sin automatizar
