@@ -16,6 +16,7 @@
 - `status`, `snapshots` y `capacity` permiten inspeccionar publicaciones, fallos y espacio. El README registra una importación real de 13 idiomas y prueba de restauración; son medidas históricas, no gates automáticos.
 - Revisar `git diff`, pruebas aplicables y capacidad antes de publicar versión nueva.
 - Cada importación emite una línea JSON por fase en stderr con `run_id`, idioma, duración, filas, bytes y resultado. Las fases iniciales incluyen conservación/descarga, inspección, `COPY`, validación, inserción de revisiones, comparación, limpieza y commit. No se registran JSON del Manifest ni credenciales.
+- La limpieza de `stage_row` usa `TRUNCATE` dentro de la transacción de publicación o recuperación y devuelve espacio físico. Los tests PostgreSQL comprueban rollback del puntero y de staging ante fallo posterior a la limpieza.
 
 ## Deseados, aún sin automatizar
 

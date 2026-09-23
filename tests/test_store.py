@@ -16,6 +16,54 @@ from test_manifest import make_archive
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "set TEST_DATABASE_URL for PostgreSQL integration")
 class StoreTests(unittest.TestCase):
+    def test_failed_run_reclaims_staging_storage(self):
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+            store.connection.commit()
+            run = store.start_run("bulk")
+            store.connection.execute(
+                """INSERT INTO stage_row(run_id,locale,type,key,digest,body,columns)
+                SELECT %s,'es','Items',g::text,'digest','{}'::jsonb,'{}'::jsonb
+                FROM generate_series(1,20000) g""",
+                (run,),
+            )
+            store.connection.commit()
+            before = store.connection.execute("SELECT pg_total_relation_size('stage_row') AS bytes").fetchone()["bytes"]
+            store.connection.commit()
+            self.assertGreater(before, 1024 * 1024)
+            store.fail_run(run, "injected")
+            after = store.connection.execute("SELECT pg_total_relation_size('stage_row') AS bytes").fetchone()["bytes"]
+            self.assertLess(after, 1024 * 1024)
+            self.assertEqual(store.connection.execute("SELECT count(*) AS n FROM stage_row").fetchone()["n"], 0)
+
+    def test_stage_cleanup_rolls_back_with_failed_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                first = import_files(store, "v1", {"es": archive}, {"es": "/one"}, root / "data")
+                run = store.start_run("v2")
+                store.stage_rows(run, "es", rows_from_archive(archive))
+                store.connection.execute("""CREATE FUNCTION fail_capture_update_test() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'injected'; END $$""")
+                store.connection.execute("""CREATE TRIGGER fail_capture_update BEFORE UPDATE ON capture
+                FOR EACH ROW EXECUTE FUNCTION fail_capture_update_test()""")
+                store.connection.commit()
+                with self.assertRaisesRegex(Exception, "injected"):
+                    store.publish(run, "v2", {"es": (archive, inspect_archive(archive), "/two")}, {"es"})
+                store.connection.rollback()
+                self.assertEqual(store.current_capture_id(), first)
+                self.assertEqual(store.connection.execute("SELECT count(*) AS n FROM stage_row").fetchone()["n"], 1)
+                store.fail_run(run, "injected")
+                self.assertEqual(store.connection.execute("SELECT count(*) AS n FROM stage_row").fetchone()["n"], 0)
+                store.connection.execute("DROP TRIGGER fail_capture_update ON capture")
+                store.connection.execute("DROP FUNCTION fail_capture_update_test()")
+                store.connection.commit()
+
     def test_repackaged_archive_is_processed_without_false_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

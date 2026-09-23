@@ -94,7 +94,12 @@ class Store:
 
     def recover_interrupted(self) -> None:
         with self.connection.transaction():
-            self.connection.execute("DELETE FROM stage_row WHERE run_id IN (SELECT id FROM import_run WHERE status = 'running')")
+            pending = self.connection.execute(
+                """SELECT EXISTS(SELECT 1 FROM import_run WHERE status='running')
+                       OR EXISTS(SELECT 1 FROM stage_row LIMIT 1) AS needs_cleanup"""
+            ).fetchone()["needs_cleanup"]
+            if pending:
+                self.connection.execute("TRUNCATE stage_row")
             self.connection.execute(
                 "UPDATE import_run SET status = 'interrupted', finished_at = now(), error = 'process stopped before publication' WHERE status = 'running'"
             )
@@ -111,7 +116,7 @@ class Store:
     def fail_run(self, run_id: uuid.UUID, error: str) -> None:
         self.connection.rollback()
         with self.connection.transaction():
-            self.connection.execute("DELETE FROM stage_row WHERE run_id = %s", (run_id,))
+            self.connection.execute("TRUNCATE stage_row")
             self.connection.execute(
                 "UPDATE import_run SET status = 'failed', error = %s, finished_at = now() WHERE id = %s",
                 (error[:2000], run_id),
@@ -301,7 +306,7 @@ class Store:
                 (capture_id,),
             )
             with PhaseMetric(str(run_id), None, "cleanup"):
-                self.connection.execute("DELETE FROM stage_row WHERE run_id=%s", (run_id,))
+                self.connection.execute("TRUNCATE stage_row")
             self.connection.execute(
                 "UPDATE capture SET published_at=clock_timestamp() WHERE id=%s", (capture_id,)
             )
