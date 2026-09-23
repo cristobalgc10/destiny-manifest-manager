@@ -35,4 +35,6 @@ class Command(BaseCommand):
                 ).rowcount
                 store.connection.commit()
                 cursor = upper
+            store.connection.execute("ANALYZE definition_search")
+            store.connection.commit()
         self.stdout.write(f"Indexed {indexed} revisions through id {cursor}")

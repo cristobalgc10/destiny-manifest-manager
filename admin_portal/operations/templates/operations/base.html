@@ -4,6 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Universo Destiny{% endblock %}</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #0d1320; color: #e8edf7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { display: flex; flex-wrap: wrap; gap: .75rem; padding: 1rem max(1rem, calc((100vw - 76rem) / 2)); border-bottom: 1px solid #33425b; background: #172338; }
+    main { max-width: 76rem; margin: auto; padding: 1.5rem 1rem 4rem; }
+    h1 { font-size: 1.8rem; margin: 0 0 1.5rem; }
+    h2 { font-size: 1.2rem; margin-top: 0; }
+    a { color: #8fc8ff; }
+    a:hover { color: #c7e5ff; }
+    section { padding: 1.2rem; margin: 0 0 1rem; border: 1px solid #34445f; border-radius: .65rem; background: #172338; }
+    ul { padding-left: 1.25rem; overflow-wrap: anywhere; }
+    li { margin: .25rem 0; }
+    form { margin: .75rem 0; }
+    label { display: inline-flex; flex-direction: column; gap: .25rem; margin: .25rem .75rem .25rem 0; }
+    input, select, button { font: inherit; border-radius: .35rem; padding: .45rem .7rem; }
+    input, select { color: inherit; background: #0d1728; border: 1px solid #5b6c86; max-width: 100%; }
+    button { color: #07172b; background: #8fc8ff; border: 0; cursor: pointer; font-weight: 600; }
+    button:hover { background: #c7e5ff; }
+    table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #34445f; padding: .55rem; text-align: left; vertical-align: top; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: .5rem; background: #07101e; }
+    [role=status] { padding: .7rem; border: 1px solid #557396; border-radius: .4rem; }
+  </style>
 </head>
 <body>
   <header><a href="/admin/">Universo Destiny · Administración</a> · <a href="/admin/schedule/">Horario</a> · <a href="/admin/captures/">Capturas</a> · <a href="/admin/explore/">Explorador</a> · <a href="/admin/telegram/">Telegram</a></header>

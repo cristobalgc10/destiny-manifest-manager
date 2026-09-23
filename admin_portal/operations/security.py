@@ -43,6 +43,7 @@ def record_failure(request) -> None:
         if attempt.failures >= MAX_FAILURES:
             attempt.blocked_until = now + WINDOW
         attempt.save()
+        AuditEvent.objects.create(actor=None, action="auth.login.failed", details={"identity_hash": attempt.key})
 
 
 class RateLimitedLoginView(LoginView):

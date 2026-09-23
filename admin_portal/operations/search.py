@@ -19,6 +19,8 @@ def search_definitions(
     query = query.strip()
     if len(query) > 200 or len(type_filter) > 200:
         raise ValueError("search filters are too long")
+    if cursor is not None and (len(cursor[0]) > 200 or len(cursor[1]) > 512):
+        raise ValueError("cursor is too long")
     escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     with Store(_database_url()) as store:
         rows = store.connection.execute(

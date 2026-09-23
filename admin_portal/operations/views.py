@@ -155,6 +155,8 @@ def definition_page(request):
 def compare_page(request):
     if not request.user.is_staff:
         raise PermissionDenied
+    if not request.GET.get("old") or not request.GET.get("new"):
+        raise Http404
     old_context = _capture(request, "old")
     new_context = _capture(request, "new")
     if old_context is None or new_context is None:

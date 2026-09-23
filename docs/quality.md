@@ -32,3 +32,11 @@ Antes del despliegue se añadió una regresión: `progress` consulta una base an
 - CI, lint y type checking, si se aprueban como gates.
 
 El código valida `quick_check`, esquema, JSON, recuentos, SHA-256 y publicación transaccional. La suite sin PostgreSQL no prueba commit ni consultas reales. La suite PostgreSQL usa datos sintéticos y no demuestra capacidad ni tiempos de producción.
+
+## Portal administrativo
+
+**IMPLEMENTADO:** `python manage.py test admin_portal.operations` en PostgreSQL exclusivo de pruebas cubre acceso, horario y cambios de hora, cola/trabajador, panel, búsqueda histórica, explorador, cifrado y avisos Telegram, limitación de intentos, bootstrap del administrador y rol restringido. `python manage.py makemigrations --check --dry-run` comprueba migraciones. Los tests de integración Django crean `test_manifest` y las tablas del gestor mediante `Store.initialize()`; `TransactionTestCase` y el helper de pruebas limpian las tablas **solo en esa base desechable**. No apuntes `DATABASE_URL` de Compose de pruebas a producción.
+
+El ensayo en un clon de datos reales debe medir tamaño de `definition_search`, backfill y latencia de búsqueda antes del despliegue operativo. `python manage.py check --deploy` debe ejecutarse con secretos fuertes y ajustes de HTTPS de un entorno de prueba. Las advertencias de HSTS para subdominios y preload se evaluarán al definir el dominio y proxy públicos; no se activan por defecto para el acceso local.
+
+**Verificado el 24 de septiembre de 2026:** 50 pruebas Django y 43 del gestor sin fallos en Compose aislado; migraciones sincronizadas; `check --deploy` sin avisos con configuración HTTPS de ensayo. El [informe de despliegue](operations/2026-09-24-admin-portal-rollout.md) registra mediciones del índice y ensayos HTTP/worker en clon y producción. El acceso público, Telegram real y una actualización posterior de Bungie siguen sin ensayo.

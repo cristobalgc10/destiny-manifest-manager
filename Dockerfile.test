@@ -6,6 +6,7 @@ COPY manifest_manager /app/manifest_manager
 COPY admin_portal /app/admin_portal
 COPY manage.py /app/manage.py
 COPY tests /app/tests
+COPY scripts /app/scripts
 RUN pip install --no-cache-dir .
 
 CMD ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]

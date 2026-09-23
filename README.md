@@ -1,6 +1,6 @@
 # Destiny 2 Manifest Manager
 
-Gestor interno del Manifest de Destiny 2. Descubre y conserva independientemente todos los idiomas publicados por Bungie, importa todas sus tablas de definiciones y permite consultar capturas y cambios. Esta entrega no publica una API ni obtiene las actividades activas del juego.
+Gestor interno del Manifest de Destiny 2 con CLI y portal privado de administración. Descubre y conserva independientemente todos los idiomas publicados por Bungie, importa todas sus tablas de definiciones y permite consultar capturas y cambios. No publica una API para jugadores ni obtiene las actividades activas del juego.
 
 ## Requisitos
 
@@ -12,10 +12,13 @@ Gestor interno del Manifest de Destiny 2. Descubre y conserva independientemente
 
 1. Copia `.env.example` a `.env` y rellena la contraseña, la clave de Bungie y `MANIFEST_DATA_DIR` con una ruta **absoluta del mini PC**. `.env` está excluido de Git.
 2. Crea ese directorio en el mini PC y comprueba que tiene espacio suficiente. El contexto Docker remoto interpreta los bind mounts en el mini PC, aunque Compose se ejecute desde Windows.
-3. Ejecuta `docker --context docker-minipc compose up -d --build` desde este proyecto.
-4. Consulta `docker --context docker-minipc compose logs -f manager` y `docker --context docker-minipc compose run --rm manager status`.
+3. Añade a `.env` `DJANGO_SECRET_KEY`, `TELEGRAM_ENCRYPTION_KEY` (clave Fernet), `PORTAL_DB_PASSWORD` (distinta de PostgreSQL), `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` y `PORTAL_HTTPS`. La plantilla documenta los nombres; genera secretos aleatorios y conserva también la clave Fernet al hacer copias de recuperación.
+4. Antes de actualizar una instalación existente, crea y comprueba un volcado `pg_dump -Fc` y copia los originales. Aplica el procedimiento de [despliegue del portal](docs/operations/admin-portal.md), que ensaya migraciones y backfill en un clon antes de iniciar el nuevo trabajador.
+5. Consulta `docker --context docker-minipc compose logs -f manager` y `docker --context docker-minipc compose run --rm manager status`.
 
-El gestor comprueba Bungie al arrancar y después cada hora en el minuto 17 UTC. Lee todas las entradas de `mobileWorldContentPaths` en cada sondeo: si cambia la versión, una ruta o el conjunto de idiomas, prepara una nueva captura completa. Cada original se guarda en `archives/<idioma>/`. Las ejecuciones manuales y programadas comparten un bloqueo en PostgreSQL. Un idioma incompleto o inválido detiene la publicación de todos; los fallos se registran en `import_run` y no alteran el catálogo publicado.
+El trabajador consulta la programación guardada en PostgreSQL; inicialmente comprueba Bungie cada hora en el minuto 17 UTC. Lee todas las entradas de `mobileWorldContentPaths` en cada sondeo: si cambia la versión, una ruta o el conjunto de idiomas, prepara una nueva captura completa. Cada original se guarda en `archives/<idioma>/`. Las ejecuciones manuales y programadas comparten un bloqueo en PostgreSQL. Un idioma incompleto o inválido detiene la publicación de todos; los fallos se registran en `import_run` y no alteran el catálogo publicado.
+
+El portal se limita inicialmente a `127.0.0.1:8097` en el mini PC. Se accede desde otro equipo con un túnel SSH a ese puerto y `http://localhost:8097/admin/`. Una sola cuenta administradora se crea con `bootstrap_admin`; la contraseña inicial se escribe en un archivo privado, nunca en el log. El portal ofrece estado, programación, cola de acciones, capturas, búsqueda e historial, comparación por campos y avisos Telegram. No ejecuta importaciones dentro de peticiones HTTP.
 
 ## Comandos
 

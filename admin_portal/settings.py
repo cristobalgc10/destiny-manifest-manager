@@ -11,21 +11,26 @@ DEBUG = False
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()]
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
 
-database_url = os.environ["DATABASE_URL"]
-database = urlsplit(database_url)
-if database.scheme not in ("postgres", "postgresql") or not database.hostname or not database.path.strip("/"):
-    raise ValueError("DATABASE_URL must be a PostgreSQL URL with host and database")
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": unquote(database.path.lstrip("/")),
-        "USER": unquote(database.username or ""),
-        "PASSWORD": unquote(database.password or ""),
-        "HOST": database.hostname,
+database_url = os.getenv("DATABASE_URL")
+if database_url:
+    database = urlsplit(database_url)
+    if database.scheme not in ("postgres", "postgresql") or not database.hostname or not database.path.strip("/"):
+        raise ValueError("DATABASE_URL must be a PostgreSQL URL with host and database")
+    database_config = {
+        "NAME": unquote(database.path.lstrip("/")), "USER": unquote(database.username or ""),
+        "PASSWORD": unquote(database.password or ""), "HOST": database.hostname,
         "PORT": database.port or 5432,
-        "CONN_MAX_AGE": 60,
     }
-}
+else:
+    required = ("PGHOST", "PGDATABASE", "PGUSER", "PGPASSWORD")
+    if any(not os.getenv(name) for name in required):
+        raise ValueError("Set DATABASE_URL or all PGHOST, PGDATABASE, PGUSER and PGPASSWORD")
+    database_config = {
+        "NAME": os.environ["PGDATABASE"], "USER": os.environ["PGUSER"],
+        "PASSWORD": os.environ["PGPASSWORD"], "HOST": os.environ["PGHOST"],
+        "PORT": int(os.getenv("PGPORT", "5432")),
+    }
+DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", **database_config, "CONN_MAX_AGE": 60}}
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -45,6 +50,9 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "admin_portal.urls"
+LANGUAGE_CODE = "es"
+TIME_ZONE = "Europe/Madrid"
+USE_TZ = True
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -73,3 +81,7 @@ _https = os.getenv("PORTAL_HTTPS", "0") == "1"
 SESSION_COOKIE_SECURE = _https
 CSRF_COOKIE_SECURE = _https
 SECURE_SSL_REDIRECT = _https
+SECURE_HSTS_SECONDS = int(os.getenv("PORTAL_HSTS_SECONDS", "3600")) if _https else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _https and os.getenv("PORTAL_HSTS_SUBDOMAINS", "0") == "1"
+SECURE_HSTS_PRELOAD = _https and os.getenv("PORTAL_HSTS_PRELOAD", "0") == "1"
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if os.getenv("PORTAL_TRUST_PROXY_HTTPS", "0") == "1" else None

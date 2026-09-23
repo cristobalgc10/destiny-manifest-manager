@@ -87,10 +87,11 @@ def main() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "admin_portal.settings")
     django.setup()
     from admin_portal.operations.jobs import queue_due_manifest, recover_running
+    from admin_portal.operations.catalog import _database_url
     from admin_portal.operations.models import JobRequest
     from admin_portal.operations.notifications import retry_due_notifications
 
-    database_url = os.environ["DATABASE_URL"]
+    database_url = _database_url()
     data_dir = Path(os.getenv("DATA_DIR", "/data"))
     api_key = os.environ["BUNGIE_API_KEY"]
     with psycopg.connect(database_url, autocommit=True) as singleton:
