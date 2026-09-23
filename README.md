@@ -64,6 +64,14 @@ Ampliación real a los 13 idiomas anunciados por Bungie el mismo día: `de`, `en
 
 La reserva se elevó a 25 GiB para dar margen a una importación completa y a sus archivos temporales. Falta medir el crecimiento y el tiempo de una **nueva versión real** de Bungie antes de fijar un plazo de conservación o dar por optimizado el rendimiento recurrente.
 
+## Rendimiento de la versión optimizada
+
+Si un original conserva el mismo SHA-256 y el idioma sigue presente, el gestor reutiliza sus recuentos y esquemas de la captura vigente **del mismo idioma**. Mantiene el original y `capture_source` independientes. Un ZIP con bytes distintos se inspecciona y carga aunque sus definiciones no cambien. Cada SQLite se abre una vez por idioma procesado; PostgreSQL compara por conjuntos, inserta solo revisiones nuevas y libera el espacio físico de `stage_row` con `TRUNCATE` transaccional. Las fases emiten duraciones y filas en stderr para localizar el siguiente cuello.
+
+Se probaron uno y dos procesos de staging con cuatro ZIP reales, tres veces cada variante. Las medianas fueron 298,46 s y 283,60 s: un 4,98 % de mejora, por debajo del umbral del 15 % acordado. El código mantiene un proceso. Las medidas SQL y sus límites figuran en el [informe de rendimiento](docs/performance/2026-09-23-import-benchmark.md). Los tiempos de la primera importación documentan la imagen anterior a estas optimizaciones.
+
+En una copia aislada de la captura real, una publicación de 13 idiomas con un ZIP reempaquetado tardó 124,24 s; con los 13 originales idénticos y rutas nuevas, 15,37 s. Ambas conservaron recuentos y esquemas y generaron cero cambios. La prueba de 13 ZIP reempaquetados quedó interrumpida por un reinicio abrupto del mini PC; su tiempo total sigue sin verificar. La recuperación borró staging sin mover el puntero. Consulta el informe antes de usar estos tiempos para planificar una actualización real.
+
 ## Migración y recuperación
 
 Con el gestor detenido (`docker --context docker-minipc compose stop manager`), exporta PostgreSQL. Desde el directorio del proyecto en Windows, el volcado se crea dentro del contenedor remoto y se copia en modo binario:
