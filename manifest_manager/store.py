@@ -354,6 +354,19 @@ class Store:
                     ON CONFLICT (locale,type,key,digest) DO NOTHING""",
                     (run_id,),
                 ).rowcount
+            # The portal migration owns this derived table. Legacy CLI databases
+            # without the portal still publish normally.
+            if self.connection.execute("SELECT to_regclass('definition_search') AS relation").fetchone()["relation"]:
+                self.connection.execute(
+                    """INSERT INTO definition_search(revision_id, locale, type, key, name)
+                    SELECT r.id, r.locale, r.type, r.key,
+                      COALESCE(NULLIF(r.body #>> '{displayProperties,name}', ''),
+                               NULLIF(r.body ->> 'name', ''), '')
+                    FROM revision r JOIN pending_change d
+                      ON d.locale=r.locale AND d.type=r.type AND d.key=r.key AND d.digest=r.digest
+                    WHERE d.kind IN ('added','modified','reappeared')
+                    ON CONFLICT (revision_id) DO NOTHING"""
+                )
             self.connection.execute(
                 """UPDATE pending_change d SET new_revision=r.id FROM revision r
                 WHERE d.kind IN ('added','modified','reappeared')
