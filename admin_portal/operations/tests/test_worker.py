@@ -11,6 +11,8 @@ from admin_portal.operations.models import JobRequest, ManifestSchedule
 from manifest_manager.store import Store
 from manifest_manager.worker import run_one
 
+from .helpers import reset_manifest_store
+
 
 def test_database_url():
     database = settings.DATABASES["default"]
@@ -23,6 +25,7 @@ class WorkerTests(TransactionTestCase):
         ManifestSchedule.objects.get_or_create(pk="manifest")
         with Store(test_database_url()) as store:
             store.initialize()
+            reset_manifest_store(store)
 
     def test_poll_job_uses_existing_store_and_records_success(self):
         job = enqueue("poll", None, request_key="test-poll")

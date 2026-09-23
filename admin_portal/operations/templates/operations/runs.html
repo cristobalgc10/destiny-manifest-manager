@@ -1,0 +1,8 @@
+{% extends "operations/base.html" %}
+{% block title %}Intentos del Manifest{% endblock %}
+{% block content %}
+<h1>Intentos de importación</h1>
+<ul>{% for run in runs %}<li><a href="/admin/runs/{{ run.id }}/">{{ run.version }} · {{ run.status }} · {{ run.started_at|date:"Y-m-d H:i T" }}</a></li>{% empty %}<li>No hay intentos.</li>{% endfor %}</ul>
+{% if previous_page %}<a href="?page={{ previous_page }}">Anterior</a>{% endif %}
+{% if has_next %}<a href="?page={{ next_page }}">Siguiente</a>{% endif %}
+{% endblock %}

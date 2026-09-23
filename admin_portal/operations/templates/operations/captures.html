@@ -1,0 +1,6 @@
+{% extends "operations/base.html" %}
+{% block title %}Capturas del Manifest{% endblock %}
+{% block content %}
+<h1>Capturas</h1>
+<ul>{% for capture in captures %}<li>Captura {{ capture.id }} · {{ capture.version }} · {{ capture.published_at|date:"Y-m-d H:i T" }} · {% for locale in capture.locales %}{{ locale }} {% endfor %}</li>{% empty %}<li>No hay capturas publicadas.</li>{% endfor %}</ul>
+{% endblock %}

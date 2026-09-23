@@ -2,6 +2,40 @@
 {% block title %}Manifest · Administración{% endblock %}
 {% block content %}
 <h1>Manifest</h1>
-<p>Panel de administración privado.</p>
+{% if capture %}
+<section>
+  <h2>Publicada: captura {{ capture.id }}</h2>
+  <p>Versión Bungie: {{ capture.version }}</p>
+  <p>Publicada el {{ capture.published_at|date:"Y-m-d H:i T" }}</p>
+  <p>Idiomas: {% for source in sources %}{{ source.locale }} {% endfor %}</p>
+</section>
+{% else %}<p>Todavía no hay captura publicada.</p>{% endif %}
+<section>
+  <h2>Automatización</h2>
+  <p>Última comprobación: {% if last_checked_at %}{{ last_checked_at|date:"Y-m-d H:i T" }}{% else %}Nunca{% endif %}</p>
+  <p>Próxima comprobación: {% if next_run %}{{ next_run|date:"Y-m-d H:i T" }}{% else %}Pausada{% endif %}</p>
+  <form action="/admin/actions/poll/" method="post">{% csrf_token %}<button type="submit">Comprobar ahora</button></form>
+  <form action="/admin/actions/verify/" method="post">{% csrf_token %}<button type="submit">Verificar originales</button></form>
+</section>
+<section>
+  <h2>Capacidad</h2>
+  <p>Libre: {{ capacity.disk_free_bytes|filesizeformat }}. Reserva: {{ capacity.reserve_bytes|filesizeformat }}.</p>
+  <p>Originales: {{ capacity.originals_bytes|filesizeformat }}. PostgreSQL: {{ capacity.database_bytes|filesizeformat }}.</p>
+</section>
+<section>
+  <h2>Último intento de importación</h2>
+  {% if progress %}
+  <p>Versión: {{ progress.run.version }}. Estado: {{ progress.run.status }}.</p>
+  {% if progress.run.error %}<p>Error: {{ progress.run.error }}</p>{% endif %}
+  <ul>{% for phase in progress.phases %}<li>{{ phase.locale|default:"global" }} · {{ phase.phase }} · {{ phase.status }}</li>{% endfor %}</ul>
+  {% else %}<p>No hay intentos registrados.</p>{% endif %}
+  <h3>Intentos recientes</h3>
+  <ul>{% for run in runs %}<li><a href="/admin/runs/{{ run.id }}/">{{ run.version }} · {{ run.status }}</a></li>{% endfor %}</ul>
+  <p><a href="/admin/runs/">Ver todos los intentos</a></p>
+</section>
+<section>
+  <h2>Tareas del portal</h2>
+  <ul>{% for job in jobs %}<li>{{ job.kind }} · {{ job.status }}{% if job.error %} · {{ job.error }}{% endif %}</li>{% empty %}<li>No hay tareas.</li>{% endfor %}</ul>
+</section>
 <form action="/admin/logout/" method="post">{% csrf_token %}<button type="submit">Salir</button></form>
 {% endblock %}

@@ -2,10 +2,15 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 from django.shortcuts import redirect
+from django.http import Http404
 from django.utils import timezone
+from django.views.decorators.http import require_POST
+from uuid import uuid4
 
+from .catalog import capture_list, dashboard_data, run_detail, run_history
 from .forms import ScheduleForm
-from .models import AuditEvent, ManifestSchedule
+from .jobs import enqueue
+from .models import AuditEvent, JobRequest, ManifestSchedule
 from .scheduling import next_occurrence
 
 
@@ -13,7 +18,57 @@ from .scheduling import next_occurrence
 def dashboard(request):
     if not request.user.is_staff:
         raise PermissionDenied
-    return render(request, "operations/dashboard.html")
+    data = dashboard_data()
+    schedule = ManifestSchedule.objects.get(pk="manifest")
+    data["next_run"] = next_occurrence(schedule.as_spec(), timezone.now())
+    data["last_checked_at"] = schedule.last_checked_at
+    data["jobs"] = JobRequest.objects.order_by("-requested_at")[:10]
+    return render(request, "operations/dashboard.html", data)
+
+
+@login_required
+@require_POST
+def request_action(request, kind):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    if kind not in {"poll", "verify"}:
+        raise Http404
+    key = request.POST.get("request_key") or str(uuid4())
+    job = enqueue(kind, request.user, request_key=key)
+    AuditEvent.objects.create(actor=request.user, action=f"job.{kind}.requested", details={"job_id": str(job.id)})
+    return redirect("portal_dashboard")
+
+
+@login_required
+def captures_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    return render(request, "operations/captures.html", {"captures": capture_list()})
+
+
+@login_required
+def run_page(request, run_id):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    detail = run_detail(run_id)
+    if detail is None:
+        raise Http404
+    return render(request, "operations/run.html", detail)
+
+
+@login_required
+def runs_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    try:
+        page = max(1, int(request.GET.get("page", "1")))
+    except ValueError:
+        raise Http404
+    runs, has_next = run_history(page)
+    return render(request, "operations/runs.html", {
+        "runs": runs, "page": page, "previous_page": page - 1,
+        "next_page": page + 1, "has_next": has_next,
+    })
 
 
 @login_required

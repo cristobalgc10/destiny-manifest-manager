@@ -1,0 +1,8 @@
+{% extends "operations/base.html" %}
+{% block title %}Intento {{ run.id }}{% endblock %}
+{% block content %}
+<h1>Intento {{ run.id }}</h1>
+<p>Versión {{ run.version }} · {{ run.status }}</p>
+{% if run.error %}<p>Error: {{ run.error }}</p>{% endif %}
+<ul>{% for phase in phases %}<li>{{ phase.locale|default:"global" }} · {{ phase.phase }} · {{ phase.status }} · {{ phase.duration_seconds|default:"—" }} s</li>{% endfor %}</ul>
+{% endblock %}

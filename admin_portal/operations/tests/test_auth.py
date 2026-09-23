@@ -7,10 +7,21 @@ import django
 django.setup()
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TransactionTestCase
+from manifest_manager.store import Store
+from admin_portal.operations.models import ManifestSchedule
+
+from .helpers import reset_manifest_store
+from .test_worker import test_database_url
 
 
-class AdminAccessTests(TestCase):
+class AdminAccessTests(TransactionTestCase):
+    def setUp(self):
+        ManifestSchedule.objects.get_or_create(pk="manifest")
+        with Store(test_database_url()) as store:
+            store.initialize()
+            reset_manifest_store(store)
+
     def test_anonymous_dashboard_redirects_to_login(self):
         response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 302)
