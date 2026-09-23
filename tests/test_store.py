@@ -16,6 +16,59 @@ from test_manifest import make_archive
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "set TEST_DATABASE_URL for PostgreSQL integration")
 class StoreTests(unittest.TestCase):
+    def test_low_disk_after_staging_preserves_pointer_and_reclaims_space(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            first_dir, second_dir = root / "first", root / "second"
+            first_dir.mkdir()
+            second_dir.mkdir()
+            first_archive = make_archive(first_dir, {"Items": [(1, {"name": "A"})]})
+            second_archive = make_archive(second_dir, {"Items": [(1, {"name": "B"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                first = import_files(store, "v1", {"es": first_archive}, {"es": "/first"}, root / "data")
+                calls = 0
+
+                def disk_check(*args):
+                    nonlocal calls
+                    calls += 1
+                    if calls == 3:
+                        raise OSError("simulated disk full")
+
+                with patch("manifest_manager.runner.require_space", side_effect=disk_check):
+                    with self.assertRaisesRegex(OSError, "simulated disk full"):
+                        import_files(store, "v2", {"es": second_archive}, {"es": "/second"}, root / "data")
+                self.assertEqual(calls, 3)
+                self.assertEqual(store.current_capture_id(), first)
+                self.assertEqual(store.get("es", "Items", "1")["body"]["name"], "A")
+                self.assertEqual(store.connection.execute("SELECT count(*) AS n FROM stage_row").fetchone()["n"], 0)
+                self.assertEqual(store.latest_runs(1)[0]["status"], "failed")
+
+    def test_invalid_archive_after_staging_preserves_pointer(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            first_dir, second_dir = root / "first", root / "second"
+            first_dir.mkdir()
+            second_dir.mkdir()
+            first_archive = make_archive(first_dir, {"Items": [(1, {"name": "A"})]})
+            second_archive = make_archive(second_dir, {"Items": [(1, {"name": "B"})]})
+            bad_archive = root / "bad.content"
+            bad_archive.write_bytes(b"invalid zip")
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                first = import_files(store, "v1", {"es": first_archive}, {"es": "/first"}, root / "data")
+                with self.assertRaises(ValueError):
+                    import_files(store, "v2", {"es": second_archive, "fr": bad_archive},
+                                 {"es": "/second", "fr": "/bad"}, root / "data")
+                self.assertEqual(store.current_capture_id(), first)
+                self.assertEqual(store.get("es", "Items", "1")["body"]["name"], "A")
+                self.assertEqual(store.connection.execute("SELECT count(*) AS n FROM stage_row").fetchone()["n"], 0)
+                self.assertEqual(store.latest_runs(1)[0]["status"], "failed")
+
     def test_failed_run_reclaims_staging_storage(self):
         with Store(os.environ["TEST_DATABASE_URL"]) as store:
             store.initialize()

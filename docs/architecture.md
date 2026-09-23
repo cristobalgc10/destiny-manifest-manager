@@ -6,9 +6,9 @@
 | --- | --- |
 | [`cli.py`](../manifest_manager/cli.py) | Argumentos, sondeo al iniciar y cada hora en minuto 17 UTC, bloqueo, consultas y salida JSON o stderr. |
 | [`source.py`](../manifest_manager/source.py) | API de Bungie, validación de metadatos/URL, descarga y originales por SHA-256 e idioma. |
-| [`archive.py`](../manifest_manager/archive.py) | Descomprime ZIP con SQLite, `quick_check`, descubre tablas, lee filas y calcula digest canónico. |
-| [`runner.py`](../manifest_manager/runner.py) | Coordina sondeo/importación local, reserva de disco, staging y publicación. |
-| [`store.py`](../manifest_manager/store.py) | Esquema, staging, revisiones, presencias, eventos, puntero vigente y consultas PostgreSQL. |
+| [`archive.py`](../manifest_manager/archive.py) | Descomprime ZIP con SQLite, `quick_check`, descubre tablas y calcula digest canónico con una apertura SQLite por idioma procesado. |
+| [`runner.py`](../manifest_manager/runner.py) | Coordina sondeo/importación local, reserva de disco, reutilización por SHA dentro del idioma, staging y publicación. |
+| [`store.py`](../manifest_manager/store.py) | Esquema, staging, comparación por conjuntos, revisiones, presencias, eventos, puntero vigente y consultas PostgreSQL. |
 | [`diff.py`](../manifest_manager/diff.py) | Diferencias recursivas de campos para CLI. |
 
 ```mermaid
@@ -26,9 +26,10 @@ flowchart LR
 
 1. `run` inicia un sondeo y lo repite cada hora en minuto 17 UTC; `poll` lo ejecuta una vez. `fetch_metadata` llama `GET /Platform/Destiny2/Manifest/` con `X-API-Key` y lee `Response.version` y **todas** las rutas de `mobileWorldContentPaths`. No se presupone una hora oficial de Bungie.
 2. Si coinciden versión y mapa de rutas de la última captura publicada, no importa. Cambiar versión, ruta o conjunto de idiomas desencadena **captura completa de todos los idiomas anunciados**, incluso con la misma versión Bungie. Esta cobertura total es decisión vigente. CLI toma bloqueo asesor de PostgreSQL y marca ejecuciones `running` anteriores como `interrupted`.
-3. Comprueba espacio libre. Por idioma anunciado descarga `.content` a `archives/<locale>/<sha256>.content`, lo inspecciona, extrae SQLite a `/data/tmp`, verifica `quick_check`, tabla/clave/JSON y carga filas a `stage_row` mediante `COPY`. `import-local` usa el mismo procesamiento para los ficheros indicados.
-4. `publish` exige todos los idiomas esperados, compara recuentos por tabla con staging y vuelve a comprobar SHA-256. En una transacción inserta `capture`, `capture_source`, revisiones, intervalos de `presence`, `change_event` y actualiza `catalog_pointer`. El fallo antes del commit no cambia el catálogo visible. Los originales ya guardados pueden permanecer en disco.
-5. Un error marca `import_run` como `failed` y la siguiente ejecución puede reintentar. No hay comando de rollback del puntero ni reversión automática. El README explica restauración mediante volcado y originales.
+3. Comprueba espacio libre y conserva cada `.content` en `archives/<locale>/<sha256>.content`. Si SHA-256 y presencia vigente coinciden con la captura anterior **del mismo idioma**, reutiliza recuentos y esquema validados; sigue creando `capture_source` nuevo. Si no, abre SQLite una vez, verifica `quick_check`, tabla/clave/JSON y carga filas a `stage_row` mediante `COPY`. `import-local` usa la misma ruta para los archivos indicados.
+4. Procesa staging secuencialmente. Se ensayaron dos procesos independientes, pero la mediana mejoró solo un 5 % en el mini PC; no se incorporó ese código. Consulta [medidas](performance/2026-09-23-import-benchmark.md).
+5. `publish` exige todos los idiomas esperados, valida recuentos staged de los procesados y vuelve a comprobar SHA-256 de todos. Una transacción calcula diferencias por conjuntos, inserta solo revisiones necesarias, actualiza intervalos y eventos, escribe `capture_source` de todos los idiomas, mueve `catalog_pointer` y limpia `stage_row` con `TRUNCATE`. Antes de comparar ejecuta `ANALYZE stage_row` y fija `work_mem=64MB` **solo en esa transacción**. El fallo antes del commit no cambia el catálogo visible.
+6. Un error marca `import_run` como `failed` y la siguiente ejecución puede reintentar. No hay comando de rollback del puntero ni reversión automática. El README explica restauración mediante volcado y originales.
 
 `import_run.status` usa `running`, `published`, `failed`, `interrupted`; no usa estados históricos `PENDING`, `DOWNLOADING`, `PROCESSING`, `COMPLETE`. Los logs son `print` de JSON y errores a stderr; no hay framework de logging ni alertas Telegram/Discord. Los consumidores implementados son comandos CLI; API/web quedan fuera del repositorio.
 

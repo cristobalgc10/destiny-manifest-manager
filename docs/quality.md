@@ -6,9 +6,9 @@
 | --- | --- | --- |
 | Metadatos, URL, originales, ZIP/SQLite, JSON, tablas nuevas, diferencias y CLI | [`test_source.py`](../tests/test_source.py), [`test_manifest.py`](../tests/test_manifest.py), [`test_cli.py`](../tests/test_cli.py) | `python -m unittest discover -s tests -v` |
 | Idiomas independientes, fallo de idioma y captura con misma versión | [`test_runner.py`](../tests/test_runner.py) con almacén simulado | Mismo comando, sin red ni PostgreSQL |
-| Publicación e histórico, recuentos, idioma incompleto, reconstrucción desde originales y cambios de idiomas | [`test_store.py`](../tests/test_store.py) | Requiere `TEST_DATABASE_URL` hacia PostgreSQL **exclusivo de pruebas**. Cada prueba ejecuta `TRUNCATE ... RESTART IDENTITY CASCADE`. Nunca usar base con datos que deban conservarse. |
+| Publicación e histórico, recuentos, idioma incompleto, reconstrucción, cambios de idiomas, reutilización, ZIP reempaquetado, rollback y falta de espacio | [`test_store.py`](../tests/test_store.py) | Requiere `TEST_DATABASE_URL` hacia PostgreSQL **exclusivo de pruebas**. Cada prueba ejecuta `TRUNCATE ... RESTART IDENTITY CASCADE`. Nunca usar base con datos que deban conservarse. |
 
-[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. Esta configuración no se ejecutó durante la auditoría. No hay CI, lint, comprobación de tipos ni gate de build configurados.
+[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 32 pruebas en `docker-minipc` contra el proyecto desechable `manifestperf_test` (0 fallos). No hay CI, lint, comprobación de tipos ni gate de build configurados.
 
 ## Gates manuales actuales
 
