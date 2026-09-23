@@ -6,10 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "destiny-manifest-manager"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["psycopg[binary]==3.2.9"]
+dependencies = ["psycopg[binary]==3.2.9", "Django>=5.2,<5.3"]
 
 [project.scripts]
 manifest-manager = "manifest_manager.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["manifest_manager*"]
+include = ["manifest_manager*", "admin_portal*"]
+
+[tool.setuptools.package-data]
+"admin_portal.operations" = ["templates/operations/*.html"]

@@ -17,6 +17,9 @@ services:
       dockerfile: Dockerfile.test
     environment:
       TEST_DATABASE_URL: postgresql://manifest:test-password@db:5432/manifest
+      DATABASE_URL: postgresql://manifest:test-password@db:5432/manifest
+      DJANGO_SECRET_KEY: test-only-secret-key
+      DJANGO_ALLOWED_HOSTS: testserver,localhost
     depends_on:
       db:
         condition: service_healthy

@@ -1,0 +1,11 @@
+{% extends "operations/base.html" %}
+{% block title %}Acceso · Universo Destiny{% endblock %}
+{% block content %}
+<h1>Acceso de administración</h1>
+{% if form.errors %}<p>Credenciales incorrectas.</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Entrar</button>
+</form>
+{% endblock %}

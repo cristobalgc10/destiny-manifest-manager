@@ -1,0 +1,7 @@
+{% extends "operations/base.html" %}
+{% block title %}Manifest · Administración{% endblock %}
+{% block content %}
+<h1>Manifest</h1>
+<p>Panel de administración privado.</p>
+<form action="/admin/logout/" method="post">{% csrf_token %}<button type="submit">Salir</button></form>
+{% endblock %}
