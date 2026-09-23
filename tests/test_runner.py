@@ -1,6 +1,9 @@
 import os
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -45,6 +48,18 @@ class RecordingStore:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_import_reports_copy_and_publication_phases(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            output = StringIO()
+            with redirect_stderr(output):
+                import_files(RecordingStore(), "v1", {"es": archive}, {"es": "/es"}, root / "data")
+            events = [json.loads(line) for line in output.getvalue().splitlines()]
+            self.assertIn(("es", "copy"), [(event["locale"], event["phase"]) for event in events])
+            self.assertIn((None, "publish"), [(event["locale"], event["phase"]) for event in events])
+            self.assertTrue(all(event["run_id"] == "run-1" for event in events))
+
     def test_every_language_keeps_an_independent_original(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
             root = Path(tmp)

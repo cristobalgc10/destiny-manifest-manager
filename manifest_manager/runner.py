@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .archive import inspect_archive, rows_from_archive
+from .metrics import PhaseMetric
 from .source import download_original, fetch_metadata, keep_original, require_space, validate_locale
 from .store import Store
 
@@ -35,13 +36,18 @@ def import_files(
     try:
         sources = {}
         for locale in sorted(files):
-            original = keep_original(files[locale], data_dir / "archives" / locale, reserve)
-            info = inspect_archive(original)
+            with PhaseMetric(str(run_id), locale, "keep_original") as metric:
+                original = keep_original(files[locale], data_dir / "archives" / locale, reserve)
+                metric.bytes_count = original.stat().st_size
+            with PhaseMetric(str(run_id), locale, "inspect"):
+                info = inspect_archive(original)
             sources[locale] = (original, info, paths[locale])
-            store.stage_rows(run_id, locale, rows_from_archive(original))
+            with PhaseMetric(str(run_id), locale, "copy") as metric:
+                metric.rows = store.stage_rows(run_id, locale, rows_from_archive(original))
             require_space(data_dir, reserve)
         require_space(data_dir, reserve)
-        return store.publish(run_id, version, sources, set(paths), detected_at)
+        with PhaseMetric(str(run_id), None, "publish"):
+            return store.publish(run_id, version, sources, set(paths), detected_at)
     except Exception as exc:
         store.fail_run(run_id, str(exc))
         raise
@@ -64,13 +70,18 @@ def poll_once(store: Store, data_dir: Path, api_key: str) -> int | None:
     try:
         sources = {}
         for locale in sorted(metadata.paths):
-            original = download_original(metadata.paths[locale], data_dir / "archives" / locale, reserve)
-            info = inspect_archive(original)
+            with PhaseMetric(str(run_id), locale, "download") as metric:
+                original = download_original(metadata.paths[locale], data_dir / "archives" / locale, reserve)
+                metric.bytes_count = original.stat().st_size
+            with PhaseMetric(str(run_id), locale, "inspect"):
+                info = inspect_archive(original)
             sources[locale] = (original, info, metadata.paths[locale])
-            store.stage_rows(run_id, locale, rows_from_archive(original))
+            with PhaseMetric(str(run_id), locale, "copy") as metric:
+                metric.rows = store.stage_rows(run_id, locale, rows_from_archive(original))
             require_space(data_dir, reserve)
         require_space(data_dir, reserve)
-        return store.publish(run_id, metadata.version, sources, set(metadata.paths), metadata.detected_at)
+        with PhaseMetric(str(run_id), None, "publish"):
+            return store.publish(run_id, metadata.version, sources, set(metadata.paths), metadata.detected_at)
     except Exception as exc:
         store.fail_run(run_id, str(exc))
         raise

@@ -1,6 +1,9 @@
 import os
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 
 from manifest_manager.archive import inspect_archive, rows_from_archive
@@ -11,6 +14,21 @@ from test_manifest import make_archive
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "set TEST_DATABASE_URL for PostgreSQL integration")
 class StoreTests(unittest.TestCase):
+    def test_publication_reports_validation_revision_compare_and_cleanup_phases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = make_archive(Path(tmp), {"Items": [(1, {"name": "A"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                run = store.start_run("v1")
+                store.stage_rows(run, "es", rows_from_archive(archive))
+                output = StringIO()
+                with redirect_stderr(output):
+                    store.publish(run, "v1", {"es": (archive, inspect_archive(archive), "/es")}, {"es"})
+                phases = {json.loads(line)["phase"] for line in output.getvalue().splitlines()}
+                self.assertGreaterEqual(phases, {"validate", "revision_insert", "compare", "cleanup", "commit"})
+
     def test_atomic_snapshots_history_and_reappearance(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

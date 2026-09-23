@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import sys
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
 from .archive import ArchiveInfo, ManifestRow, file_sha256
+from .metrics import PhaseMetric
 from .source import validate_locale
 
 
@@ -138,6 +141,19 @@ class Store:
                         count += 1
         return count
 
+    @contextmanager
+    def _publication_transaction(self, run_id: uuid.UUID):
+        transaction = self.connection.transaction()
+        transaction.__enter__()
+        try:
+            yield
+        except BaseException:
+            transaction.__exit__(*sys.exc_info())
+            raise
+        else:
+            with PhaseMetric(str(run_id), None, "commit"):
+                transaction.__exit__(None, None, None)
+
     def publish(
         self,
         run_id: uuid.UUID,
@@ -156,10 +172,11 @@ class Store:
             for table, count in info.table_counts.items()
             if count > 0
         }
-        actual_rows = self.connection.execute(
-            "SELECT locale, type, count(*) AS count FROM stage_row WHERE run_id = %s GROUP BY locale, type",
-            (run_id,),
-        ).fetchall()
+        with PhaseMetric(str(run_id), None, "validate"):
+            actual_rows = self.connection.execute(
+                "SELECT locale, type, count(*) AS count FROM stage_row WHERE run_id = %s GROUP BY locale, type",
+                (run_id,),
+            ).fetchall()
         actual = {(row["locale"], row["type"]): row["count"] for row in actual_rows}
         if expected != actual:
             self.connection.rollback()
@@ -175,7 +192,7 @@ class Store:
                 raise ValueError(f"Archive changed before publication: {archive}")
         self.connection.commit()
         detected_at = detected_at or datetime.now(timezone.utc)
-        with self.connection.transaction():
+        with self._publication_transaction(run_id):
             capture_id = self.connection.execute(
                 "INSERT INTO capture (version, detected_at) VALUES (%s, %s) RETURNING id",
                 (version, detected_at),
@@ -188,19 +205,21 @@ class Store:
                     (capture_id, locale, source_path, str(archive), info.sha256,
                      info.size_bytes, json.dumps(info.table_counts), json.dumps(info.schemas)),
                 )
-            self.connection.execute(
-                """INSERT INTO revision (locale, type, key, digest, body, columns)
-                SELECT locale, type, key, digest, body, columns FROM stage_row WHERE run_id = %s
-                ON CONFLICT (locale, type, key, digest) DO NOTHING""",
-                (run_id,),
-            )
+            with PhaseMetric(str(run_id), None, "revision_insert"):
+                self.connection.execute(
+                    """INSERT INTO revision (locale, type, key, digest, body, columns)
+                    SELECT locale, type, key, digest, body, columns FROM stage_row WHERE run_id = %s
+                    ON CONFLICT (locale, type, key, digest) DO NOTHING""",
+                    (run_id,),
+                )
             self.connection.execute(
                 """CREATE TEMP TABLE pending_change (
                     locale text, type text, key text, kind text,
                     old_revision bigint, new_revision bigint
                 ) ON COMMIT DROP"""
             )
-            self.connection.execute(
+            with PhaseMetric(str(run_id), None, "compare"):
+                self.connection.execute(
                 """INSERT INTO pending_change
                 SELECT s.locale, s.type, s.key,
                     CASE WHEN p.id IS NULL THEN
@@ -220,8 +239,8 @@ class Store:
                 LEFT JOIN revision current_revision ON current_revision.id=p.revision_id
                 JOIN revision next ON next.locale=s.locale AND next.type=s.type AND next.key=s.key AND next.digest=s.digest
                 WHERE s.run_id=%s AND (p.id IS NULL OR current_revision.digest<>s.digest)""",
-                (capture_id, run_id),
-            )
+                    (capture_id, run_id),
+                )
             self.connection.execute(
                 """INSERT INTO pending_change
                 SELECT p.locale, p.type, p.key, 'removed', p.revision_id, NULL
@@ -250,7 +269,8 @@ class Store:
                 "INSERT INTO catalog_pointer (id, capture_id) VALUES (1, %s) ON CONFLICT (id) DO UPDATE SET capture_id=EXCLUDED.capture_id",
                 (capture_id,),
             )
-            self.connection.execute("DELETE FROM stage_row WHERE run_id=%s", (run_id,))
+            with PhaseMetric(str(run_id), None, "cleanup"):
+                self.connection.execute("DELETE FROM stage_row WHERE run_id=%s", (run_id,))
             self.connection.execute(
                 "UPDATE capture SET published_at=clock_timestamp() WHERE id=%s", (capture_id,)
             )

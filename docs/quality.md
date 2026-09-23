@@ -15,6 +15,7 @@
 - `manifest-manager verify` compara SHA-256 de originales registrados; `inspect` informa tablas, recuentos y esquemas sin PostgreSQL.
 - `status`, `snapshots` y `capacity` permiten inspeccionar publicaciones, fallos y espacio. El README registra una importación real de 13 idiomas y prueba de restauración; son medidas históricas, no gates automáticos.
 - Revisar `git diff`, pruebas aplicables y capacidad antes de publicar versión nueva.
+- Cada importación emite una línea JSON por fase en stderr con `run_id`, idioma, duración, filas, bytes y resultado. Las fases iniciales incluyen conservación/descarga, inspección, `COPY`, validación, inserción de revisiones, comparación, limpieza y commit. No se registran JSON del Manifest ni credenciales.
 
 ## Deseados, aún sin automatizar
 
