@@ -74,7 +74,9 @@ Si un original conserva el mismo SHA-256 y el idioma sigue presente, el gestor r
 
 Se probaron uno y dos procesos de staging con cuatro ZIP reales, tres veces cada variante. Las medianas fueron 298,46 s y 283,60 s: un 4,98 % de mejora, por debajo del umbral del 15 % acordado. El código mantiene un proceso. Las medidas SQL y sus límites figuran en el [informe de rendimiento](docs/performance/2026-09-23-import-benchmark.md). Los tiempos de la primera importación documentan la imagen anterior a estas optimizaciones.
 
-En una copia aislada de la captura real, una publicación de 13 idiomas con un ZIP reempaquetado tardó 124,24 s; con los 13 originales idénticos y rutas nuevas, 15,37 s. Ambas conservaron recuentos y esquemas y generaron cero cambios. La prueba de 13 ZIP reempaquetados quedó interrumpida por un reinicio abrupto del mini PC; su tiempo total sigue sin verificar. La recuperación borró staging sin mover el puntero. Consulta el informe antes de usar estos tiempos para planificar una actualización real.
+En una copia aislada de la captura real, una publicación de 13 idiomas con un ZIP reempaquetado tardó 124,24 s; con los 13 originales idénticos y rutas nuevas, 15,37 s. Ambas conservaron recuentos y esquemas y generaron cero cambios. La primera prueba de 13 ZIP modificados quedó interrumpida por un reinicio abrupto del mini PC y no aportó tiempo total. La recuperación borró staging sin mover el puntero. Consulta el informe antes de usar estos tiempos para planificar una actualización real.
+
+Un ensayo posterior con los 13 ZIP modificados en sus metadatos, que forzó reprocesar 2.516.197 filas sin cambiar definiciones, tardó 16 min 34 s en un clon limitado a 1,5 CPU y 2 GiB por contenedor. Publicó sin cambios falsos y verificó los 13 SHA-256. Consulta [el informe completo](docs/performance/2026-09-23-full-13-locale-rehearsal.md) para fases, recursos y límites de la comparación.
 
 ## Migración y recuperación
 

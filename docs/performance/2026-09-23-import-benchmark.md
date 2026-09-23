@@ -1,5 +1,7 @@
 # Ensayo de importación del Manifest, 23 de septiembre de 2026
 
+**Actualización posterior:** se completó un [ensayo de los 13 ZIP modificados](2026-09-23-full-13-locale-rehearsal.md) en un clon limitado en recursos. Duró 16 min 34 s. Las conclusiones de este informe describen el estado anterior a esa ejecución.
+
 ## Entorno y datos
 
 Se utilizó `docker --context docker-minipc` con un proyecto Compose desechable. PostgreSQL 17 recibió un volcado lógico de la captura vigente de producción: 13 idiomas y 2.516.197 presencias actuales. Los originales se montaron en modo solo lectura. El gestor de producción y su base no recibieron escrituras del ensayo. El mini PC dispone de 2 CPU y 8 GiB de RAM.
