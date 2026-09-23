@@ -168,12 +168,14 @@ class Store:
             raise ValueError("A complete capture requires every advertised language")
         for locale in expected_locales:
             validate_locale(locale)
-        current_sources = self.current_sources() if reused_locales else {}
+        current_sources = self.current_sources()
         current_presence = self.current_locales_with_presence() if reused_locales else set()
         for locale in reused_locales:
             previous = current_sources.get(locale)
             if previous is None or locale not in current_presence or previous[0] != sources[locale][1]:
                 raise ValueError(f"Cannot reuse a non-current archive for {locale}")
+        processed_locales = expected_locales - reused_locales
+        retired_locales = set(current_sources) - expected_locales
         expected = {
             (locale, table): count
             for locale, (_, info, _) in sources.items()
@@ -214,49 +216,69 @@ class Store:
                     (capture_id, locale, source_path, str(archive), info.sha256,
                      info.size_bytes, json.dumps(info.table_counts), json.dumps(info.schemas)),
                 )
-            with PhaseMetric(str(run_id), None, "revision_insert"):
-                self.connection.execute(
-                    """INSERT INTO revision (locale, type, key, digest, body, columns)
-                    SELECT locale, type, key, digest, body, columns FROM stage_row WHERE run_id = %s
-                    ON CONFLICT (locale, type, key, digest) DO NOTHING""",
-                    (run_id,),
-                )
             self.connection.execute(
                 """CREATE TEMP TABLE pending_change (
                     locale text, type text, key text, kind text,
-                    old_revision bigint, new_revision bigint
+                    old_revision bigint, new_revision bigint, digest text
                 ) ON COMMIT DROP"""
             )
-            with PhaseMetric(str(run_id), None, "compare"):
+            with PhaseMetric(str(run_id), None, "compare") as metric:
                 self.connection.execute(
-                """INSERT INTO pending_change
-                SELECT s.locale, s.type, s.key,
-                    CASE WHEN p.id IS NULL THEN
-                        CASE WHEN prior_locale.locale IS NULL THEN 'added'
-                             WHEN EXISTS (SELECT 1 FROM revision previous
-                                          WHERE previous.locale=s.locale AND previous.type=s.type AND previous.key=s.key
-                                            AND previous.id<>next.id)
-                             OR EXISTS (SELECT 1 FROM presence previous
-                                        WHERE previous.locale=s.locale AND previous.type=s.type AND previous.key=s.key)
-                             THEN 'reappeared' ELSE 'added' END
-                    ELSE 'modified' END,
-                    p.revision_id, next.id
-                FROM stage_row s
-                LEFT JOIN (SELECT DISTINCT locale FROM capture_source WHERE capture_id < %s) prior_locale
-                    ON prior_locale.locale=s.locale
-                LEFT JOIN presence p ON p.locale=s.locale AND p.type=s.type AND p.key=s.key AND p.until_capture IS NULL
-                LEFT JOIN revision current_revision ON current_revision.id=p.revision_id
-                JOIN revision next ON next.locale=s.locale AND next.type=s.type AND next.key=s.key AND next.digest=s.digest
-                WHERE s.run_id=%s AND (p.id IS NULL OR current_revision.digest<>s.digest)""",
-                    (capture_id, run_id),
+                    """CREATE TEMP TABLE current_digest ON COMMIT DROP AS
+                    SELECT p.locale, p.type, p.key, p.revision_id, r.digest
+                    FROM presence p JOIN revision r ON r.id=p.revision_id
+                    WHERE p.until_capture IS NULL AND p.locale=ANY(%s)""",
+                    (list(processed_locales),),
                 )
+                self.connection.execute("CREATE UNIQUE INDEX ON current_digest(locale, type, key)")
+                self.connection.execute("ANALYZE current_digest")
+                added = self.connection.execute(
+                    """INSERT INTO pending_change(locale,type,key,kind,old_revision,digest)
+                    SELECT s.locale,s.type,s.key,
+                        CASE WHEN c.key IS NOT NULL THEN 'modified'
+                             WHEN old_locale.locale IS NULL THEN 'added'
+                             WHEN EXISTS (SELECT 1 FROM presence history
+                                          WHERE history.locale=s.locale AND history.type=s.type AND history.key=s.key)
+                             THEN 'reappeared' ELSE 'added' END,
+                        c.revision_id,s.digest
+                    FROM stage_row s
+                    LEFT JOIN current_digest c USING(locale,type,key)
+                    LEFT JOIN (SELECT DISTINCT locale FROM capture_source WHERE capture_id < %s) old_locale
+                      ON old_locale.locale=s.locale
+                    WHERE s.run_id=%s AND (c.key IS NULL OR c.digest<>s.digest)""",
+                    (capture_id, run_id),
+                ).rowcount
+                removed = self.connection.execute(
+                    """INSERT INTO pending_change(locale,type,key,kind,old_revision,digest)
+                    SELECT c.locale,c.type,c.key,'removed',c.revision_id,NULL
+                    FROM current_digest c
+                    LEFT JOIN stage_row s ON s.run_id=%s AND s.locale=c.locale AND s.type=c.type AND s.key=c.key
+                    WHERE s.key IS NULL""",
+                    (run_id,),
+                ).rowcount
+                if retired_locales:
+                    removed += self.connection.execute(
+                        """INSERT INTO pending_change(locale,type,key,kind,old_revision,digest)
+                        SELECT p.locale,p.type,p.key,'removed',p.revision_id,NULL
+                        FROM presence p
+                        WHERE p.until_capture IS NULL AND p.locale=ANY(%s)""",
+                        (list(retired_locales),),
+                    ).rowcount
+                metric.rows = added + removed
+            with PhaseMetric(str(run_id), None, "revision_insert") as metric:
+                metric.rows = self.connection.execute(
+                    """INSERT INTO revision(locale,type,key,digest,body,columns)
+                    SELECT s.locale,s.type,s.key,s.digest,s.body,s.columns
+                    FROM stage_row s JOIN pending_change d
+                      ON d.locale=s.locale AND d.type=s.type AND d.key=s.key AND d.digest=s.digest
+                    WHERE s.run_id=%s AND d.kind IN ('added','modified','reappeared')
+                    ON CONFLICT (locale,type,key,digest) DO NOTHING""",
+                    (run_id,),
+                ).rowcount
             self.connection.execute(
-                """INSERT INTO pending_change
-                SELECT p.locale, p.type, p.key, 'removed', p.revision_id, NULL
-                FROM presence p
-                LEFT JOIN stage_row s ON s.run_id=%s AND s.locale=p.locale AND s.type=p.type AND s.key=p.key
-                WHERE p.until_capture IS NULL AND p.locale <> ALL(%s) AND s.key IS NULL""",
-                (run_id, list(reused_locales)),
+                """UPDATE pending_change d SET new_revision=r.id FROM revision r
+                WHERE d.kind IN ('added','modified','reappeared')
+                  AND d.locale=r.locale AND d.type=r.type AND d.key=r.key AND d.digest=r.digest"""
             )
             self.connection.execute(
                 """UPDATE presence p SET until_capture=%s FROM pending_change c

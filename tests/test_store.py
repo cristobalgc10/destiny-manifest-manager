@@ -30,9 +30,14 @@ class StoreTests(unittest.TestCase):
                 store.connection.commit()
                 import_files(store, "v1", {"es": original}, {"es": "/one"}, root / "data")
                 with patch.object(store, "stage_rows", wraps=store.stage_rows) as staged:
-                    second = import_files(store, "v2", {"es": repacked}, {"es": "/two"}, root / "data")
+                    output = StringIO()
+                    with redirect_stderr(output):
+                        second = import_files(store, "v2", {"es": repacked}, {"es": "/two"}, root / "data")
                 self.assertEqual(staged.call_count, 1)
                 self.assertEqual(store.changes(second), [])
+                metrics = {row["phase"]: row for row in map(json.loads, output.getvalue().splitlines())}
+                self.assertEqual(metrics["revision_insert"]["rows"], 0)
+                self.assertEqual(metrics["compare"]["rows"], 0)
 
     def test_reuse_rejects_spoofed_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
