@@ -9,4 +9,4 @@
 | [ADR-0003](0003-storage-constraints.md) | Proposed (proveedor) | PostgreSQL, capacidad y objetivo de 0 €; proveedor pendiente. |
 | [ADR-0004](0004-version-model-open.md) | Proposed | Vocabulario y seguimiento de versiones pendientes. |
 | [ADR-0005](0005-atomic-publication.md) | Accepted | Publicación completa y transaccional. |
-| [ADR-0006](0006-manifest-import-performance.md) | Proposed | Reutilización por idioma y paralelismo acotado para acelerar importaciones. |
+| [ADR-0006](0006-manifest-import-performance.md) | Accepted | Reutilización por idioma y paralelismo acotado para acelerar importaciones. Implementación pendiente. |
