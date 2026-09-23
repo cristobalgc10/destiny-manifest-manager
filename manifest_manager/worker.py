@@ -9,9 +9,19 @@ from pathlib import Path
 from urllib.error import URLError
 
 from .archive import file_sha256
-from .cli import _run_locked
+from .cli import ImportBusyError, _run_locked
 from .runner import poll_once
 from .store import Store
+from .source import InsufficientSpaceError
+
+
+def _safe_notify(event_key: str, message: str, kind: str) -> None:
+    try:
+        from admin_portal.operations.notifications import notify
+        notify(event_key, message, kind)
+    except Exception:
+        # A notification failure cannot alter an already committed job or capture.
+        pass
 
 
 def _verify(store: Store) -> dict:
@@ -47,15 +57,26 @@ def run_one(database_url: str, data_dir: Path, api_key: str) -> bool:
                 result = _verify(store)
             else:
                 raise ValueError("Unknown job kind")
-        finish(job.id, "succeeded", result=result)
+        if job.kind == "verify" and result["failures"]:
+            finish(job.id, "failed", result=result, error=f"{len(result['failures'])} originales no verificables")
+            _safe_notify(f"manifest:verify-failed:{job.id}", f"Manifest: {len(result['failures'])} originales no verificables.", "failure")
+        else:
+            finish(job.id, "succeeded", result=result)
+            if job.kind == "poll" and result["new_capture"] is not None:
+                _safe_notify(f"manifest:published:{job.id}", f"Manifest: publicada captura {result['new_capture']}.", "success")
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
+        if isinstance(exc, ImportBusyError):
+            finish(job.id, "skipped", error=error)
+            return True
         retryable = isinstance(exc, (URLError, TimeoutError, ConnectionError)) or not isinstance(exc, (ValueError, OSError))
         if job.kind == "poll" and job.attempts < 3 and retryable:
             delay = (5, 15)[job.attempts - 1]
             reschedule(job.id, timezone.now() + timedelta(minutes=delay), error)
         else:
             finish(job.id, "failed", error=error)
+            kind = "low_space" if isinstance(exc, InsufficientSpaceError) else "failure"
+            _safe_notify(f"manifest:{kind}:{job.id}", f"Manifest: tarea {job.id} falló ({type(exc).__name__}).", kind)
     return True
 
 
@@ -66,6 +87,8 @@ def main() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "admin_portal.settings")
     django.setup()
     from admin_portal.operations.jobs import queue_due_manifest, recover_running
+    from admin_portal.operations.models import JobRequest
+    from admin_portal.operations.notifications import retry_due_notifications
 
     database_url = os.environ["DATABASE_URL"]
     data_dir = Path(os.getenv("DATA_DIR", "/data"))
@@ -74,8 +97,15 @@ def main() -> None:
         locked = singleton.execute("SELECT pg_try_advisory_lock(615038747)").fetchone()[0]
         if not locked:
             raise RuntimeError("Another portal worker is running")
+        interrupted = list(JobRequest.objects.filter(status="running").values_list("id", flat=True))
         recover_running()
+        for job_id in interrupted:
+            _safe_notify(f"manifest:interrupted:{job_id}", f"Manifest: tarea {job_id} interrumpida.", "interruption")
         while True:
             queue_due_manifest()
+            try:
+                retry_due_notifications()
+            except Exception:
+                pass
             if not run_one(database_url, data_dir, api_key):
                 time.sleep(15)

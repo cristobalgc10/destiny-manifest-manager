@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 from django.shortcuts import redirect
@@ -11,9 +12,10 @@ import json
 from .catalog import capture_list, dashboard_data, run_detail, run_history
 from .explorer import capture_context, capture_changes, comparison, definition
 from .search import search_definitions
-from .forms import ScheduleForm
+from .forms import ScheduleForm, TelegramForm
 from .jobs import enqueue
-from .models import AuditEvent, JobRequest, ManifestSchedule
+from .models import AuditEvent, JobRequest, ManifestSchedule, TelegramSettings
+from .notifications import save_telegram_settings, send_test_message
 from .scheduling import next_occurrence
 
 
@@ -227,3 +229,48 @@ def schedule_page(request):
     return render(request, "operations/schedule.html", {
         "form": form, "next_run": next_occurrence(schedule.as_spec(), timezone.now()),
     })
+
+
+@login_required
+def telegram_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    config = TelegramSettings.objects.filter(pk=1).first()
+    if request.method == "POST":
+        form = TelegramForm(request.POST)
+        if form.is_valid():
+            values = form.cleaned_data
+            try:
+                save_telegram_settings(**values)
+            except (ValueError, KeyError) as exc:
+                form.add_error(None, str(exc) if isinstance(exc, ValueError) else "Falta clave de cifrado")
+            else:
+                AuditEvent.objects.create(actor=request.user, action="telegram.changed", details={
+                    "enabled": values["enabled"], "chat_id": values["chat_id"],
+                    "alert_failure": values["alert_failure"],
+                    "alert_interruption": values["alert_interruption"],
+                    "alert_low_space": values["alert_low_space"],
+                    "alert_success": values["alert_success"],
+                })
+                return redirect("portal_telegram")
+    else:
+        form = TelegramForm(initial={
+            "enabled": config.enabled if config else False,
+            "chat_id": config.chat_id if config else "",
+            "alert_failure": config.alert_failure if config else True,
+            "alert_interruption": config.alert_interruption if config else True,
+            "alert_low_space": config.alert_low_space if config else True,
+            "alert_success": config.alert_success if config else False,
+        })
+    return render(request, "operations/telegram.html", {"form": form, "configured": bool(config and config.token_ciphertext)})
+
+
+@login_required
+@require_POST
+def telegram_test(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    success = send_test_message()
+    AuditEvent.objects.create(actor=request.user, action="telegram.test", details={"success": success})
+    messages.success(request, "Mensaje enviado.") if success else messages.error(request, "No se pudo enviar el mensaje.")
+    return redirect("portal_telegram")

@@ -6,7 +6,8 @@
   <title>{% block title %}Universo Destiny{% endblock %}</title>
 </head>
 <body>
-  <header><a href="/admin/">Universo Destiny · Administración</a> · <a href="/admin/schedule/">Horario</a> · <a href="/admin/captures/">Capturas</a> · <a href="/admin/explore/">Explorador</a></header>
+  <header><a href="/admin/">Universo Destiny · Administración</a> · <a href="/admin/schedule/">Horario</a> · <a href="/admin/captures/">Capturas</a> · <a href="/admin/explore/">Explorador</a> · <a href="/admin/telegram/">Telegram</a></header>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
   <main>{% block content %}{% endblock %}</main>
 </body>
 </html>

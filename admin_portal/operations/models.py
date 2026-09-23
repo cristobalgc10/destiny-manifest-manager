@@ -56,3 +56,34 @@ class JobRequest(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["kind"], condition=Q(status__in=["queued", "running"]), name="one_active_job_per_kind")
         ]
+
+
+class TelegramSettings(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    enabled = models.BooleanField(default=False)
+    chat_id = models.CharField(max_length=128, blank=True)
+    token_ciphertext = models.TextField(blank=True)
+    alert_failure = models.BooleanField(default=True)
+    alert_interruption = models.BooleanField(default=True)
+    alert_low_space = models.BooleanField(default=True)
+    alert_success = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class NotificationDelivery(models.Model):
+    event_key = models.CharField(max_length=200, primary_key=True)
+    kind = models.CharField(max_length=32)
+    message = models.TextField()
+    status = models.CharField(max_length=16, default="pending")
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+
+class LoginAttempt(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    first_at = models.DateTimeField()
+    blocked_until = models.DateTimeField(null=True, blank=True)

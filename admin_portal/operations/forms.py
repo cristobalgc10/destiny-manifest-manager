@@ -36,3 +36,13 @@ class ScheduleForm(forms.Form):
         except ValueError as exc:
             raise forms.ValidationError(str(exc)) from exc
         return values
+
+
+class TelegramForm(forms.Form):
+    enabled = forms.BooleanField(label="Avisos activados", required=False)
+    chat_id = forms.CharField(label="Chat ID o @canal", max_length=128)
+    token = forms.CharField(label="Token del bot (dejar vacío para conservar)", required=False, widget=forms.PasswordInput(render_value=False))
+    alert_failure = forms.BooleanField(label="Fallos persistentes", required=False)
+    alert_interruption = forms.BooleanField(label="Ejecuciones interrumpidas", required=False)
+    alert_low_space = forms.BooleanField(label="Espacio insuficiente", required=False)
+    alert_success = forms.BooleanField(label="Publicaciones correctas", required=False)

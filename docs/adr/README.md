@@ -13,3 +13,4 @@
 | [ADR-0007](0007-persisted-import-progress.md) | Accepted | Progreso persistente por idioma y fase, consultable durante la importación. |
 | [ADR-0008](0008-admin-portal-boundary.md) | Accepted como diseño | Portal y API administrativa en un servicio separado del trabajador; implementación pendiente. |
 | [ADR-0009](0009-revision-name-index.md) | Accepted | Índice derivado de nombres por revisión, idioma y presencia histórica. |
+| [ADR-0010](0010-admin-alerts-and-access.md) | Accepted | Sesiones, limitación de intentos y avisos Telegram con token cifrado. |

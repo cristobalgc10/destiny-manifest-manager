@@ -1,0 +1,8 @@
+{% extends "operations/base.html" %}
+{% block title %}Avisos Telegram{% endblock %}
+{% block content %}
+<h1>Avisos Telegram</h1>
+<p>Token: {% if configured %}Configurado{% else %}Sin configurar{% endif %}. El token guardado no se muestra.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Guardar</button></form>
+{% if configured %}<form method="post" action="/admin/telegram/test/">{% csrf_token %}<button type="submit">Enviar mensaje de prueba</button></form>{% endif %}
+{% endblock %}

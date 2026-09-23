@@ -76,9 +76,13 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+class ImportBusyError(RuntimeError):
+    pass
+
+
 def _run_locked(store: Store, action):
     if not store.acquire_lock():
-        raise RuntimeError("Another import is running")
+        raise ImportBusyError("Another import is running")
     try:
         store.recover_interrupted()
         return action()

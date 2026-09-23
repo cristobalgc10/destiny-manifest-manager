@@ -19,6 +19,10 @@ class SourceError(ValueError):
     pass
 
 
+class InsufficientSpaceError(SourceError):
+    pass
+
+
 def validate_locale(locale: str) -> str:
     if not isinstance(locale, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", locale):
         raise SourceError(f"Invalid Manifest locale: {locale!r}")
@@ -69,7 +73,7 @@ def fetch_metadata(api_key: str) -> ManifestMetadata:
 def _check_space(directory: Path, reserve_bytes: int) -> None:
     free = shutil.disk_usage(directory).free
     if free < reserve_bytes:
-        raise SourceError(f"Insufficient free disk: {free} bytes, reserve {reserve_bytes} bytes")
+        raise InsufficientSpaceError(f"Insufficient free disk: {free} bytes, reserve {reserve_bytes} bytes")
 
 
 def _write_original(source, archive_dir: Path, reserve_bytes: int) -> Path:
