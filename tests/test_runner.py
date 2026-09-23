@@ -48,6 +48,15 @@ class RecordingStore:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_import_opens_each_sqlite_once(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            from manifest_manager.archive import _open_sqlite
+            with patch("manifest_manager.archive._open_sqlite", wraps=_open_sqlite) as opened:
+                import_files(RecordingStore(), "v1", {"es": archive}, {"es": "/es"}, root / "data")
+            self.assertEqual(opened.call_count, 1)
+
     def test_import_reports_copy_and_publication_phases(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
             root = Path(tmp)

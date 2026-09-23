@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import os
 import shutil
-from datetime import datetime, timezone
+from contextlib import ExitStack
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .archive import inspect_archive, rows_from_archive
-from .metrics import PhaseMetric
+from .archive import ArchiveInfo, ArchiveReader
+from .metrics import PhaseMetric, emit_metric
 from .source import download_original, fetch_metadata, keep_original, require_space, validate_locale
 from .store import Store
 
@@ -16,6 +17,30 @@ def reserve_bytes(store: Store, data_dir: Path) -> int:
     current = store.current_capture_id()
     previous = sum(row["size_bytes"] for row in store.capture_sources(current)) if current else 0
     return max(minimum, previous * 3)
+
+
+def _stage_original(store: Store, run_id, locale: str, original: Path) -> ArchiveInfo:
+    phase_seconds: dict[str, float] = {}
+
+    def phase_done(phase: str, seconds: float) -> None:
+        phase_seconds[phase] = phase_seconds.get(phase, 0.0) + seconds
+
+    try:
+        with ExitStack() as stack:
+            with PhaseMetric(str(run_id), locale, "inspect"):
+                reader = stack.enter_context(ArchiveReader(original, phase_done))
+            with PhaseMetric(str(run_id), locale, "copy") as metric:
+                metric.rows = store.stage_rows(run_id, locale, reader.rows())
+            return reader.info
+    finally:
+        ended = datetime.now(timezone.utc)
+        for phase, seconds in phase_seconds.items():
+            emit_metric({
+                "run_id": str(run_id), "locale": locale, "phase": phase,
+                "started_at": (ended - timedelta(seconds=seconds)).isoformat(),
+                "duration_seconds": seconds, "rows": None, "bytes": None,
+                "result": "ok",
+            })
 
 
 def import_files(
@@ -39,11 +64,8 @@ def import_files(
             with PhaseMetric(str(run_id), locale, "keep_original") as metric:
                 original = keep_original(files[locale], data_dir / "archives" / locale, reserve)
                 metric.bytes_count = original.stat().st_size
-            with PhaseMetric(str(run_id), locale, "inspect"):
-                info = inspect_archive(original)
+            info = _stage_original(store, run_id, locale, original)
             sources[locale] = (original, info, paths[locale])
-            with PhaseMetric(str(run_id), locale, "copy") as metric:
-                metric.rows = store.stage_rows(run_id, locale, rows_from_archive(original))
             require_space(data_dir, reserve)
         require_space(data_dir, reserve)
         with PhaseMetric(str(run_id), None, "publish"):
@@ -73,11 +95,8 @@ def poll_once(store: Store, data_dir: Path, api_key: str) -> int | None:
             with PhaseMetric(str(run_id), locale, "download") as metric:
                 original = download_original(metadata.paths[locale], data_dir / "archives" / locale, reserve)
                 metric.bytes_count = original.stat().st_size
-            with PhaseMetric(str(run_id), locale, "inspect"):
-                info = inspect_archive(original)
+            info = _stage_original(store, run_id, locale, original)
             sources[locale] = (original, info, metadata.paths[locale])
-            with PhaseMetric(str(run_id), locale, "copy") as metric:
-                metric.rows = store.stage_rows(run_id, locale, rows_from_archive(original))
             require_space(data_dir, reserve)
         require_space(data_dir, reserve)
         with PhaseMetric(str(run_id), None, "publish"):

@@ -6,10 +6,11 @@ import json
 import os
 import sqlite3
 import tempfile
+import time
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 
 class ArchiveError(ValueError):
@@ -57,7 +58,7 @@ def _key_value(value: object) -> object:
     return value
 
 
-def _open_sqlite(archive: Path):
+def _open_sqlite(archive: Path, phase_done: Callable[[str, float], None] | None = None):
     try:
         zf = zipfile.ZipFile(archive)
     except (OSError, zipfile.BadZipFile) as exc:
@@ -72,13 +73,19 @@ def _open_sqlite(archive: Path):
     temporary = tempfile.TemporaryDirectory(dir=temp_root)
     db_path = Path(temporary.name) / "world.sqlite"
     try:
+        started = time.perf_counter()
         with zf.open(members[0]) as source, db_path.open("wb") as target:
             for chunk in iter(lambda: source.read(1024 * 1024), b""):
                 target.write(chunk)
+        if phase_done:
+            phase_done("decompress", time.perf_counter() - started)
         db = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
         db.row_factory = sqlite3.Row
+        started = time.perf_counter()
         if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise ArchiveError("SQLite integrity check failed")
+        if phase_done:
+            phase_done("quick_check", time.perf_counter() - started)
         return zf, temporary, db
     except Exception:
         zf.close()
@@ -106,27 +113,39 @@ def _schema(db: sqlite3.Connection) -> dict[str, list[dict]]:
     return result
 
 
-def inspect_archive(archive: Path) -> ArchiveInfo:
-    zf, temporary, db = _open_sqlite(archive)
-    try:
-        schemas = _schema(db)
-        counts = {table: db.execute(f"SELECT count(*) FROM {_quote(table)}").fetchone()[0] for table in schemas}
-        return ArchiveInfo(file_sha256(archive), archive.stat().st_size, counts, schemas)
-    finally:
-        db.close()
-        zf.close()
-        temporary.cleanup()
+class ArchiveReader:
+    def __init__(self, archive: Path, phase_done: Callable[[str, float], None] | None = None):
+        self.archive = archive
+        self.phase_done = phase_done
 
+    def __enter__(self) -> "ArchiveReader":
+        self.zf, self.temporary, self.db = _open_sqlite(self.archive, self.phase_done)
+        try:
+            self.schemas = _schema(self.db)
+            counts = {
+                table: self.db.execute(f"SELECT count(*) FROM {_quote(table)}").fetchone()[0]
+                for table in self.schemas
+            }
+            self.info = ArchiveInfo(file_sha256(self.archive), self.archive.stat().st_size, counts, self.schemas)
+            return self
+        except Exception:
+            self.__exit__(None, None, None)
+            raise
 
-def rows_from_archive(archive: Path) -> Iterator[ManifestRow]:
-    zf, temporary, db = _open_sqlite(archive)
-    try:
-        for table, schema in _schema(db).items():
+    def __exit__(self, exc_type, exc, traceback) -> None:
+        self.db.close()
+        self.zf.close()
+        self.temporary.cleanup()
+
+    def rows(self) -> Iterator[ManifestRow]:
+        for table, schema in self.schemas.items():
             primary = sorted((column for column in schema if column["pk"]), key=lambda col: col["pk"])
             key_columns = [column["name"] for column in primary] or ["id"]
-            cursor = db.execute(f"SELECT * FROM {_quote(table)}")
+            cursor = self.db.execute(f"SELECT * FROM {_quote(table)}")
             while batch := cursor.fetchmany(1000):
+                canonical_seconds = 0.0
                 for row in batch:
+                    started = time.perf_counter()
                     try:
                         body = json.loads(row["json"])
                     except (TypeError, ValueError) as exc:
@@ -138,8 +157,17 @@ def rows_from_archive(archive: Path) -> Iterator[ManifestRow]:
                     columns = {name: _json_value(row[name]) for name in row.keys() if name != "json"}
                     canonical = json.dumps({"body": body, "columns": columns}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
                     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                    canonical_seconds += time.perf_counter() - started
                     yield ManifestRow(table, key, body, columns, digest)
-    finally:
-        db.close()
-        zf.close()
-        temporary.cleanup()
+                if self.phase_done:
+                    self.phase_done("canonicalize", canonical_seconds)
+
+
+def inspect_archive(archive: Path) -> ArchiveInfo:
+    with ArchiveReader(archive) as reader:
+        return reader.info
+
+
+def rows_from_archive(archive: Path) -> Iterator[ManifestRow]:
+    with ArchiveReader(archive) as reader:
+        yield from reader.rows()
