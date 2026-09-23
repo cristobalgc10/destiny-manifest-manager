@@ -27,7 +27,7 @@ services:
       PGUSER: manifest
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       BUNGIE_API_KEY: ${BUNGIE_API_KEY:?Set BUNGIE_API_KEY in .env}
-      MIN_FREE_GB: ${MIN_FREE_GB:-10}
+      MIN_FREE_GB: ${MIN_FREE_GB:-25}
       DATA_DIR: /data
       SQLITE_TMP_DIR: /data/tmp
     volumes:

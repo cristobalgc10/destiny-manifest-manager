@@ -7,14 +7,34 @@ from manifest_manager.source import SourceError, keep_original, parse_metadata, 
 
 
 class SourceTests(unittest.TestCase):
-    def test_metadata_requires_independent_es_and_en_files(self):
+    def test_metadata_keeps_every_advertised_locale(self):
         metadata = parse_metadata({"ErrorCode": 1, "Response": {
-            "version": "2026.09", "mobileWorldContentPaths": {"es": "/es.content", "en": "/en.content"}
+            "version": "2026.09", "mobileWorldContentPaths": {
+                "es": "/es.content", "en": "/en.content", "fr": "/fr.content",
+                "pt-br": "/pt-br.content",
+            }
         }})
-        self.assertEqual(metadata.paths, {"es": "/es.content", "en": "/en.content"})
+        self.assertEqual(metadata.paths, {
+            "es": "/es.content", "en": "/en.content", "fr": "/fr.content",
+            "pt-br": "/pt-br.content",
+        })
+
+    def test_metadata_rejects_empty_or_invalid_language_map(self):
         with self.assertRaises(SourceError):
             parse_metadata({"ErrorCode": 1, "Response": {
-                "version": "2026.09", "mobileWorldContentPaths": {"en": "/en.content"}
+                "version": "2026.09", "mobileWorldContentPaths": {}
+            }})
+        with self.assertRaises(SourceError):
+            parse_metadata({"ErrorCode": 1, "Response": {
+                "version": "2026.09", "mobileWorldContentPaths": {
+                    "en": "/en.content", "fr": ""
+                }
+            }})
+        with self.assertRaises(SourceError):
+            parse_metadata({"ErrorCode": 1, "Response": {
+                "version": "2026.09", "mobileWorldContentPaths": {
+                    "en": "/en.content", "../fr": "/fr.content"
+                }
             }})
 
     def test_source_url_rejects_external_host(self):

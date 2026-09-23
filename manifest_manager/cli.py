@@ -10,12 +10,33 @@ from pathlib import Path
 
 from .archive import file_sha256, inspect_archive
 from .diff import field_changes
-from .runner import capacity, import_pair, poll_once
+from .runner import capacity, import_files, poll_once
+from .source import SourceError, validate_locale
 from .store import Store
 
 
 def _print(value):
     print(json.dumps(value, indent=2, ensure_ascii=False, default=str))
+
+
+def _locale_arg(value: str) -> str:
+    try:
+        return validate_locale(value)
+    except SourceError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def _files_from_args(specs: list[str]) -> dict[str, Path]:
+    files: dict[str, Path] = {}
+    for spec in specs:
+        if "=" not in spec:
+            raise ValueError(f"Expected LOCALE=FILE: {spec!r}")
+        locale, filename = spec.split("=", 1)
+        validate_locale(locale)
+        if not filename or locale in files:
+            raise ValueError(f"Missing file or duplicate language: {locale!r}")
+        files[locale] = Path(filename)
+    return files
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -26,25 +47,24 @@ def _parser() -> argparse.ArgumentParser:
     inspect.add_argument("archive", type=Path)
     commands.add_parser("poll", help="Check Bungie once and import a changed version")
     commands.add_parser("run", help="Check now and then hourly at minute 17 UTC")
-    ingest = commands.add_parser("import-local", help="Import two existing Bungie archives")
+    ingest = commands.add_parser("import-local", help="Import archives for any set of languages")
     ingest.add_argument("--version", required=True)
-    ingest.add_argument("--es", type=Path, required=True)
-    ingest.add_argument("--en", type=Path, required=True)
+    ingest.add_argument("--file", dest="files", action="append", required=True, metavar="LOCALE=FILE")
     commands.add_parser("status")
     commands.add_parser("snapshots")
     commands.add_parser("capacity")
     get = commands.add_parser("get")
-    get.add_argument("locale", choices=("es", "en"))
+    get.add_argument("locale", type=_locale_arg)
     get.add_argument("type")
     get.add_argument("key")
     get.add_argument("--capture", type=int)
     changes = commands.add_parser("changes")
     changes.add_argument("capture", type=int)
-    changes.add_argument("--locale", choices=("es", "en"))
+    changes.add_argument("--locale", type=_locale_arg)
     diff = commands.add_parser("diff")
     diff.add_argument("old_capture", type=int)
     diff.add_argument("new_capture", type=int)
-    diff.add_argument("locale", choices=("es", "en"))
+    diff.add_argument("locale", type=_locale_arg)
     diff.add_argument("type")
     diff.add_argument("key")
     verify = commands.add_parser("verify")
@@ -100,16 +120,20 @@ def main(argv: list[str] | None = None) -> int:
             )
             _print({"new_capture": capture_id})
         elif args.command == "import-local":
+            files = _files_from_args(args.files)
             capture_id = _run_locked(
                 store,
-                lambda: import_pair(
-                    store, args.version, {"es": args.es, "en": args.en},
-                    {"es": f"local:{args.es.name}", "en": f"local:{args.en.name}"}, args.data_dir,
+                lambda: import_files(
+                    store, args.version, files,
+                    {locale: f"local:{path.name}" for locale, path in files.items()}, args.data_dir,
                 ),
             )
             _print({"new_capture": capture_id})
         elif args.command == "status":
-            _print({"current_capture": store.current_capture_id(), "recent_runs": store.latest_runs(),
+            current = store.current_capture_id()
+            _print({"current_capture": current,
+                    "locales": [source["locale"] for source in store.capture_sources(current)] if current else [],
+                    "recent_runs": store.latest_runs(),
                     "capacity": capacity(store, args.data_dir)})
         elif args.command == "snapshots":
             _print(store.snapshots())

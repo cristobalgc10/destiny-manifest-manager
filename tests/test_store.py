@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from manifest_manager.archive import inspect_archive, rows_from_archive
-from manifest_manager.runner import import_pair
+from manifest_manager.runner import import_files
 from manifest_manager.store import Store
 from test_manifest import make_archive
 
@@ -36,6 +36,7 @@ class StoreTests(unittest.TestCase):
                             run,
                             version,
                             {locale: (archive, inspect_archive(archive), f"/{locale}/{version}") for locale in ("es", "en")},
+                            {"es", "en"},
                         )
                     )
                 self.assertEqual(store.get("es", "Items", "1", snapshots[0])["body"]["name"], "A")
@@ -65,7 +66,7 @@ class StoreTests(unittest.TestCase):
                 run = store.start_run("partial")
                 store.stage_rows(run, "es", rows_from_archive(archive))
                 with self.assertRaises(ValueError):
-                    store.publish(run, "partial", {"es": (archive, inspect_archive(archive), "/es")})
+                    store.publish(run, "partial", {"es": (archive, inspect_archive(archive), "/es")}, {"es", "en"})
                 self.assertIsNone(store.current_capture_id())
 
     def test_rebuilds_from_preserved_originals(self):
@@ -80,13 +81,13 @@ class StoreTests(unittest.TestCase):
                 store.initialize()
                 store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
                 store.connection.commit()
-                first = import_pair(store, "sample", {"es": es, "en": en}, {"es": "/es", "en": "/en"}, root)
+                first = import_files(store, "sample", {"es": es, "en": en}, {"es": "/es", "en": "/en"}, root)
                 originals = {row["locale"]: Path(row["archive_path"]) for row in store.capture_sources(first)}
                 expected = {locale: store.get(locale, "Items", "1", first)["body"] for locale in ("es", "en")}
                 self.assertNotEqual(expected["es"], expected["en"])
                 store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
                 store.connection.commit()
-                rebuilt = import_pair(store, "sample", originals, {"es": "/es", "en": "/en"}, root)
+                rebuilt = import_files(store, "sample", originals, {"es": "/es", "en": "/en"}, root)
                 self.assertEqual(
                     {locale: store.get(locale, "Items", "1", rebuilt)["body"] for locale in ("es", "en")},
                     expected,
@@ -107,8 +108,40 @@ class StoreTests(unittest.TestCase):
                 capture = store.publish(
                     run, "empty-table",
                     {locale: (archive, info, f"/{locale}") for locale in ("es", "en")},
+                    {"es", "en"},
                 )
                 self.assertEqual(store.capture_sources(capture)[0]["table_counts"]["EmptyFutureType"], 0)
+
+    def test_new_language_is_published_and_history_keeps_old_language_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            locale_files = {}
+            for locale, name in (("es", "Español"), ("en", "English"), ("fr", "Français")):
+                directory = root / locale
+                directory.mkdir()
+                locale_files[locale] = make_archive(directory, {"Items": [(1, {"name": name})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                first = import_files(store, "same-version", {locale: locale_files[locale] for locale in ("es", "en")},
+                                     {locale: f"/{locale}" for locale in ("es", "en")}, root / "data")
+                second = import_files(store, "same-version", locale_files,
+                                      {locale: f"/{locale}" for locale in locale_files}, root / "data")
+                self.assertEqual({row["locale"] for row in store.capture_sources(first)}, {"es", "en"})
+                self.assertEqual({row["locale"] for row in store.capture_sources(second)}, {"es", "en", "fr"})
+                self.assertEqual(store.get("fr", "Items", "1", second)["body"]["name"], "Français")
+                self.assertIsNone(store.get("fr", "Items", "1", first))
+                self.assertEqual([(event["locale"], event["kind"]) for event in store.changes(second)], [("fr", "added")])
+                self.assertEqual(store.snapshots()[0]["locales"], ["en", "es", "fr"])
+                third = import_files(store, "same-version", {locale: locale_files[locale] for locale in ("es", "en")},
+                                     {locale: f"/{locale}" for locale in ("es", "en")}, root / "data")
+                self.assertEqual([(event["locale"], event["kind"]) for event in store.changes(third)], [("fr", "removed")])
+                fourth = import_files(store, "same-version", locale_files,
+                                      {locale: f"/{locale}" for locale in locale_files}, root / "data")
+                self.assertEqual([(event["locale"], event["kind"]) for event in store.changes(fourth)], [("fr", "reappeared")])
+                self.assertEqual(store.get("fr", "Items", "1", fourth)["body"],
+                                 store.get("fr", "Items", "1", second)["body"])
 
 
 if __name__ == "__main__":

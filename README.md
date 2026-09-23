@@ -1,12 +1,12 @@
 # Destiny 2 Manifest Manager
 
-Gestor interno del Manifest de Destiny 2. Guarda los archivos originales de `es` y `en`, importa todas sus tablas de definiciones y permite consultar capturas y cambios. Esta entrega no publica una API ni obtiene las actividades activas del juego.
+Gestor interno del Manifest de Destiny 2. Descubre y conserva independientemente todos los idiomas publicados por Bungie, importa todas sus tablas de definiciones y permite consultar capturas y cambios. Esta entrega no publica una API ni obtiene las actividades activas del juego.
 
 ## Requisitos
 
 - Docker y Docker Compose en el mini PC.
 - Una clave de la [aplicación de Bungie](https://www.bungie.net/en/Application).
-- Espacio para dos descargas, su descompresión temporal, PostgreSQL y las capturas que se quieran conservar. El umbral provisional es 10 GiB libres y se ajusta tras medir una importación real.
+- Espacio para descargar y descomprimir todos los idiomas, PostgreSQL y las capturas que se quieran conservar. El umbral mínimo provisional es 25 GiB libres, fijado tras la primera carga de 13 idiomas.
 
 ## Puesta en marcha
 
@@ -15,7 +15,7 @@ Gestor interno del Manifest de Destiny 2. Guarda los archivos originales de `es`
 3. Ejecuta `docker --context docker-minipc compose up -d --build` desde este proyecto.
 4. Consulta `docker --context docker-minipc compose logs -f manager` y `docker --context docker-minipc compose run --rm manager status`.
 
-El gestor comprueba Bungie al arrancar y después cada hora en el minuto 17 UTC. Compara versión y rutas; solo descarga si cambian. Las ejecuciones manuales y programadas comparten un bloqueo en PostgreSQL. Los fallos se registran en `import_run` y no alteran el catálogo publicado.
+El gestor comprueba Bungie al arrancar y después cada hora en el minuto 17 UTC. Lee todas las entradas de `mobileWorldContentPaths` en cada sondeo: si cambia la versión, una ruta o el conjunto de idiomas, prepara una nueva captura completa. Cada original se guarda en `archives/<idioma>/`. Las ejecuciones manuales y programadas comparten un bloqueo en PostgreSQL. Un idioma incompleto o inválido detiene la publicación de todos; los fallos se registran en `import_run` y no alteran el catálogo publicado.
 
 ## Comandos
 
@@ -23,16 +23,16 @@ Usa `docker --context docker-minipc compose run --rm manager <comando>`:
 
 | Comando | Resultado |
 | --- | --- |
-| `status` | Captura vigente, intentos recientes y uso de disco |
+| `status` | Captura e idiomas vigentes, intentos recientes y uso de disco |
 | `capacity` | Espacio libre, tamaño de originales y base de datos |
-| `snapshots` | Capturas publicadas y fechas de detección |
-| `get es DestinyInventoryItemDefinition 123 --capture 2` | JSON completo de un objeto en una captura |
-| `changes 2 --locale es` | Altas, modificaciones, desapariciones y reapariciones |
-| `diff 1 2 es DestinyInventoryItemDefinition 123` | Diferencias por ruta de campo |
+| `snapshots` | Capturas publicadas, idiomas y fechas de detección |
+| `get fr DestinyInventoryItemDefinition 123 --capture 2` | JSON completo de un objeto en un idioma y una captura |
+| `changes 2 --locale fr` | Altas, modificaciones, desapariciones y reapariciones |
+| `diff 1 2 fr DestinyInventoryItemDefinition 123` | Diferencias por ruta de campo |
 | `verify` | Comprueba SHA-256 de todos los originales registrados |
 | `poll` | Fuerza una comprobación de Bungie |
 | `inspect /data/archives/archivo.content` | Tablas, recuentos y columnas del SQLite |
-| `import-local --version prueba --es /data/es.content --en /data/en.content` | Importa dos archivos existentes |
+| `import-local --version prueba --file es=/data/es.content --file en=/data/en.content --file fr=/data/fr.content` | Importa todos los archivos indicados |
 
 `inspect` también funciona sin PostgreSQL con `python -m manifest_manager inspect <archivo>`.
 
@@ -54,11 +54,15 @@ Las filas de `change_event` contienen el tipo de cambio y las revisiones anterio
 
 ## Capacidad y conservación
 
-Después de la primera importación, registra la salida de `capacity`, el tamaño de ambas capturas y el tiempo de importación. Repite tras una actualización real para medir el crecimiento histórico. Ajusta `MIN_FREE_GB` para reservar espacio suficiente para dos archivos descargados, su descompresión temporal y el crecimiento de PostgreSQL. La descompresión usa `/data/tmp` en el mismo volumen; si se agota el espacio durante la importación, la transacción no publica la captura. El gestor **pausa nuevas publicaciones** cuando no queda la reserva; nunca rota originales ni capturas aceptadas. Los directorios `archives/es`, `archives/en`, `tmp` y `postgres` bajo `MANIFEST_DATA_DIR` residen en el mismo mini PC, por lo que una avería de ese disco puede perderlos todos.
+Después de cada importación, registra `capacity`, el tamaño de los originales y el tiempo de importación. Repite tras una actualización real para medir el crecimiento histórico. Ajusta `MIN_FREE_GB` para reservar espacio suficiente para todos los archivos descargados, su descompresión temporal y el crecimiento de PostgreSQL. La descompresión usa `/data/tmp` en el mismo volumen; si se agota el espacio durante la importación, la transacción no publica la captura. El gestor **pausa nuevas publicaciones** cuando no queda la reserva; nunca rota originales ni capturas aceptadas. Los directorios `archives/<idioma>`, `tmp` y `postgres` bajo `MANIFEST_DATA_DIR` residen en el mismo mini PC, por lo que una avería de ese disco puede perderlos todos.
 
 Medición del contexto `docker-minipc` (23 de septiembre de 2026): Docker dispone de 8 GiB de RAM. Tras ampliar el almacenamiento, `/srv/destiny-manifest` mostró aproximadamente 124,7 GB libres (211,2 GB de capacidad) antes de importar. No se puede fijar un plazo de conservación hasta completar dos versiones reales.
 
-Primera importación real (23 de septiembre de 2026, versión `244213.26.06.29.2000-1-bnet.65864`): 83 tablas y 193 555 registros por idioma; originales `es` + `en` de 74 700 213 bytes; PostgreSQL de 1 375 221 427 bytes justo después de publicar y 875 583 155 bytes tras recuperar espacio temporal; aproximadamente 4 min 20 s entre detección y publicación. La reserva provisional de 10 GiB supera el consumo observado de esta captura y se conserva para la siguiente; el crecimiento histórico solo podrá medirse cuando Bungie publique otra versión.
+Primera importación real limitada a `es` y `en` (23 de septiembre de 2026, versión `244213.26.06.29.2000-1-bnet.65864`): 83 tablas y 193 555 registros por idioma; originales de 74 700 213 bytes; PostgreSQL de 1 375 221 427 bytes justo después de publicar y 875 583 155 bytes tras recuperar espacio temporal; aproximadamente 4 min 20 s entre detección y publicación. Esa medición **no** determina el consumo de todos los idiomas ni el crecimiento histórico.
+
+Ampliación real a los 13 idiomas anunciados por Bungie el mismo día: `de`, `en`, `es`, `es-mx`, `fr`, `it`, `ja`, `ko`, `pl`, `pt-br`, `ru`, `zh-chs` y `zh-cht`. La captura 2 contiene 2 516 197 registros: 193 555 por idioma salvo `zh-chs` y `zh-cht`, con 193 546 cada uno. Los 15 originales registrados entre ambas capturas suman 499 921 495 bytes y superan la verificación SHA-256. PostgreSQL ocupaba 8 796 747 443 bytes y quedaban 112 423 321 600 bytes libres después de publicar. La carga completa tardó aproximadamente 2 h 45 min en este mini PC; las inserciones y comprobaciones de referencias en PostgreSQL dominaron el tiempo. La marca `published_at` de la captura 2 se corrigió al primer momento en que se observó publicada (09:03:25 UTC), por lo que es una cota superior cercana del commit, no su instante exacto. Las futuras publicaciones registran la hora al terminar el trabajo de la transacción.
+
+La reserva se elevó a 25 GiB para dar margen a una importación completa y a sus archivos temporales. Falta medir el crecimiento y el tiempo de una **nueva versión real** de Bungie antes de fijar un plazo de conservación o dar por optimizado el rendimiento recurrente.
 
 ## Migración y recuperación
 

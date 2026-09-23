@@ -6,18 +6,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .archive import inspect_archive, rows_from_archive
-from .source import download_original, fetch_metadata, keep_original, require_space
+from .source import download_original, fetch_metadata, keep_original, require_space, validate_locale
 from .store import Store
 
 
 def reserve_bytes(store: Store, data_dir: Path) -> int:
-    minimum = int(float(os.getenv("MIN_FREE_GB", "10")) * 1024**3)
+    minimum = int(float(os.getenv("MIN_FREE_GB", "25")) * 1024**3)
     current = store.current_capture_id()
     previous = sum(row["size_bytes"] for row in store.capture_sources(current)) if current else 0
     return max(minimum, previous * 3)
 
 
-def import_pair(
+def import_files(
     store: Store,
     version: str,
     files: dict[str, Path],
@@ -25,20 +25,23 @@ def import_pair(
     data_dir: Path,
     detected_at: datetime | None = None,
 ) -> int:
-    if set(files) != {"es", "en"} or set(paths) != {"es", "en"}:
-        raise ValueError("Both es and en archives are required")
+    if not files or set(files) != set(paths):
+        raise ValueError("Every imported language requires a file and source path")
+    for locale in files:
+        validate_locale(locale)
     reserve = reserve_bytes(store, data_dir)
     require_space(data_dir, reserve)
     run_id = store.start_run(version)
     try:
         sources = {}
-        for locale in ("es", "en"):
+        for locale in sorted(files):
             original = keep_original(files[locale], data_dir / "archives" / locale, reserve)
             info = inspect_archive(original)
             sources[locale] = (original, info, paths[locale])
             store.stage_rows(run_id, locale, rows_from_archive(original))
+            require_space(data_dir, reserve)
         require_space(data_dir, reserve)
-        return store.publish(run_id, version, sources, detected_at)
+        return store.publish(run_id, version, sources, set(paths), detected_at)
     except Exception as exc:
         store.fail_run(run_id, str(exc))
         raise
@@ -60,13 +63,14 @@ def poll_once(store: Store, data_dir: Path, api_key: str) -> int | None:
     run_id = store.start_run(metadata.version)
     try:
         sources = {}
-        for locale in ("es", "en"):
+        for locale in sorted(metadata.paths):
             original = download_original(metadata.paths[locale], data_dir / "archives" / locale, reserve)
             info = inspect_archive(original)
             sources[locale] = (original, info, metadata.paths[locale])
             store.stage_rows(run_id, locale, rows_from_archive(original))
+            require_space(data_dir, reserve)
         require_space(data_dir, reserve)
-        return store.publish(run_id, metadata.version, sources, metadata.detected_at)
+        return store.publish(run_id, metadata.version, sources, set(metadata.paths), metadata.detected_at)
     except Exception as exc:
         store.fail_run(run_id, str(exc))
         raise

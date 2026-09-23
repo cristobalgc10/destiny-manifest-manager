@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Iterable
 
 from .archive import ArchiveInfo, ManifestRow, file_sha256
+from .source import validate_locale
 
 
 SCHEMA_SQL = """
@@ -121,8 +122,7 @@ class Store:
             )
 
     def stage_rows(self, run_id: uuid.UUID, locale: str, rows: Iterable[ManifestRow]) -> int:
-        if locale not in ("es", "en"):
-            raise ValueError("Only es and en are supported")
+        validate_locale(locale)
         count = 0
         with self.connection.transaction():
             with self.connection.cursor() as cursor:
@@ -143,10 +143,13 @@ class Store:
         run_id: uuid.UUID,
         version: str,
         sources: dict[str, tuple[Path, ArchiveInfo, str]],
+        expected_locales: set[str],
         detected_at: datetime | None = None,
     ) -> int:
-        if set(sources) != {"es", "en"}:
-            raise ValueError("A complete capture requires es and en")
+        if not expected_locales or set(sources) != expected_locales:
+            raise ValueError("A complete capture requires every advertised language")
+        for locale in expected_locales:
+            validate_locale(locale)
         expected = {
             (locale, table): count
             for locale, (_, info, _) in sources.items()
@@ -201,7 +204,8 @@ class Store:
                 """INSERT INTO pending_change
                 SELECT s.locale, s.type, s.key,
                     CASE WHEN p.id IS NULL THEN
-                        CASE WHEN EXISTS (SELECT 1 FROM revision previous
+                        CASE WHEN prior_locale.locale IS NULL THEN 'added'
+                             WHEN EXISTS (SELECT 1 FROM revision previous
                                           WHERE previous.locale=s.locale AND previous.type=s.type AND previous.key=s.key
                                             AND previous.id<>next.id)
                              OR EXISTS (SELECT 1 FROM presence previous
@@ -210,11 +214,13 @@ class Store:
                     ELSE 'modified' END,
                     p.revision_id, next.id
                 FROM stage_row s
+                LEFT JOIN (SELECT DISTINCT locale FROM capture_source WHERE capture_id < %s) prior_locale
+                    ON prior_locale.locale=s.locale
                 LEFT JOIN presence p ON p.locale=s.locale AND p.type=s.type AND p.key=s.key AND p.until_capture IS NULL
                 LEFT JOIN revision current_revision ON current_revision.id=p.revision_id
                 JOIN revision next ON next.locale=s.locale AND next.type=s.type AND next.key=s.key AND next.digest=s.digest
                 WHERE s.run_id=%s AND (p.id IS NULL OR current_revision.digest<>s.digest)""",
-                (run_id,),
+                (capture_id, run_id),
             )
             self.connection.execute(
                 """INSERT INTO pending_change
@@ -246,7 +252,10 @@ class Store:
             )
             self.connection.execute("DELETE FROM stage_row WHERE run_id=%s", (run_id,))
             self.connection.execute(
-                "UPDATE import_run SET status='published', finished_at=now() WHERE id=%s", (run_id,)
+                "UPDATE capture SET published_at=clock_timestamp() WHERE id=%s", (capture_id,)
+            )
+            self.connection.execute(
+                "UPDATE import_run SET status='published', finished_at=clock_timestamp() WHERE id=%s", (run_id,)
             )
         return capture_id
 
@@ -280,7 +289,10 @@ class Store:
 
     def snapshots(self) -> list[dict]:
         rows = self.connection.execute(
-            "SELECT id, version, detected_at, published_at FROM capture ORDER BY id DESC"
+            """SELECT c.id, c.version, c.detected_at, c.published_at,
+                COALESCE((SELECT array_agg(s.locale ORDER BY s.locale) FROM capture_source s
+                          WHERE s.capture_id=c.id), ARRAY[]::text[]) AS locales
+                FROM capture c ORDER BY c.id DESC"""
         ).fetchall()
         self.connection.commit()
         return rows

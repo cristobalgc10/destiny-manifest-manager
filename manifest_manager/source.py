@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import tempfile
 import urllib.parse
@@ -16,6 +17,12 @@ from .archive import file_sha256
 
 class SourceError(ValueError):
     pass
+
+
+def validate_locale(locale: str) -> str:
+    if not isinstance(locale, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", locale):
+        raise SourceError(f"Invalid Manifest locale: {locale!r}")
+    return locale
 
 
 @dataclass(frozen=True)
@@ -37,13 +44,15 @@ def parse_metadata(payload: dict) -> ManifestMetadata:
     if payload.get("ErrorCode") != 1:
         raise SourceError(f"Bungie API error: {payload.get('ErrorStatus', 'unknown')}")
     response = payload.get("Response") or {}
-    paths = response.get("mobileWorldContentPaths") or {}
-    if not response.get("version") or not all(isinstance(paths.get(locale), str) and paths[locale] for locale in ("es", "en")):
-        raise SourceError("Manifest metadata lacks version or es/en archives")
-    selected = {locale: paths[locale] for locale in ("es", "en")}
-    for path in selected.values():
+    paths = response.get("mobileWorldContentPaths")
+    if not response.get("version") or not isinstance(paths, dict) or not paths:
+        raise SourceError("Manifest metadata lacks version or language archives")
+    for locale, path in paths.items():
+        validate_locale(locale)
+        if not isinstance(path, str) or not path:
+            raise SourceError(f"Manifest metadata lacks an archive for {locale}")
         source_url(path)
-    return ManifestMetadata(str(response["version"]), selected, datetime.now(timezone.utc))
+    return ManifestMetadata(str(response["version"]), dict(sorted(paths.items())), datetime.now(timezone.utc))
 
 
 def fetch_metadata(api_key: str) -> ManifestMetadata:
