@@ -5,6 +5,8 @@ data/
 __pycache__/
 *.pyc
 .pytest_cache/
+# Local VS Code workspace settings can contain per-user identifiers.
+.vscode/
 # Local Codex hooks contain machine-specific executable paths.
 .codex/hooks.json
 # Graphify's cache and root marker are machine-local; commit the graph and report.
