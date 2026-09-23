@@ -1,0 +1,12 @@
+{% extends "operations/base.html" %}
+{% block title %}Horario del Manifest{% endblock %}
+{% block content %}
+<h1>Horario del Manifest</h1>
+<p>Próxima comprobación: {% if next_run %}{{ next_run|date:"Y-m-d H:i T" }}{% else %}Pausada{% endif %}</p>
+<p>Al volver tras una parada se hará una sola comprobación si se perdió alguna hora programada.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Guardar horario</button>
+</form>
+{% endblock %}
