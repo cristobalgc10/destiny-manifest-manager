@@ -10,3 +10,4 @@
 | [ADR-0004](0004-version-model-open.md) | Proposed | Vocabulario y seguimiento de versiones pendientes. |
 | [ADR-0005](0005-atomic-publication.md) | Accepted | Publicación completa y transaccional. |
 | [ADR-0006](0006-manifest-import-performance.md) | Accepted | Reutilización por idioma y comparación por conjuntos implementadas; dos workers descartados tras ensayo. |
+| [ADR-0007](0007-persisted-import-progress.md) | Accepted | Progreso persistente por idioma y fase, consultable durante la importación. |

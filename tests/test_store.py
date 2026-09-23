@@ -10,12 +10,137 @@ from pathlib import Path
 
 from manifest_manager.archive import ArchiveInfo, inspect_archive, rows_from_archive
 from manifest_manager.runner import import_files
+from manifest_manager.cli import main
 from manifest_manager.store import Store
 from test_manifest import make_archive
 
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "set TEST_DATABASE_URL for PostgreSQL integration")
 class StoreTests(unittest.TestCase):
+    def test_import_does_not_require_a_second_connection_for_progress(self):
+        import psycopg
+
+        real_connect = psycopg.connect
+        calls = 0
+
+        def one_connection(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls > 1:
+                raise OSError("connection limit")
+            return real_connect(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            with patch("psycopg.connect", side_effect=one_connection):
+                with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                    store.initialize()
+                    store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+                    store.connection.commit()
+                    capture = import_files(store, "v1", {"es": archive}, {"es": "/es"}, root / "data")
+                    self.assertEqual(store.current_capture_id(), capture)
+                    self.assertEqual(store.latest_runs(1)[0]["status"], "published")
+
+    def test_progress_cli_does_not_run_ddl_during_publication(self):
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+            store.connection.commit()
+            run = store.start_run("progress")
+            with patch.dict(os.environ, {"DATABASE_URL": os.environ["TEST_DATABASE_URL"]}), \
+                 patch("manifest_manager.cli.Store.initialize", side_effect=AssertionError("read-only progress ran DDL")):
+                output = StringIO()
+                with patch("sys.stdout", output):
+                    self.assertEqual(main(["progress", str(run)]), 0)
+                self.assertEqual(json.loads(output.getvalue())["run"]["status"], "running")
+
+    def test_phase_progress_survives_reconnect_and_interruption(self):
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+            store.connection.commit()
+            run = store.start_run("progress")
+            phase_id = store.start_phase(run, "es", "download", "2026-09-23T12:00:00+00:00")
+            self.assertEqual(store.run_progress(run)["phases"][0]["status"], "running")
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            self.assertEqual(store.run_progress(run)["phases"][0]["id"], phase_id)
+            store.recover_interrupted()
+            progress = store.run_progress(run)
+            self.assertEqual(progress["run"]["status"], "interrupted")
+            self.assertEqual(progress["phases"][0]["status"], "interrupted")
+
+    def test_phase_is_visible_while_publication_transaction_is_open(self):
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+            store.connection.commit()
+            run = store.start_run("progress")
+            with store.connection.transaction():
+                with store.phase_metric(run, None, "compare"):
+                    with Store(os.environ["TEST_DATABASE_URL"]) as reader:
+                        reader.initialize()
+                        self.assertEqual(reader.run_progress(run)["phases"][0]["status"], "running")
+            self.assertEqual(store.run_progress(run)["phases"][0]["status"], "ok")
+
+    def test_failed_phase_keeps_error_and_catalog_unpublished(self):
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+            store.connection.commit()
+            run = store.start_run("broken")
+            with self.assertRaisesRegex(ValueError, "broken archive"):
+                with store.phase_metric(run, "es", "inspect"):
+                    raise ValueError("broken archive")
+            store.fail_run(run, "broken archive")
+            progress = store.run_progress(run)
+            self.assertEqual(progress["run"]["status"], "failed")
+            self.assertEqual(progress["phases"][0]["status"], "failed")
+            self.assertEqual(progress["phases"][0]["error"], "broken archive")
+            self.assertIsNone(store.current_capture_id())
+
+    def test_import_records_locale_and_publication_phases(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                import_files(store, "progress", {"es": archive}, {"es": "/es"}, root / "data")
+                run = store.latest_runs(1)[0]
+                progress = store.run_progress(run["id"])
+                self.assertEqual(progress["run"]["status"], "published")
+                phases = {(p["locale"], p["phase"]): p for p in progress["phases"]}
+                for key in (("es", "keep_original"), ("es", "inspect"), ("es", "copy"), (None, "publish"), (None, "compare"), (None, "commit")):
+                    self.assertEqual(phases[key]["status"], "ok")
+                self.assertEqual(phases[("es", "copy")]["rows"], 1)
+                self.assertGreaterEqual(phases[("es", "keep_original")]["bytes"], 1)
+
+    def test_progress_write_error_after_commit_does_not_fail_publication(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                real_finish = store.finish_phase
+
+                def fail_commit_finish(phase_id, status, duration, rows, bytes_count, error):
+                    phase = store.progress_connection.execute(
+                        "SELECT phase FROM import_phase WHERE id=%s", (phase_id,),
+                    ).fetchone()["phase"]
+                    if phase == "commit":
+                        raise OSError("progress unavailable")
+                    return real_finish(phase_id, status, duration, rows, bytes_count, error)
+
+                with patch.object(store, "finish_phase", side_effect=fail_commit_finish):
+                    capture = import_files(store, "v1", {"es": archive}, {"es": "/es"}, root / "data")
+                self.assertEqual(store.current_capture_id(), capture)
+                self.assertEqual(store.latest_runs(1)[0]["status"], "published")
+
     def test_metric_write_failure_after_commit_keeps_run_published(self):
         class BrokenMetricStream(StringIO):
             def write(self, value):

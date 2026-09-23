@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -51,6 +52,8 @@ def _parser() -> argparse.ArgumentParser:
     ingest.add_argument("--version", required=True)
     ingest.add_argument("--file", dest="files", action="append", required=True, metavar="LOCALE=FILE")
     commands.add_parser("status")
+    progress = commands.add_parser("progress", help="Show persisted phases for an import (latest by default)")
+    progress.add_argument("run_id", nargs="?", type=str)
     commands.add_parser("snapshots")
     commands.add_parser("capacity")
     get = commands.add_parser("get")
@@ -113,7 +116,8 @@ def main(argv: list[str] | None = None) -> int:
             time.sleep(max(1, (_next_hour() - datetime.now(timezone.utc)).total_seconds()))
 
     with Store(os.getenv("DATABASE_URL", "")) as store:
-        store.initialize()
+        if args.command != "progress":
+            store.initialize()
         if args.command == "poll":
             capture_id = _run_locked(
                 store, lambda: poll_once(store, args.data_dir, os.getenv("BUNGIE_API_KEY", "")),
@@ -135,6 +139,10 @@ def main(argv: list[str] | None = None) -> int:
                     "locales": [source["locale"] for source in store.capture_sources(current)] if current else [],
                     "recent_runs": store.latest_runs(),
                     "capacity": capacity(store, args.data_dir)})
+        elif args.command == "progress":
+            recent = store.latest_runs(1) if args.run_id is None else []
+            run_id = uuid.UUID(args.run_id) if args.run_id else recent[0]["id"] if recent else None
+            _print(store.run_progress(run_id) if run_id else None)
         elif args.command == "snapshots":
             _print(store.snapshots())
         elif args.command == "capacity":

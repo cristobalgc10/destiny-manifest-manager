@@ -24,6 +24,8 @@ Usa `docker --context docker-minipc compose run --rm manager <comando>`:
 | Comando | Resultado |
 | --- | --- |
 | `status` | Captura e idiomas vigentes, intentos recientes y uso de disco |
+| `progress` | Fases persistidas del último intento, incluido el estado durante una importación |
+| `progress <run_id>` | Fases de un intento concreto por idioma, duración, filas, bytes y error |
 | `capacity` | Espacio libre, tamaño de originales y base de datos |
 | `snapshots` | Capturas publicadas, idiomas y fechas de detección |
 | `get fr DestinyInventoryItemDefinition 123 --capture 2` | JSON completo de un objeto en un idioma y una captura |
@@ -35,6 +37,8 @@ Usa `docker --context docker-minipc compose run --rm manager <comando>`:
 | `import-local --version prueba --file es=/data/es.content --file en=/data/en.content --file fr=/data/fr.content` | Importa todos los archivos indicados |
 
 `inspect` también funciona sin PostgreSQL con `python -m manifest_manager inspect <archivo>`.
+
+`progress` devuelve el intento más reciente y sus fases en orden. Cada fase indica `locale` (nulo para publicación global), `status`, inicio, fin, duración, filas, bytes y error. Durante una fase larga aparece `running`; tras un reinicio, la recuperación la marca `interrupted`. Usa el UUID de `status.recent_runs` para consultar un intento anterior. Estos datos son diagnósticos; solo `import_run.status=published` y el puntero vigente confirman la publicación.
 
 Las claves se guardan como texto. Para los `id` enteros negativos de SQLite se expone su equivalente `uint32`, como documenta [Bungie](https://github.com/Bungie-net/api/wiki/Obtaining-Destiny-Definitions-%22The-Manifest%22).
 

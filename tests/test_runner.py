@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from manifest_manager.runner import import_files, poll_once
+from manifest_manager.metrics import PhaseMetric
 from manifest_manager.source import ManifestMetadata, keep_original
 from datetime import datetime, timezone
 from test_manifest import make_archive
@@ -19,6 +20,9 @@ class RecordingStore:
         self.failed = False
         self.snapshots_value = []
         self.latest_paths = {}
+
+    def phase_metric(self, run_id, locale, phase):
+        return PhaseMetric(str(run_id), locale, phase)
 
     def current_capture_id(self):
         return None

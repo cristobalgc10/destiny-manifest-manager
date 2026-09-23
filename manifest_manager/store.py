@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterable
 
 from .archive import ArchiveInfo, ManifestRow, file_sha256
-from .metrics import PhaseMetric
+from .metrics import PhaseMetric, emit_metric
 from .source import validate_locale
 
 
@@ -18,6 +18,14 @@ CREATE TABLE IF NOT EXISTS import_run (
     id uuid PRIMARY KEY, version text NOT NULL, started_at timestamptz NOT NULL DEFAULT now(),
     finished_at timestamptz, status text NOT NULL, error text
 );
+CREATE TABLE IF NOT EXISTS import_phase (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id uuid NOT NULL REFERENCES import_run(id) ON DELETE CASCADE,
+    locale text, phase text NOT NULL, status text NOT NULL,
+    started_at timestamptz NOT NULL, finished_at timestamptz,
+    duration_seconds double precision, rows bigint, bytes bigint, error text
+);
+CREATE INDEX IF NOT EXISTS import_phase_run_order ON import_phase(run_id, id);
 CREATE TABLE IF NOT EXISTS capture (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     version text NOT NULL, detected_at timestamptz NOT NULL,
@@ -67,6 +75,7 @@ class Store:
     def __init__(self, database_url: str):
         self.database_url = database_url
         self.connection = None
+        self.progress_connection = None
 
     def __enter__(self) -> "Store":
         import psycopg
@@ -78,6 +87,8 @@ class Store:
     def __exit__(self, exc_type, exc, traceback):
         if self.connection:
             self.connection.close()
+        if self.progress_connection:
+            self.progress_connection.close()
 
     def initialize(self) -> None:
         self.connection.execute(SCHEMA_SQL)
@@ -103,6 +114,9 @@ class Store:
             self.connection.execute(
                 "UPDATE import_run SET status = 'interrupted', finished_at = now(), error = 'process stopped before publication' WHERE status = 'running'"
             )
+            self.connection.execute(
+                "UPDATE import_phase SET status='interrupted', finished_at=now(), error='process stopped before phase completed' WHERE status='running'"
+            )
 
     def start_run(self, version: str) -> uuid.UUID:
         run_id = uuid.uuid4()
@@ -121,6 +135,61 @@ class Store:
                 "UPDATE import_run SET status = 'failed', error = %s, finished_at = now() WHERE id = %s",
                 (error[:2000], run_id),
             )
+            self.connection.execute(
+                "UPDATE import_phase SET status='interrupted', finished_at=now(), error='import failed before phase completed' WHERE run_id=%s AND status='running'",
+                (run_id,),
+            )
+
+    def start_phase(self, run_id: uuid.UUID, locale: str | None, phase: str, started_at: str) -> int:
+        if self.progress_connection is None:
+            import psycopg
+            from psycopg.rows import dict_row
+
+            self.progress_connection = psycopg.connect(
+                self.database_url, autocommit=True, row_factory=dict_row,
+            )
+        return self.progress_connection.execute(
+            "INSERT INTO import_phase (run_id, locale, phase, status, started_at) VALUES (%s, %s, %s, 'running', %s) RETURNING id",
+            (run_id, locale, phase, started_at),
+        ).fetchone()["id"]
+
+    def finish_phase(self, phase_id: int, status: str, duration: float,
+                     rows: int | None, bytes_count: int | None, error: str | None) -> None:
+        self.progress_connection.execute(
+            """UPDATE import_phase SET status=%s, finished_at=clock_timestamp(), duration_seconds=%s,
+               rows=%s, bytes=%s, error=%s WHERE id=%s""",
+            (status, duration, rows, bytes_count, error, phase_id),
+        )
+
+    def phase_metric(self, run_id: uuid.UUID, locale: str | None, phase: str) -> PhaseMetric:
+        def safe_start(started_at: str) -> int | None:
+            try:
+                return self.start_phase(run_id, locale, phase, started_at)
+            except Exception as exc:
+                emit_metric({"event": "progress_error", "operation": "start", "run_id": str(run_id),
+                             "locale": locale, "phase": phase, "error": type(exc).__name__})
+                return None
+
+        def safe_finish(phase_id: int, status: str, duration: float,
+                        rows: int | None, bytes_count: int | None, error: str | None) -> None:
+            try:
+                self.finish_phase(phase_id, status, duration, rows, bytes_count, error)
+            except Exception as exc:
+                emit_metric({"event": "progress_error", "operation": "finish", "run_id": str(run_id),
+                             "locale": locale, "phase": phase, "error": type(exc).__name__})
+
+        return PhaseMetric(str(run_id), locale, phase, on_start=safe_start, on_finish=safe_finish)
+
+    def run_progress(self, run_id: uuid.UUID) -> dict | None:
+        run = self.connection.execute(
+            "SELECT id, version, started_at, finished_at, status, error FROM import_run WHERE id=%s", (run_id,),
+        ).fetchone()
+        phases = self.connection.execute(
+            """SELECT id, locale, phase, status, started_at, finished_at, duration_seconds, rows, bytes, error
+               FROM import_phase WHERE run_id=%s ORDER BY id""", (run_id,),
+        ).fetchall() if run else []
+        self.connection.commit()
+        return {"run": run, "phases": phases} if run else None
 
     def record_failure(self, version: str, error: str) -> None:
         with self.connection.transaction():
@@ -156,7 +225,7 @@ class Store:
             transaction.__exit__(*sys.exc_info())
             raise
         else:
-            with PhaseMetric(str(run_id), None, "commit"):
+            with self.phase_metric(run_id, None, "commit"):
                 transaction.__exit__(None, None, None)
 
     def publish(
@@ -188,7 +257,7 @@ class Store:
             for table, count in info.table_counts.items()
             if count > 0
         }
-        with PhaseMetric(str(run_id), None, "validate"):
+        with self.phase_metric(run_id, None, "validate"):
             actual_rows = self.connection.execute(
                 "SELECT locale, type, count(*) AS count FROM stage_row WHERE run_id = %s GROUP BY locale, type",
                 (run_id,),
@@ -227,7 +296,7 @@ class Store:
                     old_revision bigint, new_revision bigint, digest text
                 ) ON COMMIT DROP"""
             )
-            with PhaseMetric(str(run_id), None, "compare") as metric:
+            with self.phase_metric(run_id, None, "compare") as metric:
                 if processed_locales:
                     self.connection.execute("ANALYZE stage_row")
                 self.connection.execute("SET LOCAL work_mem = '64MB'")
@@ -273,7 +342,7 @@ class Store:
                         (list(retired_locales),),
                     ).rowcount
                 metric.rows = added + removed
-            with PhaseMetric(str(run_id), None, "revision_insert") as metric:
+            with self.phase_metric(run_id, None, "revision_insert") as metric:
                 metric.rows = self.connection.execute(
                     """INSERT INTO revision(locale,type,key,digest,body,columns)
                     SELECT s.locale,s.type,s.key,s.digest,s.body,s.columns
@@ -308,7 +377,7 @@ class Store:
                 "INSERT INTO catalog_pointer (id, capture_id) VALUES (1, %s) ON CONFLICT (id) DO UPDATE SET capture_id=EXCLUDED.capture_id",
                 (capture_id,),
             )
-            with PhaseMetric(str(run_id), None, "cleanup"):
+            with self.phase_metric(run_id, None, "cleanup"):
                 self.connection.execute("TRUNCATE stage_row")
             self.connection.execute(
                 "UPDATE capture SET published_at=clock_timestamp() WHERE id=%s", (capture_id,)

@@ -18,6 +18,6 @@ Una **versión Bungie** es `Response.version`. Una **captura** (`capture.id`) es
 
 ## Importación y estados
 
-**IMPLEMENTADO:** `import_run` comienza `running`; acaba `published` o `failed`. Ejecución inconclusa encontrada al tomar bloqueo pasa a `interrupted`. Captura y puntero vigente aparecen solo tras publicar el conjunto completo. Descarga y procesamiento no tienen estados persistidos propios. Importación manual acepta idiomas indicados; sondeo de Bungie exige todos los anunciados.
+**IMPLEMENTADO:** `import_run` comienza `running`; acaba `published` o `failed`. Ejecución inconclusa encontrada al tomar bloqueo pasa a `interrupted`. `import_phase` registra fases por idioma y globales: inicio, fin, duración, filas, bytes y error. Una fase abierta tras caída pasa a `interrupted`. Captura y puntero vigente aparecen solo tras publicar el conjunto completo. Importación manual acepta idiomas indicados; sondeo de Bungie exige todos los anunciados.
 
 **DECIDIDO:** conservar datasets completos de todos los idiomas anunciados por Bungie ([ADR-0001](adr/0001-independent-locales.md)); no deduplicar entre idiomas ([ADR-0002](adr/0002-no-cross-locale-deduplication.md)). La necesidad de histórico completo procede del contexto; capturas, originales, revisiones e intervalos ya están implementados. Falta medir crecimiento entre versiones reales y definir respaldo externo.

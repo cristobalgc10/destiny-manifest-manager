@@ -27,9 +27,9 @@ def _stage_original(store: Store, run_id, locale: str, original: Path) -> Archiv
 
     try:
         with ExitStack() as stack:
-            with PhaseMetric(str(run_id), locale, "inspect"):
+            with store.phase_metric(run_id, locale, "inspect"):
                 reader = stack.enter_context(ArchiveReader(original, phase_done))
-            with PhaseMetric(str(run_id), locale, "copy") as metric:
+            with store.phase_metric(run_id, locale, "copy") as metric:
                 metric.rows = store.stage_rows(run_id, locale, reader.rows())
             return reader.info
     finally:
@@ -78,7 +78,7 @@ def import_files(
         current_sources = store.current_sources()
         current_presence = store.current_locales_with_presence()
         for locale in sorted(files):
-            with PhaseMetric(str(run_id), locale, "keep_original") as metric:
+            with store.phase_metric(run_id, locale, "keep_original") as metric:
                 original = keep_original(files[locale], data_dir / "archives" / locale, reserve)
                 metric.bytes_count = original.stat().st_size
             info, reused = _prepare_original(store, run_id, locale, original, current_sources, current_presence)
@@ -87,7 +87,7 @@ def import_files(
             sources[locale] = (original, info, paths[locale])
             require_space(data_dir, reserve)
         require_space(data_dir, reserve)
-        with PhaseMetric(str(run_id), None, "publish"):
+        with store.phase_metric(run_id, None, "publish"):
             return store.publish(run_id, version, sources, set(paths), detected_at, reused_locales)
     except Exception as exc:
         store.fail_run(run_id, str(exc))
@@ -114,7 +114,7 @@ def poll_once(store: Store, data_dir: Path, api_key: str) -> int | None:
         current_sources = store.current_sources()
         current_presence = store.current_locales_with_presence()
         for locale in sorted(metadata.paths):
-            with PhaseMetric(str(run_id), locale, "download") as metric:
+            with store.phase_metric(run_id, locale, "download") as metric:
                 original = download_original(metadata.paths[locale], data_dir / "archives" / locale, reserve)
                 metric.bytes_count = original.stat().st_size
             info, reused = _prepare_original(store, run_id, locale, original, current_sources, current_presence)
@@ -123,7 +123,7 @@ def poll_once(store: Store, data_dir: Path, api_key: str) -> int | None:
             sources[locale] = (original, info, metadata.paths[locale])
             require_space(data_dir, reserve)
         require_space(data_dir, reserve)
-        with PhaseMetric(str(run_id), None, "publish"):
+        with store.phase_metric(run_id, None, "publish"):
             return store.publish(run_id, metadata.version, sources, set(metadata.paths), metadata.detected_at, reused_locales)
     except Exception as exc:
         store.fail_run(run_id, str(exc))

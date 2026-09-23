@@ -10,6 +10,12 @@ from test_manifest import make_archive
 
 
 class CliTests(unittest.TestCase):
+    def test_progress_accepts_optional_run_id(self):
+        parser = _parser()
+        self.assertIsNone(parser.parse_args(["progress"]).run_id)
+        self.assertEqual(parser.parse_args(["progress", "018fcd0e-e248-7d8c-9151-8e8017541972"]).run_id,
+                         "018fcd0e-e248-7d8c-9151-8e8017541972")
+
     def test_arbitrary_locales_are_accepted_for_queries_and_local_import(self):
         parser = _parser()
         self.assertEqual(parser.parse_args(["get", "fr", "Items", "1"]).locale, "fr")
