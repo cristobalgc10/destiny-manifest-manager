@@ -1,0 +1,9 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY pyproject.toml /app/
+COPY manifest_manager /app/manifest_manager
+COPY tests /app/tests
+RUN pip install --no-cache-dir .
+
+CMD ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]

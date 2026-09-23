@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: manifest
+      POSTGRES_USER: manifest
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ${MANIFEST_DATA_DIR:?Set MANIFEST_DATA_DIR to an absolute path on the mini PC}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U manifest -d manifest"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  manager:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: manifest
+      PGUSER: manifest
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      BUNGIE_API_KEY: ${BUNGIE_API_KEY:?Set BUNGIE_API_KEY in .env}
+      MIN_FREE_GB: ${MIN_FREE_GB:-10}
+      DATA_DIR: /data
+      SQLITE_TMP_DIR: /data/tmp
+    volumes:
+      - ${MANIFEST_DATA_DIR:?Set MANIFEST_DATA_DIR to an absolute path on the mini PC}:/data
+    command: ["run"]

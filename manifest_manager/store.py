@@ -1,0 +1,310 @@
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable
+
+from .archive import ArchiveInfo, ManifestRow, file_sha256
+
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS import_run (
+    id uuid PRIMARY KEY, version text NOT NULL, started_at timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz, status text NOT NULL, error text
+);
+CREATE TABLE IF NOT EXISTS capture (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    version text NOT NULL, detected_at timestamptz NOT NULL,
+    published_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS capture_source (
+    capture_id bigint NOT NULL REFERENCES capture(id), locale text NOT NULL,
+    source_path text NOT NULL, archive_path text NOT NULL, sha256 text NOT NULL,
+    size_bytes bigint NOT NULL, table_counts jsonb NOT NULL, schemas jsonb NOT NULL,
+    PRIMARY KEY (capture_id, locale)
+);
+CREATE TABLE IF NOT EXISTS revision (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    locale text NOT NULL, type text NOT NULL, key text NOT NULL, digest text NOT NULL,
+    body jsonb NOT NULL, columns jsonb NOT NULL,
+    UNIQUE (locale, type, key, digest)
+);
+CREATE TABLE IF NOT EXISTS presence (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    locale text NOT NULL, type text NOT NULL, key text NOT NULL,
+    revision_id bigint NOT NULL REFERENCES revision(id),
+    from_capture bigint NOT NULL REFERENCES capture(id),
+    until_capture bigint REFERENCES capture(id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_current_presence ON presence(locale, type, key)
+    WHERE until_capture IS NULL;
+CREATE INDEX IF NOT EXISTS presence_history_lookup ON presence(locale, type, key, from_capture, until_capture);
+CREATE TABLE IF NOT EXISTS change_event (
+    capture_id bigint NOT NULL REFERENCES capture(id), locale text NOT NULL,
+    type text NOT NULL, key text NOT NULL, kind text NOT NULL,
+    old_revision bigint REFERENCES revision(id), new_revision bigint REFERENCES revision(id),
+    PRIMARY KEY (capture_id, locale, type, key)
+);
+CREATE TABLE IF NOT EXISTS catalog_pointer (
+    id integer PRIMARY KEY CHECK (id = 1), capture_id bigint NOT NULL REFERENCES capture(id)
+);
+CREATE TABLE IF NOT EXISTS stage_row (
+    run_id uuid NOT NULL REFERENCES import_run(id), locale text NOT NULL,
+    type text NOT NULL, key text NOT NULL, digest text NOT NULL,
+    body jsonb NOT NULL, columns jsonb NOT NULL,
+    PRIMARY KEY (run_id, locale, type, key)
+);
+"""
+
+
+class Store:
+    def __init__(self, database_url: str):
+        self.database_url = database_url
+        self.connection = None
+
+    def __enter__(self) -> "Store":
+        import psycopg
+        from psycopg.rows import dict_row
+
+        self.connection = psycopg.connect(self.database_url, row_factory=dict_row)
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        if self.connection:
+            self.connection.close()
+
+    def initialize(self) -> None:
+        self.connection.execute(SCHEMA_SQL)
+        self.connection.commit()
+
+    def acquire_lock(self) -> bool:
+        row = self.connection.execute("SELECT pg_try_advisory_lock(615038746)").fetchone()
+        self.connection.commit()
+        return row["pg_try_advisory_lock"]
+
+    def release_lock(self) -> None:
+        self.connection.execute("SELECT pg_advisory_unlock(615038746)")
+        self.connection.commit()
+
+    def recover_interrupted(self) -> None:
+        with self.connection.transaction():
+            self.connection.execute("DELETE FROM stage_row WHERE run_id IN (SELECT id FROM import_run WHERE status = 'running')")
+            self.connection.execute(
+                "UPDATE import_run SET status = 'interrupted', finished_at = now(), error = 'process stopped before publication' WHERE status = 'running'"
+            )
+
+    def start_run(self, version: str) -> uuid.UUID:
+        run_id = uuid.uuid4()
+        with self.connection.transaction():
+            self.connection.execute(
+                "INSERT INTO import_run (id, version, status) VALUES (%s, %s, 'running')",
+                (run_id, version),
+            )
+        return run_id
+
+    def fail_run(self, run_id: uuid.UUID, error: str) -> None:
+        self.connection.rollback()
+        with self.connection.transaction():
+            self.connection.execute("DELETE FROM stage_row WHERE run_id = %s", (run_id,))
+            self.connection.execute(
+                "UPDATE import_run SET status = 'failed', error = %s, finished_at = now() WHERE id = %s",
+                (error[:2000], run_id),
+            )
+
+    def record_failure(self, version: str, error: str) -> None:
+        with self.connection.transaction():
+            self.connection.execute(
+                "INSERT INTO import_run (id, version, status, finished_at, error) VALUES (%s, %s, 'failed', now(), %s)",
+                (uuid.uuid4(), version, error[:2000]),
+            )
+
+    def stage_rows(self, run_id: uuid.UUID, locale: str, rows: Iterable[ManifestRow]) -> int:
+        if locale not in ("es", "en"):
+            raise ValueError("Only es and en are supported")
+        count = 0
+        with self.connection.transaction():
+            with self.connection.cursor() as cursor:
+                with cursor.copy(
+                    "COPY stage_row (run_id, locale, type, key, digest, body, columns) FROM STDIN"
+                ) as copy:
+                    for row in rows:
+                        copy.write_row(
+                            (run_id, locale, row.table, row.key, row.digest,
+                             json.dumps(row.body, ensure_ascii=False),
+                             json.dumps(row.columns, ensure_ascii=False))
+                        )
+                        count += 1
+        return count
+
+    def publish(
+        self,
+        run_id: uuid.UUID,
+        version: str,
+        sources: dict[str, tuple[Path, ArchiveInfo, str]],
+        detected_at: datetime | None = None,
+    ) -> int:
+        if set(sources) != {"es", "en"}:
+            raise ValueError("A complete capture requires es and en")
+        expected = {
+            (locale, table): count
+            for locale, (_, info, _) in sources.items()
+            for table, count in info.table_counts.items()
+            if count > 0
+        }
+        actual_rows = self.connection.execute(
+            "SELECT locale, type, count(*) AS count FROM stage_row WHERE run_id = %s GROUP BY locale, type",
+            (run_id,),
+        ).fetchall()
+        actual = {(row["locale"], row["type"]): row["count"] for row in actual_rows}
+        if expected != actual:
+            self.connection.rollback()
+            mismatches = {
+                f"{locale}/{table}": {"expected": expected.get((locale, table), 0), "actual": actual.get((locale, table), 0)}
+                for locale, table in expected.keys() | actual.keys()
+                if expected.get((locale, table), 0) != actual.get((locale, table), 0)
+            }
+            raise ValueError(f"Incomplete staged capture: {mismatches}")
+        for archive, info, _ in sources.values():
+            if file_sha256(archive) != info.sha256:
+                self.connection.rollback()
+                raise ValueError(f"Archive changed before publication: {archive}")
+        self.connection.commit()
+        detected_at = detected_at or datetime.now(timezone.utc)
+        with self.connection.transaction():
+            capture_id = self.connection.execute(
+                "INSERT INTO capture (version, detected_at) VALUES (%s, %s) RETURNING id",
+                (version, detected_at),
+            ).fetchone()["id"]
+            for locale, (archive, info, source_path) in sources.items():
+                self.connection.execute(
+                    """INSERT INTO capture_source
+                    (capture_id, locale, source_path, archive_path, sha256, size_bytes, table_counts, schemas)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)""",
+                    (capture_id, locale, source_path, str(archive), info.sha256,
+                     info.size_bytes, json.dumps(info.table_counts), json.dumps(info.schemas)),
+                )
+            self.connection.execute(
+                """INSERT INTO revision (locale, type, key, digest, body, columns)
+                SELECT locale, type, key, digest, body, columns FROM stage_row WHERE run_id = %s
+                ON CONFLICT (locale, type, key, digest) DO NOTHING""",
+                (run_id,),
+            )
+            self.connection.execute(
+                """CREATE TEMP TABLE pending_change (
+                    locale text, type text, key text, kind text,
+                    old_revision bigint, new_revision bigint
+                ) ON COMMIT DROP"""
+            )
+            self.connection.execute(
+                """INSERT INTO pending_change
+                SELECT s.locale, s.type, s.key,
+                    CASE WHEN p.id IS NULL THEN
+                        CASE WHEN EXISTS (SELECT 1 FROM revision previous
+                                          WHERE previous.locale=s.locale AND previous.type=s.type AND previous.key=s.key
+                                            AND previous.id<>next.id)
+                             OR EXISTS (SELECT 1 FROM presence previous
+                                        WHERE previous.locale=s.locale AND previous.type=s.type AND previous.key=s.key)
+                             THEN 'reappeared' ELSE 'added' END
+                    ELSE 'modified' END,
+                    p.revision_id, next.id
+                FROM stage_row s
+                LEFT JOIN presence p ON p.locale=s.locale AND p.type=s.type AND p.key=s.key AND p.until_capture IS NULL
+                LEFT JOIN revision current_revision ON current_revision.id=p.revision_id
+                JOIN revision next ON next.locale=s.locale AND next.type=s.type AND next.key=s.key AND next.digest=s.digest
+                WHERE s.run_id=%s AND (p.id IS NULL OR current_revision.digest<>s.digest)""",
+                (run_id,),
+            )
+            self.connection.execute(
+                """INSERT INTO pending_change
+                SELECT p.locale, p.type, p.key, 'removed', p.revision_id, NULL
+                FROM presence p
+                LEFT JOIN stage_row s ON s.run_id=%s AND s.locale=p.locale AND s.type=p.type AND s.key=p.key
+                WHERE p.until_capture IS NULL AND s.key IS NULL""",
+                (run_id,),
+            )
+            self.connection.execute(
+                """UPDATE presence p SET until_capture=%s FROM pending_change c
+                WHERE c.old_revision=p.revision_id AND c.locale=p.locale AND c.type=p.type AND c.key=p.key
+                  AND p.until_capture IS NULL""",
+                (capture_id,),
+            )
+            self.connection.execute(
+                """INSERT INTO presence (locale, type, key, revision_id, from_capture)
+                SELECT locale, type, key, new_revision, %s FROM pending_change WHERE new_revision IS NOT NULL""",
+                (capture_id,),
+            )
+            self.connection.execute(
+                """INSERT INTO change_event (capture_id, locale, type, key, kind, old_revision, new_revision)
+                SELECT %s, locale, type, key, kind, old_revision, new_revision FROM pending_change""",
+                (capture_id,),
+            )
+            self.connection.execute(
+                "INSERT INTO catalog_pointer (id, capture_id) VALUES (1, %s) ON CONFLICT (id) DO UPDATE SET capture_id=EXCLUDED.capture_id",
+                (capture_id,),
+            )
+            self.connection.execute("DELETE FROM stage_row WHERE run_id=%s", (run_id,))
+            self.connection.execute(
+                "UPDATE import_run SET status='published', finished_at=now() WHERE id=%s", (run_id,)
+            )
+        return capture_id
+
+    def current_capture_id(self) -> int | None:
+        row = self.connection.execute("SELECT capture_id FROM catalog_pointer WHERE id=1").fetchone()
+        self.connection.commit()
+        return row["capture_id"] if row else None
+
+    def get(self, locale: str, table: str, key: str, capture_id: int | None = None) -> dict | None:
+        if capture_id is None:
+            capture_id = self.current_capture_id()
+        if capture_id is None:
+            return None
+        row = self.connection.execute(
+            """SELECT r.body, r.columns, r.digest FROM presence p JOIN revision r ON r.id=p.revision_id
+            WHERE p.locale=%s AND p.type=%s AND p.key=%s AND p.from_capture<=%s
+              AND (p.until_capture IS NULL OR p.until_capture>%s)""",
+            (locale, table, key, capture_id, capture_id),
+        ).fetchone()
+        self.connection.commit()
+        return row
+
+    def changes(self, capture_id: int, locale: str | None = None) -> list[dict]:
+        rows = self.connection.execute(
+            """SELECT locale, type, key, kind, old_revision, new_revision FROM change_event
+            WHERE capture_id=%s AND (%s::text IS NULL OR locale=%s) ORDER BY locale, type, key""",
+            (capture_id, locale, locale),
+        ).fetchall()
+        self.connection.commit()
+        return rows
+
+    def snapshots(self) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT id, version, detected_at, published_at FROM capture ORDER BY id DESC"
+        ).fetchall()
+        self.connection.commit()
+        return rows
+
+    def latest_sources(self) -> dict[str, str]:
+        rows = self.connection.execute(
+            """SELECT locale, source_path FROM capture_source
+            WHERE capture_id=(SELECT capture_id FROM catalog_pointer WHERE id=1)"""
+        ).fetchall()
+        self.connection.commit()
+        return {row["locale"]: row["source_path"] for row in rows}
+
+    def capture_sources(self, capture_id: int) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT locale, source_path, archive_path, sha256, size_bytes, table_counts FROM capture_source WHERE capture_id=%s ORDER BY locale",
+            (capture_id,),
+        ).fetchall()
+        self.connection.commit()
+        return rows
+
+    def latest_runs(self, limit: int = 10) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT id, version, started_at, finished_at, status, error FROM import_run ORDER BY started_at DESC LIMIT %s",
+            (limit,),
+        ).fetchall()
+        self.connection.commit()
+        return rows

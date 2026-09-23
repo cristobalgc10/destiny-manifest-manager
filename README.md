@@ -1,0 +1,90 @@
+# Destiny 2 Manifest Manager
+
+Gestor interno del Manifest de Destiny 2. Guarda los archivos originales de `es` y `en`, importa todas sus tablas de definiciones y permite consultar capturas y cambios. Esta entrega no publica una API ni obtiene las actividades activas del juego.
+
+## Requisitos
+
+- Docker y Docker Compose en el mini PC.
+- Una clave de la [aplicación de Bungie](https://www.bungie.net/en/Application).
+- Espacio para dos descargas, su descompresión temporal, PostgreSQL y las capturas que se quieran conservar. El umbral provisional es 10 GiB libres y se ajusta tras medir una importación real.
+
+## Puesta en marcha
+
+1. Copia `.env.example` a `.env` y rellena la contraseña, la clave de Bungie y `MANIFEST_DATA_DIR` con una ruta **absoluta del mini PC**. `.env` está excluido de Git.
+2. Crea ese directorio en el mini PC y comprueba que tiene espacio suficiente. El contexto Docker remoto interpreta los bind mounts en el mini PC, aunque Compose se ejecute desde Windows.
+3. Ejecuta `docker --context docker-minipc compose up -d --build` desde este proyecto.
+4. Consulta `docker --context docker-minipc compose logs -f manager` y `docker --context docker-minipc compose run --rm manager status`.
+
+El gestor comprueba Bungie al arrancar y después cada hora en el minuto 17 UTC. Compara versión y rutas; solo descarga si cambian. Las ejecuciones manuales y programadas comparten un bloqueo en PostgreSQL. Los fallos se registran en `import_run` y no alteran el catálogo publicado.
+
+## Comandos
+
+Usa `docker --context docker-minipc compose run --rm manager <comando>`:
+
+| Comando | Resultado |
+| --- | --- |
+| `status` | Captura vigente, intentos recientes y uso de disco |
+| `capacity` | Espacio libre, tamaño de originales y base de datos |
+| `snapshots` | Capturas publicadas y fechas de detección |
+| `get es DestinyInventoryItemDefinition 123 --capture 2` | JSON completo de un objeto en una captura |
+| `changes 2 --locale es` | Altas, modificaciones, desapariciones y reapariciones |
+| `diff 1 2 es DestinyInventoryItemDefinition 123` | Diferencias por ruta de campo |
+| `verify` | Comprueba SHA-256 de todos los originales registrados |
+| `poll` | Fuerza una comprobación de Bungie |
+| `inspect /data/archives/archivo.content` | Tablas, recuentos y columnas del SQLite |
+| `import-local --version prueba --es /data/es.content --en /data/en.content` | Importa dos archivos existentes |
+
+`inspect` también funciona sin PostgreSQL con `python -m manifest_manager inspect <archivo>`.
+
+Las claves se guardan como texto. Para los `id` enteros negativos de SQLite se expone su equivalente `uint32`, como documenta [Bungie](https://github.com/Bungie-net/api/wiki/Obtaining-Destiny-Definitions-%22The-Manifest%22).
+
+## SQL de consulta
+
+La captura actual está en `catalog_pointer`. Para una captura concreta, una presencia es válida si `from_capture <= id` y `until_capture` es nulo o mayor que `id`. Ejemplo:
+
+```sql
+SELECT r.body, r.columns
+FROM presence p JOIN revision r ON r.id = p.revision_id
+WHERE p.locale = 'es' AND p.type = 'DestinyInventoryItemDefinition'
+  AND p.key = '123' AND p.from_capture <= 2
+  AND (p.until_capture IS NULL OR p.until_capture > 2);
+```
+
+Las filas de `change_event` contienen el tipo de cambio y las revisiones anterior y nueva. `capture_source` conserva las rutas, hashes, recuentos y esquemas de los originales.
+
+## Capacidad y conservación
+
+Después de la primera importación, registra la salida de `capacity`, el tamaño de ambas capturas y el tiempo de importación. Repite tras una actualización real para medir el crecimiento histórico. Ajusta `MIN_FREE_GB` para reservar espacio suficiente para dos archivos descargados, su descompresión temporal y el crecimiento de PostgreSQL. La descompresión usa `/data/tmp` en el mismo volumen; si se agota el espacio durante la importación, la transacción no publica la captura. El gestor **pausa nuevas publicaciones** cuando no queda la reserva; nunca rota originales ni capturas aceptadas. Los directorios `archives/es`, `archives/en`, `tmp` y `postgres` bajo `MANIFEST_DATA_DIR` residen en el mismo mini PC, por lo que una avería de ese disco puede perderlos todos.
+
+Medición del contexto `docker-minipc` (23 de septiembre de 2026): Docker dispone de 8 GiB de RAM. Tras ampliar el almacenamiento, `/srv/destiny-manifest` mostró aproximadamente 124,7 GB libres (211,2 GB de capacidad) antes de importar. No se puede fijar un plazo de conservación hasta completar dos versiones reales.
+
+Primera importación real (23 de septiembre de 2026, versión `244213.26.06.29.2000-1-bnet.65864`): 83 tablas y 193 555 registros por idioma; originales `es` + `en` de 74 700 213 bytes; PostgreSQL de 1 375 221 427 bytes justo después de publicar y 875 583 155 bytes tras recuperar espacio temporal; aproximadamente 4 min 20 s entre detección y publicación. La reserva provisional de 10 GiB supera el consumo observado de esta captura y se conserva para la siguiente; el crecimiento histórico solo podrá medirse cuando Bungie publique otra versión.
+
+## Migración y recuperación
+
+Con el gestor detenido (`docker --context docker-minipc compose stop manager`), exporta PostgreSQL. Desde el directorio del proyecto en Windows, el volcado se crea dentro del contenedor remoto y se copia en modo binario:
+
+```powershell
+New-Item -ItemType Directory -Force backups | Out-Null
+docker --context docker-minipc compose exec -T db pg_dump -U manifest -d manifest -Fc -f /tmp/manifest.dump
+$dbContainer = docker --context docker-minipc compose ps -q db
+docker --context docker-minipc cp "${dbContainer}:/tmp/manifest.dump" backups/manifest.dump
+docker --context docker-minipc compose run --rm manager verify
+```
+
+Copia los originales al proyecto local antes de moverlo: `docker --context docker-minipc cp "${managerContainer}:/data/archives" archives`, donde `$managerContainer = docker --context docker-minipc compose ps -q manager`. Copia a otro equipo `compose.yaml`, `Dockerfile`, `pyproject.toml`, `manifest_manager/`, `.env`, `archives/` y `backups/manifest.dump`. Crea un `postgres` vacío bajo el nuevo `MANIFEST_DATA_DIR`; no copies el directorio de datos en bruto si vas a restaurar el volcado. Copia `archives/` al nuevo `MANIFEST_DATA_DIR` manteniendo `/data/archives` dentro del contenedor. En el equipo nuevo, inicia solo PostgreSQL e importa el volcado antes de arrancar el gestor:
+
+```powershell
+docker --context docker-minipc compose up -d db
+$dbContainer = docker --context docker-minipc compose ps -q db
+docker --context docker-minipc cp backups/manifest.dump "${dbContainer}:/tmp/manifest.dump"
+docker --context docker-minipc compose exec -T db pg_restore -U manifest -d manifest --clean --if-exists --no-owner /tmp/manifest.dump
+docker --context docker-minipc compose run --rm manager verify
+docker --context docker-minipc compose up -d manager
+```
+
+El procedimiento se ensayó con datos sintéticos y con la primera captura real en un segundo proyecto Docker aislado. Tras restaurar el volcado real de 96 293 583 bytes, coincidieron una captura, 387 110 revisiones, 387 110 presencias, 387 110 eventos y dos registros de origen; `verify` confirmó ambos SHA-256 con los originales montados. El volcado temporal y el entorno de prueba se retiraron después. Los originales del mismo mini PC permiten recuperar errores de importación, pero no una pérdida física del equipo.
+
+## Pruebas
+
+`python -m unittest discover -s tests -v` ejecuta pruebas sin red. Las pruebas de PostgreSQL requieren una base dedicada y `TEST_DATABASE_URL`; **vacían las tablas del gestor** en esa base. No apuntes `TEST_DATABASE_URL` a producción.
