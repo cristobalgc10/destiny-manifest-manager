@@ -3,7 +3,7 @@
 | Estado | Cuestión | Evidencia / decisión requerida |
 | --- | --- | --- |
 | **PROPUESTO** | Modelo futuro: `version`, `capture.id`, posible `snapshot_id` y `processor_version`. | Código usa `capture.version` y `capture.id`; no persiste versión de procesador. [ADR-0004](adr/0004-version-model-open.md). |
-| **PROPUESTO** | Proveedor definitivo y garantía de 0 € obligatorio. | Compose y README describen PostgreSQL en mini PC; coste y capacidad futuros no están garantizados. [ADR-0003](adr/0003-storage-constraints.md). |
+| **PROPUESTO** | Alojamiento futuro y coste recurrente del portal y trabajador. | Sigue vigente el despliegue del mini PC. El usuario retiró el límite fijo de 0 € para propuestas futuras; proveedor, coste y cargos variables pendientes. [ADR-0003](adr/0003-storage-constraints.md), [ADR-0008](adr/0008-admin-portal-boundary.md). |
 | **IMPLEMENTADO, brecha operativa** | Originales y PostgreSQL comparten disco en mini PC; falta backup externo periódico. | README, secciones Capacidad y Migración. |
 | **IMPLEMENTADO, brecha de medida** | Solo se documentó una versión real Bungie. | README: primera captura `es`/`en` y ampliación a 13 idiomas de la misma versión. Falta crecimiento entre versiones. |
 | **IMPLEMENTADO, brecha de control** | Esquema se crea con `IF NOT EXISTS`; no hay migraciones versionadas ni procedimiento de cambio. | `store.py` y ausencia de migraciones. |
