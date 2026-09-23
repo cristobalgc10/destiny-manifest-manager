@@ -1,0 +1,26 @@
+# Calidad y pruebas
+
+## Gates automatizados existentes
+
+| Área | Evidencia | Ejecución |
+| --- | --- | --- |
+| Metadatos, URL, originales, ZIP/SQLite, JSON, tablas nuevas, diferencias y CLI | [`test_source.py`](../tests/test_source.py), [`test_manifest.py`](../tests/test_manifest.py), [`test_cli.py`](../tests/test_cli.py) | `python -m unittest discover -s tests -v` |
+| Idiomas independientes, fallo de idioma y captura con misma versión | [`test_runner.py`](../tests/test_runner.py) con almacén simulado | Mismo comando, sin red ni PostgreSQL |
+| Publicación e histórico, recuentos, idioma incompleto, reconstrucción desde originales y cambios de idiomas | [`test_store.py`](../tests/test_store.py) | Requiere `TEST_DATABASE_URL` hacia PostgreSQL **exclusivo de pruebas**. Cada prueba ejecuta `TRUNCATE ... RESTART IDENTITY CASCADE`. Nunca usar base con datos que deban conservarse. |
+
+[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. Esta configuración no se ejecutó durante la auditoría. No hay CI, lint, comprobación de tipos ni gate de build configurados.
+
+## Gates manuales actuales
+
+- `manifest-manager verify` compara SHA-256 de originales registrados; `inspect` informa tablas, recuentos y esquemas sin PostgreSQL.
+- `status`, `snapshots` y `capacity` permiten inspeccionar publicaciones, fallos y espacio. El README registra una importación real de 13 idiomas y prueba de restauración; son medidas históricas, no gates automáticos.
+- Revisar `git diff`, pruebas aplicables y capacidad antes de publicar versión nueva.
+
+## Deseados, aún sin automatizar
+
+- Prueba de extremo a extremo contra nueva versión real Bungie, incluida caída durante importación y recuperación.
+- Comprobación independiente de consistencia de versión/idiomas y consultas históricas tras fallo parcial.
+- Ensayo periódico de backup en otro equipo y restauración; medir crecimiento y duración con dos versiones reales.
+- CI, lint y type checking, si se aprueban como gates.
+
+El código valida `quick_check`, esquema, JSON, recuentos, SHA-256 y publicación transaccional. La suite sin PostgreSQL no prueba commit ni consultas reales. La suite PostgreSQL usa datos sintéticos y no demuestra capacidad ni tiempos de producción.

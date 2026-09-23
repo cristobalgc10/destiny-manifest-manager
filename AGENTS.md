@@ -1,3 +1,26 @@
+# Contrato para agentes
+
+Universo Destiny usa Destiny Manifest Manager para capturar, conservar y consultar definiciones del Manifest de Destiny 2. Este repositorio contiene un gestor CLI y PostgreSQL; no contiene API pública. Para operación y recuperación, consulta [README.md](README.md).
+
+## Antes de cambiar el proyecto
+
+1. Lee [arquitectura](docs/architecture.md), [dominio](docs/domain.md), los [ADR](docs/adr/README.md) relevantes y [calidad](docs/quality.md).
+2. Inspecciona componente y pruebas; identifica impacto y prepara un plan para cambios no triviales.
+3. Distingue **IMPLEMENTADO** (código), **DECIDIDO** (ADR aceptado), **PROPUESTO** y **DESCARTADO**. Una especificación futura no demuestra implementación.
+
+El código es fuente de verdad del estado implementado. Los ADR registran decisiones; el dominio define conceptos. Si código y ADR discrepan, informa diferencia antes de cambiar comportamiento.
+
+## Reglas arquitectónicas
+
+- **DECIDIDO:** cada captura del sondeo incluye datasets completos e independientes de **todos los idiomas anunciados por Bungie**, no solo `es` y `en`. No limites idiomas ni introduzcas deduplicación entre ellos sin nuevo ADR ([ADR-0001](docs/adr/0001-independent-locales.md), [ADR-0002](docs/adr/0002-no-cross-locale-deduplication.md)).
+- **IMPLEMENTADO:** conserva originales por idioma, valida conjunto completo anunciado y publica captura y puntero vigente en una transacción.
+- Revisa ADR antes de cambiar almacenamiento, esquema, versiones, lifecycle, idiomas, componentes, contratos API, persistencia, publicación, infraestructura, despliegue o seguridad. Registra cada decisión arquitectónica significativa en un ADR; nunca la introduzcas silenciosamente.
+
+## Verificación y Git
+
+- Ejecuta verificaciones aplicables antes de afirmar que terminaste. Comando existente: `python -m unittest discover -s tests -v`. Cinco pruebas PostgreSQL requieren `TEST_DATABASE_URL` en base exclusiva; **vacían sus tablas**. Consulta [calidad](docs/quality.md). No hay comandos de lint, tipos ni build de aplicación definidos como gates.
+- Mantén cambios relacionados en tarea aislada. No reescribas historia sin petición explícita. El historial no muestra convención uniforme de commits.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
