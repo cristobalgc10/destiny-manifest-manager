@@ -55,6 +55,26 @@ class StoreTests(unittest.TestCase):
                     self.assertEqual(main(["progress", str(run)]), 0)
                 self.assertEqual(json.loads(output.getvalue())["run"]["status"], "running")
 
+    def test_progress_reads_legacy_database_without_phase_table(self):
+        with Store(os.environ["TEST_DATABASE_URL"]) as store:
+            store.initialize()
+            store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+            store.connection.commit()
+            run = store.start_run("legacy")
+            store.connection.execute("DROP TABLE import_phase")
+            store.connection.commit()
+            try:
+                with patch.dict(os.environ, {"DATABASE_URL": os.environ["TEST_DATABASE_URL"]}), \
+                     patch("manifest_manager.cli.Store.initialize", side_effect=AssertionError("progress ran DDL")):
+                    output = StringIO()
+                    with patch("sys.stdout", output):
+                        self.assertEqual(main(["progress", str(run)]), 0)
+                    result = json.loads(output.getvalue())
+                    self.assertEqual(result["run"]["status"], "running")
+                    self.assertEqual(result["phases"], [])
+            finally:
+                store.initialize()
+
     def test_phase_progress_survives_reconnect_and_interruption(self):
         with Store(os.environ["TEST_DATABASE_URL"]) as store:
             store.initialize()

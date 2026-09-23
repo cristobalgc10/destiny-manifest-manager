@@ -12,6 +12,8 @@
 
 Ese mismo día se repitió la suite completa sobre el código vigente en el proyecto desechable `manifeststagefinal`: **41 pruebas, 0 fallos**, con PostgreSQL exclusivo. La base y los contenedores del ensayo se eliminaron después.
 
+Antes del despliegue se añadió una regresión: `progress` consulta una base antigua sin `import_phase` sin ejecutar DDL. La suite en `manifestcompat` terminó con **42 pruebas, 0 fallos**.
+
 ## Gates manuales actuales
 
 - `manifest-manager verify` compara SHA-256 de originales registrados; `inspect` informa tablas, recuentos y esquemas sin PostgreSQL.

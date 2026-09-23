@@ -184,10 +184,12 @@ class Store:
         run = self.connection.execute(
             "SELECT id, version, started_at, finished_at, status, error FROM import_run WHERE id=%s", (run_id,),
         ).fetchone()
-        phases = self.connection.execute(
-            """SELECT id, locale, phase, status, started_at, finished_at, duration_seconds, rows, bytes, error
-               FROM import_phase WHERE run_id=%s ORDER BY id""", (run_id,),
-        ).fetchall() if run else []
+        phases = []
+        if run and self.connection.execute("SELECT to_regclass('import_phase') AS name").fetchone()["name"]:
+            phases = self.connection.execute(
+                """SELECT id, locale, phase, status, started_at, finished_at, duration_seconds, rows, bytes, error
+                   FROM import_phase WHERE run_id=%s ORDER BY id""", (run_id,),
+            ).fetchall()
         self.connection.commit()
         return {"run": run, "phases": phases} if run else None
 
