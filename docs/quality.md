@@ -10,6 +10,8 @@
 
 [`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 33 pruebas en `docker-minipc` contra el proyecto desechable `manifestperf_test` (0 fallos). No hay CI, lint, comprobación de tipos ni gate de build configurados.
 
+Ese mismo día se repitió la suite completa sobre el código vigente en el proyecto desechable `manifeststagefinal`: **41 pruebas, 0 fallos**, con PostgreSQL exclusivo. La base y los contenedores del ensayo se eliminaron después.
+
 ## Gates manuales actuales
 
 - `manifest-manager verify` compara SHA-256 de originales registrados; `inspect` informa tablas, recuentos y esquemas sin PostgreSQL.
