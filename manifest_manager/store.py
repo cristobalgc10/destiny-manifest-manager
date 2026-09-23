@@ -228,6 +228,9 @@ class Store:
                 ) ON COMMIT DROP"""
             )
             with PhaseMetric(str(run_id), None, "compare") as metric:
+                if processed_locales:
+                    self.connection.execute("ANALYZE stage_row")
+                self.connection.execute("SET LOCAL work_mem = '64MB'")
                 self.connection.execute(
                     """CREATE TEMP TABLE current_digest ON COMMIT DROP AS
                     SELECT p.locale, p.type, p.key, p.revision_id, r.digest
