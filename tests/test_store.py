@@ -2,11 +2,13 @@ import os
 import json
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stderr
 from io import StringIO
+from unittest.mock import patch
 from pathlib import Path
 
-from manifest_manager.archive import inspect_archive, rows_from_archive
+from manifest_manager.archive import ArchiveInfo, inspect_archive, rows_from_archive
 from manifest_manager.runner import import_files
 from manifest_manager.store import Store
 from test_manifest import make_archive
@@ -14,6 +16,62 @@ from test_manifest import make_archive
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "set TEST_DATABASE_URL for PostgreSQL integration")
 class StoreTests(unittest.TestCase):
+    def test_repackaged_archive_is_processed_without_false_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            original = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            repacked = root / "repacked.content"
+            with zipfile.ZipFile(repacked, "w", zipfile.ZIP_STORED) as zf:
+                zf.write(root / "world.sqlite", "world.sqlite")
+            self.assertNotEqual(inspect_archive(original).sha256, inspect_archive(repacked).sha256)
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                import_files(store, "v1", {"es": original}, {"es": "/one"}, root / "data")
+                with patch.object(store, "stage_rows", wraps=store.stage_rows) as staged:
+                    second = import_files(store, "v2", {"es": repacked}, {"es": "/two"}, root / "data")
+                self.assertEqual(staged.call_count, 1)
+                self.assertEqual(store.changes(second), [])
+
+    def test_reuse_rejects_spoofed_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = make_archive(root, {"Items": [(1, {"name": "A"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                first = import_files(store, "v1", {"es": archive}, {"es": "/one"}, root / "data")
+                info = inspect_archive(archive)
+                spoofed = ArchiveInfo(info.sha256, info.size_bytes, {"Items": 999}, info.schemas)
+                run = store.start_run("v2")
+                with self.assertRaisesRegex(ValueError, "Cannot reuse"):
+                    store.publish(run, "v2", {"es": (archive, spoofed, "/two")}, {"es"}, reused_locales={"es"})
+                self.assertEqual(store.current_capture_id(), first)
+
+    def test_unchanged_original_reuses_only_current_locale_and_records_new_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            es_dir, en_dir = root / "es", root / "en"
+            es_dir.mkdir()
+            en_dir.mkdir()
+            es = make_archive(es_dir, {"Items": [(1, {"name": "Español"})]})
+            en = make_archive(en_dir, {"Items": [(1, {"name": "English"})]})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                first = import_files(store, "v1", {"es": es, "en": en}, {"es": "/old-es", "en": "/old-en"}, root / "data")
+                with patch.object(store, "stage_rows", wraps=store.stage_rows) as staged:
+                    second = import_files(store, "v2", {"es": es, "en": en}, {"es": "/new-es", "en": "/new-en"}, root / "data")
+                self.assertEqual(staged.call_count, 0)
+                self.assertNotEqual(first, second)
+                self.assertEqual(store.latest_sources(), {"es": "/new-es", "en": "/new-en"})
+                self.assertEqual(store.changes(second), [])
+                self.assertEqual(store.get("es", "Items", "1", second)["body"]["name"], "Español")
+                self.assertEqual(store.get("en", "Items", "1", second)["body"]["name"], "English")
+
     def test_publication_reports_validation_revision_compare_and_cleanup_phases(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = make_archive(Path(tmp), {"Items": [(1, {"name": "A"})]})

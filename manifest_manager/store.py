@@ -161,14 +161,23 @@ class Store:
         sources: dict[str, tuple[Path, ArchiveInfo, str]],
         expected_locales: set[str],
         detected_at: datetime | None = None,
+        reused_locales: set[str] | None = None,
     ) -> int:
-        if not expected_locales or set(sources) != expected_locales:
+        reused_locales = reused_locales or set()
+        if not expected_locales or set(sources) != expected_locales or not reused_locales <= expected_locales:
             raise ValueError("A complete capture requires every advertised language")
         for locale in expected_locales:
             validate_locale(locale)
+        current_sources = self.current_sources() if reused_locales else {}
+        current_presence = self.current_locales_with_presence() if reused_locales else set()
+        for locale in reused_locales:
+            previous = current_sources.get(locale)
+            if previous is None or locale not in current_presence or previous[0] != sources[locale][1]:
+                raise ValueError(f"Cannot reuse a non-current archive for {locale}")
         expected = {
             (locale, table): count
             for locale, (_, info, _) in sources.items()
+            if locale not in reused_locales
             for table, count in info.table_counts.items()
             if count > 0
         }
@@ -246,8 +255,8 @@ class Store:
                 SELECT p.locale, p.type, p.key, 'removed', p.revision_id, NULL
                 FROM presence p
                 LEFT JOIN stage_row s ON s.run_id=%s AND s.locale=p.locale AND s.type=p.type AND s.key=p.key
-                WHERE p.until_capture IS NULL AND s.key IS NULL""",
-                (run_id,),
+                WHERE p.until_capture IS NULL AND p.locale <> ALL(%s) AND s.key IS NULL""",
+                (run_id, list(reused_locales)),
             )
             self.connection.execute(
                 """UPDATE presence p SET until_capture=%s FROM pending_change c
@@ -283,6 +292,31 @@ class Store:
         row = self.connection.execute("SELECT capture_id FROM catalog_pointer WHERE id=1").fetchone()
         self.connection.commit()
         return row["capture_id"] if row else None
+
+    def current_sources(self) -> dict[str, tuple[ArchiveInfo, Path]]:
+        rows = self.connection.execute(
+            """SELECT locale, archive_path, sha256, size_bytes, table_counts, schemas
+            FROM capture_source
+            WHERE capture_id=(SELECT capture_id FROM catalog_pointer WHERE id=1)"""
+        ).fetchall()
+        self.connection.commit()
+        return {
+            row["locale"]: (
+                ArchiveInfo(row["sha256"], row["size_bytes"], row["table_counts"], row["schemas"]),
+                Path(row["archive_path"]),
+            )
+            for row in rows
+        }
+
+    def current_locales_with_presence(self) -> set[str]:
+        rows = self.connection.execute(
+            """SELECT s.locale FROM capture_source s
+            WHERE s.capture_id=(SELECT capture_id FROM catalog_pointer WHERE id=1)
+              AND EXISTS (SELECT 1 FROM presence p
+                          WHERE p.locale=s.locale AND p.until_capture IS NULL)"""
+        ).fetchall()
+        self.connection.commit()
+        return {row["locale"] for row in rows}
 
     def get(self, locale: str, table: str, key: str, capture_id: int | None = None) -> dict | None:
         if capture_id is None:

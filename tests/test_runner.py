@@ -29,7 +29,7 @@ class RecordingStore:
     def stage_rows(self, run_id, locale, rows):
         return len(list(rows))
 
-    def publish(self, run_id, version, sources, expected_locales, detected_at):
+    def publish(self, run_id, version, sources, expected_locales, detected_at, reused_locales=None):
         assert set(sources) == expected_locales
         self.published = sources
         return 7
@@ -42,6 +42,12 @@ class RecordingStore:
 
     def latest_sources(self):
         return self.latest_paths
+
+    def current_sources(self):
+        return {}
+
+    def current_locales_with_presence(self):
+        return set()
 
     def record_failure(self, version, error):
         self.failed = True
