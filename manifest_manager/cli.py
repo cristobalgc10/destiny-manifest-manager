@@ -48,6 +48,7 @@ def _parser() -> argparse.ArgumentParser:
     inspect.add_argument("archive", type=Path)
     commands.add_parser("poll", help="Check Bungie once and import a changed version")
     commands.add_parser("run", help="Check now and then hourly at minute 17 UTC")
+    commands.add_parser("work", help="Run scheduled and manual portal jobs")
     ingest = commands.add_parser("import-local", help="Import archives for any set of languages")
     ingest.add_argument("--version", required=True)
     ingest.add_argument("--file", dest="files", action="append", required=True, metavar="LOCALE=FILE")
@@ -99,6 +100,12 @@ def main(argv: list[str] | None = None) -> int:
         info = inspect_archive(args.archive)
         _print({"sha256": info.sha256, "size_bytes": info.size_bytes,
                 "table_counts": info.table_counts, "schemas": info.schemas})
+        return 0
+
+    if args.command == "work":
+        from .worker import main as worker_main
+
+        worker_main()
         return 0
 
     if args.command == "run":

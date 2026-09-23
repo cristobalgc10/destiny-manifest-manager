@@ -2,6 +2,8 @@ import io
 import json
 import tempfile
 import unittest
+import subprocess
+import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -10,6 +12,13 @@ from test_manifest import make_archive
 
 
 class CliTests(unittest.TestCase):
+    def test_worker_module_loads_before_django_setup(self):
+        process = subprocess.run(
+            [sys.executable, "-c", "import manifest_manager.worker"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr)
+
     def test_progress_accepts_optional_run_id(self):
         parser = _parser()
         self.assertIsNone(parser.parse_args(["progress"]).run_id)
