@@ -1,0 +1,13 @@
+{% extends "operations/base.html" %}
+{% block title %}Definición {{ key }}{% endblock %}
+{% block content %}
+<h1>{{ type_name }} · {{ key }}</h1>
+<p>Idioma {{ locale }} · captura {{ capture.id }} · versión {{ capture.version }}</p>
+<p>Digest: {{ digest }}</p>
+<h2>JSON original</h2><pre>{{ body_json }}</pre>
+<h2>Otras columnas SQLite</h2><pre>{{ columns_json }}</pre>
+<form action="/admin/compare/" method="get">
+  <input type="hidden" name="locale" value="{{ locale }}"><input type="hidden" name="type" value="{{ type_name }}"><input type="hidden" name="key" value="{{ key }}">
+  <input type="hidden" name="new" value="{{ capture.id }}"><label>Comparar con captura <input type="number" min="1" name="old" required></label><button type="submit">Comparar</button>
+</form>
+{% endblock %}

@@ -6,8 +6,11 @@ from django.http import Http404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from uuid import uuid4
+import json
 
 from .catalog import capture_list, dashboard_data, run_detail, run_history
+from .explorer import capture_context, capture_changes, comparison, definition
+from .search import search_definitions
 from .forms import ScheduleForm
 from .jobs import enqueue
 from .models import AuditEvent, JobRequest, ManifestSchedule
@@ -68,6 +71,123 @@ def runs_page(request):
     return render(request, "operations/runs.html", {
         "runs": runs, "page": page, "previous_page": page - 1,
         "next_page": page + 1, "has_next": has_next,
+    })
+
+
+def _positive_id(value):
+    try:
+        number = int(value)
+        if number > 0:
+            return number
+    except (TypeError, ValueError):
+        pass
+    raise Http404
+
+
+def _capture(request, parameter="capture"):
+    requested = request.GET.get(parameter)
+    context = capture_context(_positive_id(requested) if requested else None)
+    if requested and context is None:
+        raise Http404
+    return context
+
+
+def _locale(request, context):
+    requested = request.GET.get("locale")
+    locales = context["locales"]
+    locale = requested or ("es" if "es" in locales else locales[0] if locales else "")
+    if requested and requested not in locales:
+        raise Http404
+    return locale
+
+
+@login_required
+def explore_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    context = _capture(request)
+    if context is None:
+        return render(request, "operations/explore.html", {"captures": capture_list(), "rows": []})
+    locale = _locale(request, context)
+    type_name = request.GET.get("type", "")
+    query = request.GET.get("q", "")
+    cursor_type = request.GET.get("cursor_type")
+    cursor_key = request.GET.get("cursor_key")
+    cursor = (cursor_type, cursor_key) if cursor_type is not None and cursor_key is not None else None
+    try:
+        rows = search_definitions(locale, context["capture"]["id"], query, type_name, 51, cursor) if locale else []
+    except ValueError:
+        raise Http404
+    has_next = len(rows) > 50
+    rows = rows[:50]
+    next_cursor = (rows[-1]["type"], rows[-1]["key"]) if has_next else None
+    return render(request, "operations/explore.html", {
+        **context, "captures": capture_list(), "locale": locale, "type_filter": type_name,
+        "query": query, "rows": rows, "next_cursor": next_cursor,
+    })
+
+
+@login_required
+def definition_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    context = _capture(request)
+    if context is None:
+        raise Http404
+    locale = _locale(request, context)
+    type_name, key = request.GET.get("type", ""), request.GET.get("key", "")
+    if not locale or not type_name or not key:
+        raise Http404
+    row = definition(locale, context["capture"]["id"], type_name, key)
+    if row is None:
+        raise Http404
+    return render(request, "operations/definition.html", {
+        **context, "locale": locale, "type_name": type_name, "key": key,
+        "body_json": json.dumps(row["body"], ensure_ascii=False, indent=2),
+        "columns_json": json.dumps(row["columns"], ensure_ascii=False, indent=2),
+        "digest": row["digest"],
+    })
+
+
+@login_required
+def compare_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    old_context = _capture(request, "old")
+    new_context = _capture(request, "new")
+    if old_context is None or new_context is None:
+        raise Http404
+    locale = request.GET.get("locale", "")
+    type_name, key = request.GET.get("type", ""), request.GET.get("key", "")
+    if not locale or not type_name or not key or locale not in (set(old_context["locales"]) | set(new_context["locales"])):
+        raise Http404
+    result = comparison(locale, old_context["capture"]["id"], new_context["capture"]["id"], type_name, key)
+    if result["old"] is None and result["new"] is None:
+        raise Http404
+    return render(request, "operations/compare.html", {
+        **result, "locale": locale, "type_name": type_name, "key": key,
+        "old_capture": old_context["capture"], "new_capture": new_context["capture"],
+    })
+
+
+@login_required
+def changes_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    context = _capture(request)
+    if context is None:
+        raise Http404
+    locale = request.GET.get("locale", "")
+    kind = request.GET.get("kind", "")
+    if locale and locale not in context["locales"]:
+        raise Http404
+    if kind not in {"", "added", "modified", "removed", "reappeared"}:
+        raise Http404
+    page = _positive_id(request.GET.get("page", "1"))
+    rows, has_next = capture_changes(context["capture"]["id"], locale, kind, page)
+    return render(request, "operations/changes.html", {
+        **context, "rows": rows, "locale": locale, "kind": kind,
+        "page": page, "previous_page": page - 1, "next_page": page + 1, "has_next": has_next,
     })
 
 

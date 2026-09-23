@@ -32,6 +32,14 @@ def archive(directory, tables):
     return result
 
 
+def import_fixture(version, locale_tables):
+    with tempfile.TemporaryDirectory() as temporary, patch.dict("os.environ", {"MIN_FREE_GB": "0"}):
+        root = Path(temporary)
+        archives = {locale: archive(root / locale, tables) for locale, tables in locale_tables.items()}
+        with Store(test_database_url()) as store:
+            return import_files(store, version, archives, {locale: f"/{locale}" for locale in archives}, root / "data")
+
+
 class SearchTests(TransactionTestCase):
     def setUp(self):
         with Store(test_database_url()) as store:
@@ -41,11 +49,7 @@ class SearchTests(TransactionTestCase):
             store.connection.commit()
 
     def _import(self, version, locale_tables):
-        with tempfile.TemporaryDirectory() as temporary, patch.dict("os.environ", {"MIN_FREE_GB": "0"}):
-            root = Path(temporary)
-            archives = {locale: archive(root / locale, tables) for locale, tables in locale_tables.items()}
-            with Store(test_database_url()) as store:
-                return import_files(store, version, archives, {locale: f"/{locale}" for locale in archives}, root / "data")
+        return import_fixture(version, locale_tables)
 
     def test_all_locales_types_and_names_are_indexed_independently(self):
         capture = self._import("v1", {

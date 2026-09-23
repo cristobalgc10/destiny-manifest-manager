@@ -1,0 +1,9 @@
+{% extends "operations/base.html" %}
+{% block title %}Comparar {{ key }}{% endblock %}
+{% block content %}
+<h1>Comparación por campo</h1>
+<p>{{ locale }} · {{ type_name }} · {{ key }} · captura {{ old_capture.id }} → {{ new_capture.id }}</p>
+<table><thead><tr><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr></thead><tbody>
+{% for field in fields %}<tr><td>{{ field.path }}</td><td>{% if field.old_missing %}No existía{% else %}{{ field.old }}{% endif %}</td><td>{% if field.new_missing %}Desapareció{% else %}{{ field.new }}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">Sin cambios.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}
