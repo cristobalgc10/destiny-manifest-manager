@@ -1,5 +1,7 @@
 # Arquitectura actual
 
+**Despliegue en transición:** el mini PC sigue operativo. Un VPS separado tiene Docker y una copia restaurada de PostgreSQL, sin trabajador ni portal activos. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md) y el [ensayo de restauración](operations/2026-09-24-vps-rehearsal.md).
+
 **IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal privado Django 5.2 consulta y administra el gestor; un trabajador separado procesa sondeos y solicitudes. No existe API pública ni capturador de actividades en vivo.
 
 ```mermaid
