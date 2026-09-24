@@ -1,8 +1,10 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from .scheduling import ScheduleSpec
 
@@ -51,6 +53,13 @@ class JobRequest(models.Model):
     result = models.JSONField(default=dict)
     error = models.TextField(blank=True)
     attempts = models.PositiveSmallIntegerField(default=0)
+
+    @property
+    def duration(self):
+        if self.started_at is None:
+            return None
+        end = self.finished_at or (timezone.now() if self.status == "running" else None)
+        return timedelta(seconds=max(0, int((end - self.started_at).total_seconds()))) if end else None
 
     class Meta:
         constraints = [

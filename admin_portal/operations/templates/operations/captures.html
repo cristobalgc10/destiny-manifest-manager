@@ -1,6 +1,8 @@
 {% extends "operations/base.html" %}
 {% block title %}Capturas del Manifest{% endblock %}
 {% block content %}
-<h1>Capturas</h1>
-<ul>{% for capture in captures %}<li>Captura {{ capture.id }} · {{ capture.version }} · {{ capture.published_at|date:"Y-m-d H:i T" }} · {% for locale in capture.locales %}{{ locale }} {% endfor %}</li>{% empty %}<li>No hay capturas publicadas.</li>{% endfor %}</ul>
+<div class="page-heading"><div><p class="page-kicker">Manifest / Archivo</p><h1>Capturas</h1></div><span class="context-line">Versiones publicadas e idiomas conservados</span></div>
+{% if captures %}<div class="table-scroll"><table><thead><tr><th scope="col">Captura</th><th scope="col">Versión Bungie</th><th scope="col">Publicada</th><th scope="col">Idiomas</th><th scope="col">Consulta</th></tr></thead><tbody>
+{% for capture in captures %}<tr><td><strong>{{ capture.id }}</strong></td><td>{{ capture.version }}</td><td>{{ capture.published_at|date:"Y-m-d H:i T" }}</td><td>{% for locale in capture.locales %}{{ locale }} {% endfor %}</td><td><a href="/admin/changes/?capture={{ capture.id }}">Ver cambios</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty-state">No hay capturas publicadas.</p>{% endif %}
 {% endblock %}

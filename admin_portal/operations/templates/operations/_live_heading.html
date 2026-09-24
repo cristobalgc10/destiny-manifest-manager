@@ -1,0 +1,12 @@
+<div class="page-heading">
+  <div><p class="page-kicker">Datos vivos / Muestra histórica</p><h1>{{ live_title }}</h1></div>
+  {% if preview %}<span class="context-line">Observada {{ preview.observed_at|slice:':19' }} UTC · Manifest #{{ preview.manifest_capture_id }}</span>{% endif %}
+</div>
+<div class="notice live-preview-notice" role="status"><strong>Muestra histórica.</strong> Datos públicos observados el 24 de septiembre de 2026. Estas pantallas permiten revisar la presentación; todavía no muestran el estado actual ni un histórico de resets.</div>
+<nav class="live-tabs" aria-label="Datos vivos">
+  <a href="/admin/live/" {% if request.resolver_match.url_name == 'portal_live' %}aria-current="page"{% endif %}>Resumen</a>
+  <a href="/admin/live/activities/" {% if request.resolver_match.url_name == 'portal_live_activities' %}aria-current="page"{% endif %}>Actividades</a>
+  <a href="/admin/live/vendors/" {% if request.resolver_match.url_name == 'portal_live_vendors' %}aria-current="page"{% endif %}>Vendedores</a>
+  <a href="/admin/live/history/" {% if request.resolver_match.url_name == 'portal_live_history' %}aria-current="page"{% endif %}>Historial y JSON</a>
+</nav>
+{% if preview_error %}<div class="notice notice--error" role="alert"><strong>Muestra no disponible.</strong> {{ preview_error }}.</div>{% endif %}

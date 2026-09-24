@@ -2,13 +2,20 @@ from django.urls import path
 from admin_portal.operations.security import RateLimitedLoginView, AuditedLogoutView
 
 from admin_portal.operations.views import (
-    captures_page, changes_page, compare_page, dashboard, definition_page, explore_page,
+    brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
+    live_activities_page, live_history_page, live_overview_page, live_vendors_page,
     request_action, run_page, runs_page, schedule_page, telegram_page, telegram_test,
 )
 
 
 urlpatterns = [
+    path("admin/brand/universo-destiny-ivory-gold.png", brand_image, name="portal_brand"),
     path("admin/", dashboard, name="portal_dashboard"),
+    path("admin/jobs/", jobs_page, name="portal_jobs"),
+    path("admin/live/", live_overview_page, name="portal_live"),
+    path("admin/live/activities/", live_activities_page, name="portal_live_activities"),
+    path("admin/live/vendors/", live_vendors_page, name="portal_live_vendors"),
+    path("admin/live/history/", live_history_page, name="portal_live_history"),
     path("admin/schedule/", schedule_page, name="portal_schedule"),
     path("admin/captures/", captures_page, name="portal_captures"),
     path("admin/explore/", explore_page, name="portal_explore"),

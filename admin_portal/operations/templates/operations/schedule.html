@@ -1,12 +1,13 @@
 {% extends "operations/base.html" %}
 {% block title %}Horario del Manifest{% endblock %}
 {% block content %}
-<h1>Horario del Manifest</h1>
-<p>Próxima comprobación: {% if next_run %}{{ next_run|date:"Y-m-d H:i T" }}{% else %}Pausada{% endif %}</p>
-<p>Al volver tras una parada se hará una sola comprobación si se perdió alguna hora programada.</p>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Guardar horario</button>
-</form>
+<div class="page-heading"><div><p class="page-kicker">Automatización</p><h1>Horario del Manifest</h1></div></div>
+<section class="panel panel--quiet" aria-label="Estado del horario">
+  <p class="context-line">Próxima comprobación: <strong>{% if next_run %}{{ next_run|date:"Y-m-d H:i T" }}{% else %}Pausada{% endif %}</strong></p>
+  <p class="muted">Al volver tras una parada se hará una sola comprobación si se perdió alguna hora programada.</p>
+</section>
+<section class="panel form-panel" aria-labelledby="schedule-form-title">
+  <h2 id="schedule-form-title">Configurar horario</h2>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Guardar horario</button></form>
+</section>
 {% endblock %}

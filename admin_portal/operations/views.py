@@ -3,9 +3,11 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 from django.shortcuts import redirect
-from django.http import Http404
+from django.http import FileResponse, Http404
+from django.core.paginator import Paginator
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from pathlib import Path
 from uuid import uuid4
 import json
 
@@ -14,9 +16,18 @@ from .explorer import capture_context, capture_changes, comparison, definition
 from .search import search_definitions
 from .forms import ScheduleForm, TelegramForm
 from .jobs import enqueue
+from .live_labels import enrich_preview
+from .live_preview import PreviewError, load_preview
 from .models import AuditEvent, JobRequest, ManifestSchedule, TelegramSettings
 from .notifications import save_telegram_settings, send_test_message
 from .scheduling import next_occurrence
+
+
+def brand_image(request):
+    image = Path(__file__).resolve().parent / "assets" / "universo-destiny-ivory-gold.png"
+    response = FileResponse(image.open("rb"), content_type="image/png")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @login_required
@@ -27,8 +38,54 @@ def dashboard(request):
     schedule = ManifestSchedule.objects.get(pk="manifest")
     data["next_run"] = next_occurrence(schedule.as_spec(), timezone.now())
     data["last_checked_at"] = schedule.last_checked_at
-    data["jobs"] = JobRequest.objects.order_by("-requested_at")[:10]
+    data["jobs"] = JobRequest.objects.select_related("requested_by").order_by("-requested_at")[:5]
     return render(request, "operations/dashboard.html", data)
+
+
+@login_required
+def jobs_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    jobs = JobRequest.objects.select_related("requested_by").order_by("-requested_at")
+    page = Paginator(jobs, 20).get_page(request.GET.get("page"))
+    return render(request, "operations/jobs.html", {"page": page})
+
+
+def _live_page(request, template, with_labels=False):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    try:
+        preview = load_preview()
+        if with_labels:
+            preview = enrich_preview(preview)
+    except PreviewError as exc:
+        return render(request, template, {"preview_error": str(exc)})
+    seen = {}
+    for observation in reversed(preview["observations"]):
+        source = observation["source"]
+        observation["content_changed"] = (seen[source] != observation["sha256"]) if source in seen else None
+        seen[source] = observation["sha256"]
+    return render(request, template, {"preview": preview})
+
+
+@login_required
+def live_overview_page(request):
+    return _live_page(request, "operations/live_overview.html")
+
+
+@login_required
+def live_activities_page(request):
+    return _live_page(request, "operations/live_activities.html", with_labels=True)
+
+
+@login_required
+def live_vendors_page(request):
+    return _live_page(request, "operations/live_vendors.html", with_labels=True)
+
+
+@login_required
+def live_history_page(request):
+    return _live_page(request, "operations/live_history.html")
 
 
 @login_required

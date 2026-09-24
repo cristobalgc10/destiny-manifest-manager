@@ -1,8 +1,17 @@
 {% extends "operations/base.html" %}
 {% block title %}Avisos Telegram{% endblock %}
 {% block content %}
-<h1>Avisos Telegram</h1>
-<p>Token: {% if configured %}Configurado{% else %}Sin configurar{% endif %}. El token guardado no se muestra.</p>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Guardar</button></form>
-{% if configured %}<form method="post" action="/admin/telegram/test/">{% csrf_token %}<button type="submit">Enviar mensaje de prueba</button></form>{% endif %}
+<div class="page-heading"><div><p class="page-kicker">Avisos</p><h1>Telegram</h1></div></div>
+<section class="panel panel--quiet" aria-label="Estado de Telegram">
+  <p class="context-line">Token: <strong>{% if configured %}Configurado{% else %}Sin configurar{% endif %}</strong></p>
+  <p class="muted">El token guardado no se muestra.</p>
+</section>
+<section class="panel form-panel" aria-labelledby="telegram-form-title">
+  <h2 id="telegram-form-title">Configurar avisos</h2>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Guardar</button></form>
+</section>
+{% if configured %}<section class="panel panel--quiet form-panel" aria-labelledby="telegram-test-title">
+  <h2 id="telegram-test-title">Comprobar envío</h2>
+  <form method="post" action="/admin/telegram/test/">{% csrf_token %}<button class="secondary" type="submit">Enviar mensaje de prueba</button></form>
+</section>{% endif %}
 {% endblock %}

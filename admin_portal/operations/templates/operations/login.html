@@ -1,11 +1,10 @@
 {% extends "operations/base.html" %}
 {% block title %}Acceso · Universo Destiny{% endblock %}
-{% block content %}
-<h1>Acceso de administración</h1>
-{% if form.errors %}<p>Credenciales incorrectas.</p>{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Entrar</button>
-</form>
+{% block login_content %}
+<section class="login-panel" aria-labelledby="login-title">
+  <p class="page-kicker">Portal privado</p>
+  <h1 id="login-title">Acceso de administración</h1>
+  {% if form.errors %}<p class="notice notice--error" role="alert">Credenciales incorrectas.</p>{% endif %}
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Entrar</button></form>
+</section>
 {% endblock %}

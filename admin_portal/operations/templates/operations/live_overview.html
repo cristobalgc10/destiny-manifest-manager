@@ -1,0 +1,18 @@
+{% extends "operations/base.html" %}
+{% block title %}Datos vivos · Administración{% endblock %}
+{% block content %}
+{% with live_title="Datos vivos" %}{% include "operations/_live_heading.html" %}{% endwith %}
+{% if preview %}
+<div class="live-metrics">
+  <a class="live-metric" href="/admin/live/activities/"><small>Hitos observados</small><strong>{{ preview.activities|length }}</strong><span>Algunos contienen actividades. No es el catálogo completo.</span></a>
+  <a class="live-metric" href="/admin/live/vendors/"><small>Vendedores observados</small><strong>{{ preview.vendors|length }}</strong><span>Inventario público de Xûr en la muestra.</span></a>
+  <a class="live-metric" href="/admin/live/history/"><small>Consultas registradas</small><strong>{{ preview.observations|length }}</strong><span>Varias consultas pueden conservar el mismo contenido.</span></a>
+</div>
+<section class="panel"><div class="panel-header"><h2>Fuentes de esta muestra</h2><a href="/admin/live/history/">Ver originales</a></div>
+  <div class="live-source-grid">
+    {% for key, source in preview.sources.items %}<div class="live-source"><span class="eyebrow">{% if key == 'milestones' %}Actividades{% else %}Vendedores{% endif %}</span><strong>{% if key == 'milestones' %}GetPublicMilestones{% else %}GetPublicVendors{% endif %}</strong><p>Recibida {{ source.observed_at|slice:':19' }} UTC</p><code>SHA-256 {{ source.sha256 }}</code></div>{% endfor %}
+  </div>
+</section>
+<section class="panel panel--quiet"><h2>Qué podemos afirmar</h2><ul class="live-facts"><li>Los hitos y artículos de estas respuestas estaban presentes cuando Bungie respondió.</li><li>El Manifest aporta nombres e iconos desde la captura #{{ preview.manifest_capture_id }} en español.</li><li>La ubicación actual de Xûr, las tiradas individuales y las recompensas garantizadas no figuran en estas fuentes.</li><li>Falta observar cambios de reset para atribuir intervalos históricos.</li></ul></section>
+{% endif %}
+{% endblock %}

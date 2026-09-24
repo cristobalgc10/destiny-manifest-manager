@@ -1,0 +1,20 @@
+{% extends "operations/base.html" %}
+{% block title %}Vendedores · Datos vivos{% endblock %}
+{% block content %}
+{% with live_title="Vendedores e inventario" %}{% include "operations/_live_heading.html" %}{% endwith %}
+{% if preview %}
+<p class="live-intro">GetPublicVendors devolvió {{ preview.vendors|length }} vendedor en esta muestra. Solo muestra artículos públicos comunes; no incluye ofertas específicas de una cuenta.</p>
+{% for vendor in preview.vendors %}
+<section class="panel live-vendor"><div class="live-vendor-heading"><div><span class="eyebrow">Vendedor · {{ vendor.hash }}</span><h2>{{ vendor.name }}</h2>{% if vendor.name_missing %}<small>Nombre no disponible en Manifest #{{ preview.manifest_capture_id }}</small>{% endif %}</div><span class="status-pill">{% if vendor.enabled %}Habilitado en la muestra{% else %}Estado no confirmado{% endif %}</span></div>
+  <div class="live-inventory-heading"><div><span class="eyebrow">Ofertas observadas</span><h3>{{ vendor.sale_items|length }} artículos</h3></div><span class="context-line">Inventario público · 24-09-2026</span></div>
+  <div class="live-inventory">
+    {% for item in vendor.sale_items %}<article class="live-item">
+      <div class="live-item-top">{% if item.icon %}<img src="{{ item.icon }}" alt="" width="56" height="56" loading="lazy">{% else %}<span class="live-item-placeholder" aria-hidden="true">◇</span>{% endif %}<div><strong>{{ item.name }}</strong><small>Objeto {{ item.item_hash }}{% if item.name_missing %} · Nombre pendiente{% endif %}</small></div></div>
+      <div class="live-item-bottom"><span>Cantidad {% if item.quantity != None %}{{ item.quantity }}{% else %}no indicada{% endif %}</span><span>{% if item.costs %}{% for cost in item.costs %}{{ cost.quantity }} {{ cost.name }}{% if not forloop.last %} · {% endif %}{% endfor %}{% else %}Coste no indicado{% endif %}</span></div>
+    </article>{% endfor %}
+  </div>
+  <div class="live-vendor-secondary"><p><strong>Ubicación actual desconocida.</strong> Esta respuesta no indica dónde está el vendedor.</p><p>Próxima actualización declarada: {% if vendor.next_refresh_date %}{{ vendor.next_refresh_date }}{% else %}no indicada{% endif %}. No confirma presencia o disponibilidad para un personaje.</p></div>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}
