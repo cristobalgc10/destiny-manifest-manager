@@ -82,12 +82,17 @@ def _activity_summary(response: dict, character_id: str) -> dict:
     return {
         "status": "ok",
         "activity_count": len(activities),
+        "fields": sorted({key for item in activities if isinstance(item, dict) for key in item}),
         "activity_hashes": sorted({item["activityHash"] for item in activities
                                    if isinstance(item, dict) and isinstance(item.get("activityHash"), int)}),
         "modifier_hashes": sorted({value for item in activities if isinstance(item, dict)
                                    for value in item.get("modifierHashes", []) if isinstance(value, int)}),
         "visible_reward_count": sum(len(item.get("visibleRewards", [])) for item in activities
                                     if isinstance(item, dict) and isinstance(item.get("visibleRewards"), list)),
+        "visible_reward_item_hashes": sorted({reward["itemHash"]
+                                              for item in activities if isinstance(item, dict)
+                                              for reward in item.get("visibleRewards", [])
+                                              if isinstance(reward, dict) and isinstance(reward.get("itemHash"), int)}),
     }
 
 
@@ -100,12 +105,14 @@ def _vendor_summary(response: dict) -> dict:
                 "categories_status": categories_status}
     rows = []
     total_sales = 0
+    sale_fields = set()
     for key, vendor in vendors.items():
         if not isinstance(vendor, dict):
             continue
         items = ((sales or {}).get(key) or {}).get("saleItems", {})
         if not isinstance(items, dict):
             items = {}
+        sale_fields.update(field for item in items.values() if isinstance(item, dict) for field in item)
         total_sales += len(items)
         rows.append({
             "hash": vendor.get("vendorHash") if isinstance(vendor.get("vendorHash"), int) else int(key),
@@ -120,7 +127,31 @@ def _vendor_summary(response: dict) -> dict:
         "categories_status": categories_status,
         "vendor_count": len(rows),
         "sale_count": total_sales if sales_status == "ok" else None,
+        "vendor_fields": sorted({field for vendor in vendors.values() if isinstance(vendor, dict)
+                                 for field in vendor}),
+        "sale_fields": sorted(sale_fields),
         "vendors": sorted(rows, key=lambda row: row["hash"]),
+    }
+
+
+def _differences(report: dict) -> dict:
+    def differs(section: str, key: str):
+        observed = [tuple(value[key]) for value in report[section].values()
+                    if value.get("status") == "ok" and key in value]
+        return len(set(observed)) > 1 if len(observed) > 1 else None
+
+    return {
+        "activity_hashes_differ": differs("activities", "activity_hashes"),
+        "vendor_hashes_differ": (
+            len({tuple(row["hash"] for row in value["vendors"])
+                 for value in report["vendors"].values() if value.get("status") == "ok"}) > 1
+            if sum(value.get("status") == "ok" for value in report["vendors"].values()) > 1 else None
+        ),
+        "sale_item_hashes_differ": (
+            len({tuple(item for row in value["vendors"] for item in row["item_hashes"])
+                 for value in report["vendors"].values() if value.get("status") == "ok"}) > 1
+            if sum(value.get("status") == "ok" for value in report["vendors"].values()) > 1 else None
+        ),
     }
 
 
@@ -133,6 +164,7 @@ def run_diagnostic(api_key: str, access_token: str) -> dict:
         "classes": [],
         "activities": {},
         "vendors": {},
+        "differences": {},
     }
     memberships = _get_json("User/GetMembershipsForCurrentUser/", api_key, access_token)
     status, selected = _choose_profile(memberships)
@@ -164,4 +196,5 @@ def run_diagnostic(api_key: str, access_token: str) -> dict:
             report["vendors"][class_name] = _vendor_summary(response)
         except (BungieDiagnosticError, TimeoutError, OSError):
             report["vendors"][class_name] = {"status": "partial", "reason": "upstream_unavailable"}
+    report["differences"] = _differences(report)
     return report

@@ -52,7 +52,13 @@ class BungieDiagnosticTests(TestCase):
         self.assertEqual(report["profile_status"], "selected")
         self.assertEqual(set(report["classes"]), {"Titan", "Hunter", "Warlock"})
         self.assertEqual(report["activities"]["Titan"]["activity_hashes"], [123])
+        self.assertEqual(report["activities"]["Titan"]["visible_reward_item_hashes"], [789])
+        self.assertIn("visibleRewards", report["activities"]["Titan"]["fields"])
         self.assertEqual(report["vendors"]["Hunter"]["sale_count"], 1)
+        self.assertEqual(report["vendors"]["Hunter"]["vendors"][0]["item_hashes"], [1234])
+        self.assertEqual(report["vendors"]["Hunter"]["vendors"][0]["location_index"], 2)
+        self.assertIn("itemHash", report["vendors"]["Hunter"]["sale_fields"])
+        self.assertFalse(report["differences"]["activity_hashes_differ"])
         self.assertEqual(get_json.call_count, 5)
         serialized = json.dumps(report)
         for secret in ("123456789012345678", "111111111111111111", "222222222222222222",
@@ -99,3 +105,17 @@ class BungieDiagnosticTests(TestCase):
         self.assertEqual(report["vendors"]["Hunter"]["status"], "partial")
         self.assertEqual(report["vendors"]["Titan"]["sale_count"], 1)
         self.assertNotIn("private upstream detail", json.dumps(report))
+
+    @patch("admin_portal.operations.bungie_diagnostic._get_json")
+    def test_differences_between_classes_are_explicit(self, get_json):
+        changed_profile = json.loads(json.dumps(PROFILE))
+        changed_profile["characterActivities"]["data"]["222222222222222222"]["availableActivities"][0]["activityHash"] = 234
+
+        def fetch(path, *args):
+            if "/Profile/123456789012345678/?" in path:
+                return changed_profile
+            return self.fake_get(path, *args)
+
+        get_json.side_effect = fetch
+        report = run_diagnostic("test-key", "test-token")
+        self.assertTrue(report["differences"]["activity_hashes_differ"])

@@ -84,4 +84,5 @@ class BungieOAuthTests(TestCase):
         report = self.client.get(response["Location"])
         self.assertEqual(report.status_code, 200)
         self.assertIn("no-store", report["Cache-Control"])
+        self.assertContains(report, "sin datos suficientes")
         diagnostic.assert_called_once_with("test-api-key", "test-access")
