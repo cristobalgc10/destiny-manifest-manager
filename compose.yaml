@@ -51,6 +51,8 @@ services:
       PGPASSWORD: ${PORTAL_DB_PASSWORD:?Set PORTAL_DB_PASSWORD in .env}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
       TELEGRAM_ENCRYPTION_KEY: ${TELEGRAM_ENCRYPTION_KEY:?Set TELEGRAM_ENCRYPTION_KEY in .env}
+      BUNGIE_API_KEY: ${BUNGIE_API_KEY:?Set BUNGIE_API_KEY in .env}
+      BUNGIE_OAUTH_CLIENT_ID: "50182"
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
       PORTAL_HTTPS: ${PORTAL_HTTPS:-0}
@@ -64,7 +66,7 @@ services:
     volumes:
       - ${MANIFEST_DATA_DIR:?Set MANIFEST_DATA_DIR to an absolute path on the mini PC}:/data:ro
     entrypoint: ["gunicorn"]
-    command: ["admin_portal.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "30"]
+    command: ["admin_portal.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "45"]
     ports:
       - "127.0.0.1:8097:8000"
     healthcheck:
