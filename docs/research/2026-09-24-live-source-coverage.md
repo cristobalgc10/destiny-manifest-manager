@@ -1,0 +1,42 @@
+# Cobertura inicial de datos vivos públicos
+
+**Estado:** investigación en curso. Primeras muestras tomadas el 24-09-2026 desde las 18:45 UTC. Falta observar los lados anterior y posterior de resets diarios y semanales; ninguna fila demuestra todavía una rotación histórica.
+
+## Evidencia conservada
+
+| Fuente | Observación inicial | Bytes | SHA-256 | Resultado |
+| --- | --- | ---: | --- | --- |
+| `GetPublicMilestones` | 2026-09-24 18:45:25 UTC | 4409 | `5af9a22faa0029d71c6757b8d52fec4bb791127c9520e7b3bdb275b00d4a504b` | HTTP 200, `ErrorCode=1` |
+| `GetPublicVendors?components=400,401,402` | 2026-09-24 18:45:38 UTC | 2729 | `4f55123632a975db57a9fcd2d29ad7f7b1591cee64cec9fe9e9ab1870e90c23f` | HTTP 200, `ErrorCode=1` |
+
+Los bytes originales y registros de observación están en `data/live-probe/` (ignorado por Git) y `/srv/destiny-manifest/live-probe/` del VPS. Los SHA-256 locales coinciden con sus nombres. Una segunda consulta a las 18:50 UTC produjo los mismos hashes y observaciones nuevas: confirma que las horas se conservan aun cuando el contenido no cambia.
+
+Hay una sonda temporal en `/opt/destiny-live-probe/` y `/etc/cron.d/destiny-live-probe` del VPS. Consulta ambas fuentes cada hora en el minuto 22 y cada cinco minutos de 18:00 a 20:59 CEST (16:00 a 18:59 UTC). El lanzador deja de consultar después del 30-09-2026. Debe retirarse el cron y la carpeta temporal tras verificar el ciclo semanal; no forma parte del capturador definitivo.
+
+## Matriz provisional
+
+| Dato deseado | Fuente y campo observado | Relación con Manifest | Cobertura y certeza actual |
+| --- | --- | --- | --- |
+| Hitos activos | `Response.{milestoneHash}` de `GetPublicMilestones` | `DestinyMilestoneDefinition`, idioma `es`, captura 2 | **Confirmado para 12 hitos de esta observación**; no equivale a todas las actividades del juego. |
+| Actividades de esos hitos | `activities[].activityHash` | `DestinyActivityDefinition`, idioma `es`, captura 2 | **Confirmado para 12 entradas** dentro de 10 hitos. Esta muestra contiene principalmente incursiones; faltan otras categorías esperadas. |
+| Modificadores y objetivos de estas actividades | `activities[].modifierHashes`, `challengeObjectiveHashes`, `phaseHashes` | Definiciones del Manifest por hash | **Hashes observados**; significado y cobertura de recompensas aún por verificar. |
+| Fechas del hito | `startDate`, `endDate` | Datos vivos; no sustituidos por Manifest | **11 de 12 hitos tienen ambos campos** en esta muestra; uno no los trae. Varios declaran `2026-09-22T17:00:00Z` a `2026-09-29T17:00:00Z`. Son fechas declaradas por Bungie, distintas de la hora observada. |
+| Vendedor público | `vendors.data.{vendorHash}`, `enabled`, `nextRefreshDate` | `DestinyVendorDefinition`, idioma `es`, captura 2 | **Solo Xûr** (`2190858386`) en esta observación. `nextRefreshDate` no demuestra visibilidad ni ubicación. |
+| Inventario público de Xûr | `sales.data.{vendorHash}.saleItems.{index}.itemHash`, `quantity`, `costs` | `DestinyInventoryItemDefinition`, idioma `es`, captura 2 | **19 artículos públicos observados**, incluidos equipamiento excepcional, materiales y ofertas. No hay tiradas/perks de instancia en estos campos; tampoco demuestra inventario completo ni disponibilidad para un personaje. |
+| Contenido localizado de hito | `GetPublicMilestoneContent` por hash e idioma | Relacionado con hito | De 12 hashes consultados, solo `4253138191` devolvió `about`, `status`, `tips` en español. Falta conservar originales de esa fuente si entra en el capturador. |
+| Recompensa concreta garantizada por actividad | Ningún campo directo en las dos respuestas principales observadas | El Manifest puede describir recompensas posibles | **Desconocido**; no presentar una recompensa estática como entrega garantizada. |
+| Inventario de otros vendedores | Ausente en esta respuesta pública | Manifest contiene definiciones estáticas | **No respaldado por la muestra**. Evaluar fuentes públicas alternativas; no inferir inventario vivo del Manifest. |
+| Ubicación actual de Xûr | No aparece `vendorLocationIndex` ni destino actual en la respuesta pública | El Manifest describe ubicaciones posibles | **Desconocida** en esta fuente. No elegir una ubicación estática como si fuese la actual. |
+| Hora exacta de reset | Fechas de hitos y `nextRefreshDate` de vendedor | No aplicable | **No confirmada como instante real de cambio**. Se necesita intervalo entre última observación antigua y primera nueva. |
+
+`GetPublicVendors` está marcado como *Preview* y su documentación limita la respuesta al inventario común a todos los jugadores. Bungie explicó que muchos hitos fueron retirados al pasar actividades al Portal en 2025. Esto concuerda con la muestra, pero sigue siendo una inferencia sobre la causa de sus huecos, no una prueba de cobertura exhaustiva. Fuentes: [hitos públicos](https://bungie-net.github.io/multi/operation_get_Destiny2-GetPublicMilestones.html), [vendedores públicos](https://bungie-net.github.io/multi/operation_get_Destiny2-GetPublicVendors.html), [cambio al Portal](https://github.com/Bungie-net/api/issues/1981).
+
+La [especificación OpenAPI oficial](https://raw.githubusercontent.com/Bungie-net/api/master/openapi.json) incluye `GetPublicMilestones`, `GetPublicMilestoneContent` y `GetPublicVendors`, pero no contiene una operación llamada `GetPublicActivities`. Al enumerar las rutas `GET /Destiny2/` sin identificadores de cuenta o personaje, las demás corresponden a Manifest, clan concreto, informe posterior a una partida, estadísticas, búsqueda de definiciones o token OAuth; no aparece un feed público del estado del Portal. Esto describe el contrato publicado actualmente, no garantiza que no exista otra fuente oficial fuera de ese contrato.
+
+## Próximas comprobaciones
+
+1. Verificar que cron creó observaciones automáticamente y copiar las nuevas muestras fuera del VPS.
+2. Comparar observaciones antes y después de un reset diario y del semanal; conservar fallos y huecos.
+3. Investigar fuentes oficiales públicas adicionales para actividades del Portal, recompensas e inventarios. Registrar endpoints probados y resultados, incluso si no sirven.
+4. Consultar definiciones del Manifest para una muestra representativa de cada tipo, sin confundir datos estáticos con estado vivo.
+5. Cerrar la matriz por campo y decidir qué vistas pueden publicarse. Si la cobertura prioritaria sigue insuficiente, revisar el alcance con el usuario antes de diseñar tablas.
