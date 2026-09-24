@@ -1,6 +1,6 @@
 # ADR-0011: VPS separado para PostgreSQL y trabajador
 
-**Estado:** Accepted como destino; despliegue operativo aún pendiente. **Fecha:** 2026-09-24.
+**Estado:** Accepted; operativo desde 2026-09-24. **Fecha:** 2026-09-24.
 
 ## Contexto
 
@@ -14,6 +14,6 @@ El VPS contratado para la prueba es Contabo Cloud VPS 4: 4 vCPU, 8 GB RAM y 100 
 
 ## Consecuencias
 
-El nuevo VPS es un destino de prueba hasta completar el cambio operativo. Su disco único no constituye una copia externa: la recuperación ante pérdida del VPS exige conservar un respaldo fuera de él. El VPS web no ejecuta Django ni se conecta a PostgreSQL; solo sirve HTTPS y el proxy. El túnel tiene un usuario y clave dedicados que permiten abrir exclusivamente el puerto loopback del portal. Si cae el túnel, Plesk debe mostrar un error sin exponer PostgreSQL. El portal confía en `X-Forwarded-Proto` y `X-Real-IP` solo con configuración explícita y cuando Plesk sobrescribe ambos valores. Se mantienen las sesiones, CSRF, auditoría y limitación de intentos.
+El VPS nuevo es operativo tras el [cambio verificado](../operations/2026-09-24-vps-cutover.md). Su disco único no constituye una copia externa: la recuperación ante pérdida del VPS exige conservar un respaldo fuera de él. El mini PC conserva la base y los originales anteriores al cambio, con el trabajador detenido. El VPS web no ejecuta Django ni se conecta a PostgreSQL; solo sirve HTTPS y el proxy. El túnel tiene un usuario y clave dedicados que permiten abrir exclusivamente el puerto loopback del portal. Si cae el túnel, Plesk debe mostrar un error sin exponer PostgreSQL. El portal confía en `X-Forwarded-Proto` y `X-Real-IP` solo con configuración explícita y cuando Plesk sobrescribe ambos valores. Se mantienen las sesiones, CSRF, auditoría y limitación de intentos.
 
-Este ADR sustituye la ubicación objetivo del [ADR-0003](0003-storage-constraints.md), sin afirmar que el mini PC ya haya dejado de operar. Mantiene la independencia de idiomas, los originales, el histórico y la publicación atómica.
+Este ADR sustituye la ubicación objetivo del [ADR-0003](0003-storage-constraints.md). Mantiene la independencia de idiomas, los originales, el histórico y la publicación atómica.

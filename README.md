@@ -2,6 +2,8 @@
 
 Gestor interno del Manifest de Destiny 2 con CLI y portal privado de administración. Descubre y conserva independientemente todos los idiomas publicados por Bungie, importa todas sus tablas de definiciones y permite consultar capturas y cambios. No publica una API para jugadores ni obtiene las actividades activas del juego.
 
+**Entorno operativo:** PostgreSQL, trabajador y portal corren en el VPS dedicado; el panel está en [db.universodestiny.com/admin/](https://db.universodestiny.com/admin/). Plesk en el VPS web solo termina HTTPS y reenvía esa ruta por un túnel SSH restringido. El mini PC conserva una copia de recuperación con el trabajador detenido. Consulta el [informe del cambio operativo](docs/operations/2026-09-24-vps-cutover.md). Los pasos siguientes de puesta en marcha con `docker-minipc` documentan la instalación original y sirven para una restauración local; sustituye el contexto y la ruta de datos al operar en otro host.
+
 ## Requisitos
 
 - Docker y Docker Compose en el mini PC.
