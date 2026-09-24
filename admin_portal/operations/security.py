@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 from datetime import timedelta
+from ipaddress import ip_address
 
+from django.conf import settings
 from django.contrib.auth.views import LoginView, LogoutView
 from django.http import HttpResponse
 from django.db import transaction
@@ -18,9 +20,13 @@ MAX_FAILURES = 5
 
 
 def _key(request) -> str:
-    # Only REMOTE_ADDR is trusted. X-Forwarded-For is ignored until a trusted
-    # reverse proxy is explicitly configured for an Internet deployment.
-    identity = f"{request.META.get('REMOTE_ADDR', '')}\0{request.POST.get('username', '').casefold()}"
+    client_ip = request.META.get("REMOTE_ADDR", "")
+    if getattr(settings, "PORTAL_TRUST_PROXY_CLIENT_IP", False):
+        try:
+            client_ip = str(ip_address(request.META.get("HTTP_X_REAL_IP", "")))
+        except ValueError:
+            pass
+    identity = f"{client_ip}\0{request.POST.get('username', '').casefold()}"
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 

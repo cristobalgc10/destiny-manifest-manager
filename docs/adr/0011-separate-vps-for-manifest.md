@@ -4,16 +4,16 @@
 
 ## Contexto
 
-El mini PC ejecuta PostgreSQL, trabajador y portal. El usuario quiere que PostgreSQL y el trabajador residan en un servicio distinto de su VPS web actual. El presupuesto inicial ronda 6 € al mes. El portal se alojará en el VPS web existente; la conectividad privada y el despliegue público aún deben definirse y probarse.
+El mini PC ejecuta PostgreSQL, trabajador y portal. El usuario quiere que PostgreSQL y el trabajador residan en un servicio distinto de su VPS web actual. El presupuesto inicial ronda 6 € al mes. El portal usa plantillas Django y accede tanto a PostgreSQL como a los originales; separarlo como frontend estático exigiría una nueva API y otro despliegue. El VPS web existente ya ejecuta Plesk y tiene poca RAM libre. El usuario delegó la ubicación final del proceso del portal.
 
 ## Decisión
 
-Preparar un VPS separado con PostgreSQL y el trabajador en Docker Compose. Mantener la base sin puerto público y los originales en el mismo volumen persistente del VPS. El mini PC seguirá siendo el entorno operativo hasta verificar una copia actual, la restauración, la capacidad, la ejecución del trabajador y el acceso del portal. Detener el trabajador antiguo antes de activar el nuevo para evitar sondeos duplicados.
+Preparar un VPS separado con PostgreSQL, trabajador y portal en Docker Compose. Mantener PostgreSQL sin puerto público, el portal vinculado solo a loopback y los originales en el mismo volumen persistente del VPS. Plesk, en el VPS web, termina HTTPS para `db.universodestiny.com/admin/` y reenvía esa ruta por un túnel SSH persistente y restringido al portal. La raíz del subdominio queda para la futura web pública. El mini PC seguirá siendo el entorno operativo hasta verificar una copia actual, la restauración, la capacidad, la ejecución del trabajador y el acceso público del portal. Detener el trabajador antiguo antes de activar el nuevo para evitar sondeos duplicados.
 
 El VPS contratado para la prueba es Contabo Cloud VPS 4: 4 vCPU, 8 GB RAM y 100 GB SSD, contrato inicial de un mes. El precio comprobado en el configurador español fue 6,66 € con IVA para ese mes, sin complementos. Esta elección prueba capacidad y rendimiento; no garantiza suficiente espacio para un histórico indefinido. Se conserva la reserva de 25 GiB y se pausarán capturas nuevas si falta espacio.
 
 ## Consecuencias
 
-El nuevo VPS es un destino de prueba hasta completar el cambio operativo. Su disco único no constituye una copia externa: la recuperación ante pérdida del VPS exige conservar un respaldo fuera de él. El portal en el VPS web necesitará un enlace privado al PostgreSQL remoto, permisos limitados y HTTPS antes del acceso público. La decisión sobre ese enlace y el modo de desplegar el portal queda abierta hasta inspeccionar el VPS web.
+El nuevo VPS es un destino de prueba hasta completar el cambio operativo. Su disco único no constituye una copia externa: la recuperación ante pérdida del VPS exige conservar un respaldo fuera de él. El VPS web no ejecuta Django ni se conecta a PostgreSQL; solo sirve HTTPS y el proxy. El túnel tiene un usuario y clave dedicados que permiten abrir exclusivamente el puerto loopback del portal. Si cae el túnel, Plesk debe mostrar un error sin exponer PostgreSQL. El portal confía en `X-Forwarded-Proto` y `X-Real-IP` solo con configuración explícita y cuando Plesk sobrescribe ambos valores. Se mantienen las sesiones, CSRF, auditoría y limitación de intentos.
 
 Este ADR sustituye la ubicación objetivo del [ADR-0003](0003-storage-constraints.md), sin afirmar que el mini PC ya haya dejado de operar. Mantiene la independencia de idiomas, los originales, el histórico y la publicación atómica.

@@ -1,7 +1,33 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 
 from admin_portal.operations.models import AuditEvent, LoginAttempt
+from admin_portal.operations.security import _key
+
+
+class ProxyClientIpTests(SimpleTestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def _request(self, client_ip):
+        return self.factory.post(
+            "/admin/login/", {"username": "owner"},
+            REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP=client_ip,
+        )
+
+    def test_trusted_proxy_separates_login_attempts_by_client_ip(self):
+        first = self._request("198.51.100.1")
+        second = self._request("198.51.100.2")
+        with override_settings(PORTAL_TRUST_PROXY_CLIENT_IP=True):
+            self.assertNotEqual(_key(first), _key(second))
+        with override_settings(PORTAL_TRUST_PROXY_CLIENT_IP=False):
+            self.assertEqual(_key(first), _key(second))
+
+    def test_invalid_proxy_ip_uses_peer_address(self):
+        invalid = self._request("198.51.100.1, 192.0.2.1")
+        direct = self._request("")
+        with override_settings(PORTAL_TRUST_PROXY_CLIENT_IP=True):
+            self.assertEqual(_key(invalid), _key(direct))
 
 
 class LoginSecurityTests(TestCase):
