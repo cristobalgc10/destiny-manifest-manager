@@ -2,6 +2,13 @@
 
 Universo Destiny usa Destiny Manifest Manager para capturar, conservar y consultar definiciones del Manifest de Destiny 2. Este repositorio contiene un gestor CLI y PostgreSQL; no contiene API pública. Para operación y recuperación, consulta [README.md](README.md).
 
+## Entorno operativo
+
+- **IMPLEMENTADO:** PostgreSQL, trabajador y portal activos en el VPS `<data-vps>`. Para consultas usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...`. Para cambios Compose, entra por SSH al VPS y trabaja desde `/opt/destiny-manifest-manager`. La `.env` local conserva ajustes públicos equivalentes.
+- **INCIDENTE CONOCIDO:** Compose local 2.40.3 y Compose del VPS 5.5.1 generan huellas distintas para PostgreSQL aun con configuración efectiva equivalente. `docker --context docker-vps compose run` recreó PostgreSQL el 24 de septiembre; no uses Compose local contra producción. Consulta el [informe](docs/operations/2026-09-24-vps-cutover.md).
+- **RESPALDO:** los contenedores del proyecto en `docker-minipc` se retiraron el 24 de septiembre de 2026. El directorio `/srv/destiny-manifest` del mini PC conserva PostgreSQL y originales del instante del cambio. No arranques el trabajador allí mientras el del VPS siga activo.
+- Consulta el [informe del cambio](docs/operations/2026-09-24-vps-cutover.md) antes de restaurar o limpiar respaldos. No ejecutes pruebas PostgreSQL contra la base operativa.
+
 ## Antes de cambiar el proyecto
 
 1. Lee [arquitectura](docs/architecture.md), [dominio](docs/domain.md), los [ADR](docs/adr/README.md) relevantes y [calidad](docs/quality.md).

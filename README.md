@@ -2,15 +2,15 @@
 
 Gestor interno del Manifest de Destiny 2 con CLI y portal privado de administración. Descubre y conserva independientemente todos los idiomas publicados por Bungie, importa todas sus tablas de definiciones y permite consultar capturas y cambios. No publica una API para jugadores ni obtiene las actividades activas del juego.
 
-**Entorno operativo:** PostgreSQL, trabajador y portal corren en el VPS dedicado; el panel está en [db.universodestiny.com/admin/](https://db.universodestiny.com/admin/). Plesk en el VPS web solo termina HTTPS y reenvía esa ruta por un túnel SSH restringido. El mini PC conserva una copia de recuperación con el trabajador detenido. Consulta el [informe del cambio operativo](docs/operations/2026-09-24-vps-cutover.md). Los pasos siguientes de puesta en marcha con `docker-minipc` documentan la instalación original y sirven para una restauración local; sustituye el contexto y la ruta de datos al operar en otro host.
+**Entorno operativo:** PostgreSQL, trabajador y portal corren en el VPS dedicado; el panel está en [db.universodestiny.com/admin/](https://db.universodestiny.com/admin/). Plesk en el VPS web solo termina HTTPS y reenvía esa ruta por un túnel SSH restringido. Los contenedores antiguos del mini PC se retiraron; sus datos permanecen como respaldo. Usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...` para consultas. Ejecuta cambios Compose por SSH desde `/opt/destiny-manifest-manager` del VPS; **no uses Compose local contra producción**, pues sus huellas difieren. Consulta el [informe del cambio operativo](docs/operations/2026-09-24-vps-cutover.md). Los pasos siguientes de puesta en marcha con `docker-minipc` documentan la instalación original y sirven para una restauración local.
 
-## Requisitos
+## Requisitos de la instalación original
 
 - Docker y Docker Compose en el mini PC.
 - Una clave de la [aplicación de Bungie](https://www.bungie.net/en/Application).
 - Espacio para descargar y descomprimir todos los idiomas, PostgreSQL y las capturas que se quieran conservar. El umbral mínimo provisional es 25 GiB libres, fijado tras la primera carga de 13 idiomas.
 
-## Puesta en marcha
+## Puesta en marcha original en mini PC
 
 1. Copia `.env.example` a `.env` y rellena la contraseña, la clave de Bungie y `MANIFEST_DATA_DIR` con una ruta **absoluta del mini PC**. `.env` está excluido de Git.
 2. Crea ese directorio en el mini PC y comprueba que tiene espacio suficiente. El contexto Docker remoto interpreta los bind mounts en el mini PC, aunque Compose se ejecute desde Windows.
@@ -22,9 +22,9 @@ El trabajador consulta la programación guardada en PostgreSQL; inicialmente com
 
 El portal se limita inicialmente a `127.0.0.1:8097` en el mini PC. Se accede desde otro equipo con un túnel SSH a ese puerto y `http://localhost:8097/admin/`. Una sola cuenta administradora se crea con `bootstrap_admin`; la contraseña inicial se escribe en un archivo privado, nunca en el log. El portal ofrece estado, programación, cola de acciones, capturas, búsqueda e historial, comparación por campos y avisos Telegram. No ejecuta importaciones dentro de peticiones HTTP.
 
-## Comandos
+## Comandos del entorno operativo
 
-Usa `docker --context docker-minipc compose run --rm manager <comando>`:
+Usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager <comando>` para consultas. Una importación manual o mantenimiento que necesite Compose se ejecuta en el VPS por SSH tras revisar su impacto:
 
 | Comando | Resultado |
 | --- | --- |
