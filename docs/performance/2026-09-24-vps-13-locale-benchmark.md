@@ -22,6 +22,7 @@ Con los mismos límites, el ensayo del VPS tardó **57,7 % menos** que el del mi
 - Con límites: 35 muestras sin error; máximo observado de PostgreSQL 1,72 GiB y del gestor 173 MiB; mínimo observado de espacio libre 73.900.003.328 bytes.
 - Sin límites: 34 muestras sin error; máximo observado de PostgreSQL 3,59 GiB y del gestor 542 MiB; mínimo observado de espacio libre 66.078.965.760 bytes. El primer clon aún ocupaba unos 7,4 GB durante esta prueba; el mínimo es conservador respecto a un VPS sin clones. Después de retirar ambos proyectos y sus datos, el VPS volvió a unos 81 GB libres.
 - En el VPS, 52 pruebas Django y 43 del gestor pasaron en un proyecto PostgreSQL exclusivo. `makemigrations --check --dry-run` no halló cambios. `check --deploy` solo advirtió que HSTS no incluye todos los subdominios ni preload, opciones mantenidas desactivadas deliberadamente. El inicio de sesión público terminó en `/admin/` con HTTP 200 y `verify` operativo comprobó 15 originales sin fallos.
+- Después de retirar los clones y limpiar el mini PC, el sondeo horario de las 13:00 UTC terminó `succeeded` a las 13:00:06 UTC. El puntero operativo siguió en la captura 2; PostgreSQL, trabajador y portal continuaron activos.
 
 ## Alcance de la comparación
 
