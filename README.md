@@ -2,7 +2,7 @@
 
 Gestor interno del Manifest de Destiny 2 con CLI y portal privado de administración. Descubre y conserva independientemente todos los idiomas publicados por Bungie, importa todas sus tablas de definiciones y permite consultar capturas y cambios. No publica una API para jugadores ni obtiene las actividades activas del juego.
 
-**Entorno operativo:** PostgreSQL, trabajador y portal corren en el VPS dedicado; el panel está en [db.universodestiny.com/admin/](https://db.universodestiny.com/admin/). Plesk en el VPS web solo termina HTTPS y reenvía esa ruta por un túnel SSH restringido. Los contenedores antiguos del mini PC se retiraron; sus datos permanecen como respaldo. Usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...` para consultas. Ejecuta cambios Compose por SSH desde `/opt/destiny-manifest-manager` del VPS; **no uses Compose local contra producción**, pues sus huellas difieren. Consulta el [informe del cambio operativo](docs/operations/2026-09-24-vps-cutover.md). Los pasos siguientes de puesta en marcha con `docker-minipc` documentan la instalación original y sirven para una restauración local.
+**Entorno operativo:** PostgreSQL, trabajador y portal corren en el VPS dedicado; el panel está en [db.universodestiny.com/admin/](https://db.universodestiny.com/admin/). Plesk en el VPS web solo termina HTTPS y reenvía esa ruta por un túnel SSH restringido. El mini PC quedó libre de contenedores, datos e imágenes etiquetadas de este proyecto. El respaldo del instante del cambio está en `data/backups/2026-09-24/` del portátil, ignorado por Git. Usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...` para consultas. Ejecuta cambios Compose por SSH desde `/opt/destiny-manifest-manager` del VPS; **no uses Compose local contra producción**, pues sus huellas difieren. Consulta el [informe del cambio operativo](docs/operations/2026-09-24-vps-cutover.md) y la [medición de 13 idiomas](docs/performance/2026-09-24-vps-13-locale-benchmark.md). Los pasos siguientes con `docker-minipc` documentan solo la instalación original.
 
 ## Requisitos de la instalación original
 
@@ -83,7 +83,11 @@ En una copia aislada de la captura real, una publicación de 13 idiomas con un Z
 
 Un ensayo posterior con los 13 ZIP modificados en sus metadatos, que forzó reprocesar 2.516.197 filas sin cambiar definiciones, tardó 16 min 34 s en un clon limitado a 1,5 CPU y 2 GiB por contenedor. Publicó sin cambios falsos y verificó los 13 SHA-256. Consulta [el informe completo](docs/performance/2026-09-23-full-13-locale-rehearsal.md) para fases, recursos y límites de la comparación.
 
-## Migración y recuperación
+En el VPS final, el mismo tipo de ensayo tardó **7 min 00 s** con esos límites y **6 min 42 s** sin límites explícitos. Consulta la [comparación y sus límites](docs/performance/2026-09-24-vps-13-locale-benchmark.md).
+
+## Procedimiento histórico de migración desde el mini PC
+
+El mini PC ya no conserva los datos de este proyecto. Para recuperación vigente usa el respaldo del portátil y el [procedimiento del cambio operativo](docs/operations/2026-09-24-vps-cutover.md). Los comandos siguientes documentan el procedimiento histórico y no deben ejecutarse contra el mini PC limpio.
 
 Con el gestor detenido (`docker --context docker-minipc compose stop manager`), exporta PostgreSQL. Desde el directorio del proyecto en Windows, el volcado se crea dentro del contenedor remoto y se copia en modo binario:
 

@@ -14,4 +14,4 @@
 | [ADR-0008](0008-admin-portal-boundary.md) | Accepted | Portal administrativo separado del trabajador; pantallas del hito 1 implementadas. |
 | [ADR-0009](0009-revision-name-index.md) | Accepted | Índice derivado de nombres por revisión, idioma y presencia histórica. |
 | [ADR-0010](0010-admin-alerts-and-access.md) | Accepted | Sesiones, limitación de intentos y avisos Telegram con token cifrado. |
-| [ADR-0011](0011-separate-vps-for-manifest.md) | Accepted; operativo | PostgreSQL, trabajador y portal en VPS separado; mini PC conserva respaldo sin contenedores activos. |
+| [ADR-0011](0011-separate-vps-for-manifest.md) | Accepted; operativo | PostgreSQL, trabajador y portal en VPS separado; respaldo del corte en portátil y mini PC limpio. |

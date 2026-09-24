@@ -4,9 +4,9 @@ Universo Destiny usa Destiny Manifest Manager para capturar, conservar y consult
 
 ## Entorno operativo
 
-- **IMPLEMENTADO:** PostgreSQL, trabajador y portal activos en el VPS `<data-vps>`. Para consultas usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...`. Para cambios Compose, entra por SSH al VPS y trabaja desde `/opt/destiny-manifest-manager`. La `.env` local conserva ajustes públicos equivalentes.
+- **IMPLEMENTADO:** PostgreSQL, trabajador y portal activos en el VPS `<data-vps>`. Para consultas usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...`. Para cambios Compose, entra por SSH al VPS y trabaja desde `/opt/destiny-manifest-manager`. No hay `.env` en la raíz local para impedir Compose accidental; los secretos de recuperación están en `data/backups/2026-09-24/runtime.env`, ignorado por Git.
 - **INCIDENTE CONOCIDO:** Compose local 2.40.3 y Compose del VPS 5.5.1 generan huellas distintas para PostgreSQL aun con configuración efectiva equivalente. `docker --context docker-vps compose run` recreó PostgreSQL el 24 de septiembre; no uses Compose local contra producción. Consulta el [informe](docs/operations/2026-09-24-vps-cutover.md).
-- **RESPALDO:** los contenedores del proyecto en `docker-minipc` se retiraron el 24 de septiembre de 2026. El directorio `/srv/destiny-manifest` del mini PC conserva PostgreSQL y originales del instante del cambio. No arranques el trabajador allí mientras el del VPS siga activo.
+- **RESPALDO:** el mini PC ya no contiene contenedores, datos ni imágenes etiquetadas de este proyecto. Volcado, originales y secretos del instante del cambio están en `data/backups/2026-09-24/` del portátil, fuera de Git. Aún no hay copias externas periódicas de nuevas capturas.
 - Consulta el [informe del cambio](docs/operations/2026-09-24-vps-cutover.md) antes de restaurar o limpiar respaldos. No ejecutes pruebas PostgreSQL contra la base operativa.
 
 ## Antes de cambiar el proyecto
