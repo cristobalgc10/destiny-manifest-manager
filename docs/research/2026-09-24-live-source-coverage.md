@@ -11,6 +11,8 @@
 
 Los bytes originales y registros de observación están en `data/live-probe/` (ignorado por Git) y `/srv/destiny-manifest/live-probe/` del VPS. Los SHA-256 locales coinciden con sus nombres. Una segunda consulta a las 18:50 UTC produjo los mismos hashes y observaciones nuevas: confirma que las horas se conservan aun cuando el contenido no cambia.
 
+Las primeras cuatro observaciones de cada fuente no tuvieron fallos. El tiempo entre solicitud y respuesta fue 0,20–0,40 s para hitos y 0,22–0,53 s para vendedores. Son medidas iniciales, insuficientes para dimensionar crecimiento o límites de Bungie.
+
 Hay una sonda temporal en `/opt/destiny-live-probe/` y `/etc/cron.d/destiny-live-probe` del VPS. Consulta ambas fuentes cada hora en el minuto 22 y cada cinco minutos de 18:00 a 20:59 CEST (16:00 a 18:59 UTC). El lanzador deja de consultar después del 30-09-2026. Debe retirarse el cron y la carpeta temporal tras verificar el ciclo semanal; no forma parte del capturador definitivo.
 
 ## Matriz provisional
