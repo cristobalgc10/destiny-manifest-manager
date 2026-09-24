@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable
 
@@ -49,6 +50,7 @@ def capture(
     output_dir: Path,
     opener=urllib.request.urlopen,
     now: Callable[[], datetime] = utc_now,
+    save_observation: bool = True,
 ) -> dict:
     if source not in SOURCES:
         raise ValueError("Unknown public source")
@@ -58,6 +60,8 @@ def capture(
     error = ""
     status = None
     bungie_error_code = None
+    retry_after_seconds = None
+    retry_after = None
     body = b""
     request = urllib.request.Request(
         "https://www.bungie.net" + path,
@@ -71,10 +75,19 @@ def capture(
         status = exc.code
         body = exc.read(MAX_RESPONSE_BYTES + 1)
         error = f"HTTP {status}"
+        retry_after = exc.headers.get("Retry-After") if exc.headers else None
     except Exception as exc:
         error = type(exc).__name__
 
     received_at = now()
+    if retry_after:
+        try:
+            retry_after_seconds = max(0, int(retry_after))
+        except ValueError:
+            try:
+                retry_after_seconds = max(0, int((parsedate_to_datetime(retry_after) - received_at).total_seconds()))
+            except (TypeError, ValueError, OverflowError):
+                pass
     digest = None
     if len(body) > MAX_RESPONSE_BYTES:
         error = "Response exceeds 16 MiB"
@@ -85,6 +98,8 @@ def capture(
             if not isinstance(payload, dict):
                 raise ValueError("Response is not an object")
             bungie_error_code = payload.get("ErrorCode")
+            if isinstance(payload.get("ThrottleSeconds"), (int, float)):
+                retry_after_seconds = max(retry_after_seconds or 0, int(payload["ThrottleSeconds"]))
             if status == 200 and bungie_error_code == 1 and isinstance(payload.get("Response"), dict):
                 outcome = "succeeded"
             elif not error:
@@ -92,8 +107,9 @@ def capture(
         except (UnicodeError, ValueError):
             if not error:
                 error = "Invalid JSON"
-        destination = output_dir / (f"{digest}.json" if outcome == "succeeded" else f"failed/{digest}.body")
-        _write_once(destination, body)
+        if outcome == "succeeded" or save_observation:
+            destination = output_dir / (f"{digest}.json" if outcome == "succeeded" else f"failed/{digest}.body")
+            _write_once(destination, body)
     elif not error:
         error = "Empty response"
 
@@ -108,9 +124,11 @@ def capture(
         "bytes": len(body),
         "outcome": outcome,
         "error": error,
+        "retry_after_seconds": retry_after_seconds,
     }
-    name = f"{received_at.strftime('%Y%m%dT%H%M%S%fZ')}-{source}-{uuid.uuid4().hex}.json"
-    _write_once(output_dir / "observations" / name, json.dumps(observation, sort_keys=True).encode("utf-8"))
+    if save_observation:
+        name = f"{received_at.strftime('%Y%m%dT%H%M%S%fZ')}-{source}-{uuid.uuid4().hex}.json"
+        _write_once(output_dir / "observations" / name, json.dumps(observation, sort_keys=True).encode("utf-8"))
     return observation
 
 

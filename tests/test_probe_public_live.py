@@ -4,9 +4,11 @@ import os
 import tempfile
 import unittest
 from datetime import datetime, timezone
+from email.message import Message
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from scripts.probe_public_live import capture
 
@@ -92,6 +94,26 @@ class ProbeTests(unittest.TestCase):
         result = capture("milestones", self.directory, opener=opener, now=self.now)
         self.assertEqual("failed", result["outcome"])
         self.assertNotIn("secret-probe-key", json.dumps(self.observations()[0]))
+
+    def test_daily_capture_does_not_create_per_attempt_observation(self):
+        body = b'{"ErrorCode":1,"Response":{}}'
+        result = capture("milestones", self.directory, opener=lambda request, timeout: FakeResponse(body),
+                         now=self.now, save_observation=False)
+        self.assertEqual("succeeded", result["outcome"])
+        self.assertEqual([], list((self.directory / "observations").glob("*.json")))
+        self.assertEqual(1, len(list(self.directory.glob("*.json"))))
+
+    def test_http_retry_after_is_reported_without_publishing_failure_body(self):
+        headers = Message()
+        headers["Retry-After"] = "300"
+
+        def opener(request, timeout):
+            raise HTTPError(request.full_url, 429, "Too Many Requests", headers, BytesIO(b"busy"))
+
+        result = capture("milestones", self.directory, opener=opener, now=self.now, save_observation=False)
+        self.assertEqual("failed", result["outcome"])
+        self.assertEqual(300, result["retry_after_seconds"])
+        self.assertEqual([], list((self.directory / "failed").glob("*")))
 
 
 if __name__ == "__main__":
