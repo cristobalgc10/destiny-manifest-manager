@@ -13,7 +13,9 @@ Los bytes originales y registros de observación están en `data/live-probe/` (i
 
 Las primeras cuatro observaciones de cada fuente no tuvieron fallos. El tiempo entre solicitud y respuesta fue 0,20–0,40 s para hitos y 0,22–0,53 s para vendedores. Son medidas iniciales, insuficientes para dimensionar crecimiento o límites de Bungie.
 
-Hay una sonda temporal en `/opt/destiny-live-probe/` y `/etc/cron.d/destiny-live-probe` del VPS. Consulta ambas fuentes cada hora en el minuto 22 y cada cinco minutos de 18:00 a 20:59 CEST (16:00 a 18:59 UTC). El lanzador deja de consultar después del 30-09-2026. Debe retirarse el cron y la carpeta temporal tras verificar el ciclo semanal; no forma parte del capturador definitivo.
+La sonda temporal acumuló 14 observaciones antes del cambio de horario. Esos originales y registros permanecen intactos. Desde el 24-09-2026, `/etc/systemd/system/destiny-live-probe.timer` sustituye al cron: inicia una captura diaria de ambas fuentes a las **17:01 UTC**. Ante error, el trabajador reintenta la fuente fallida con esperas crecientes de 1 a 15 minutos, respetando `Retry-After`; una fuente correcta no se repite. Guarda una entrada por día en `/srv/destiny-manifest/live-probe/daily/` y reutiliza el original SHA-256 si no cambia. El primer disparo programado es el 25-09-2026 a las 17:01 UTC. El lanzador temporal deja de consultar después del 30-09-2026; habrá que sustituirlo por el capturador definitivo o ampliar expresamente su plazo. No forma parte del capturador definitivo.
+
+El cron y lanzador previos están respaldados en `/opt/destiny-live-probe/destiny-live-probe.cron.pre-daily` y `run-scheduled.sh.pre-daily`; el cron desactivado quedó en `destiny-live-probe.cron.disabled`. Los nuevos módulos Python viven en el volumen compartido `live-probe/scripts/`. Para revertir el horario, detener y deshabilitar `destiny-live-probe.timer`, restaurar el cron respaldado en `/etc/cron.d/` y comprobar que solo un programador queda activo. Las cuatro pantallas administrativas siguen mostrando la muestra congelada del 24-09-2026; todavía no leen la entrada diaria.
 
 ## Matriz provisional
 
@@ -37,8 +39,8 @@ La [especificación OpenAPI oficial](https://raw.githubusercontent.com/Bungie-ne
 
 ## Próximas comprobaciones
 
-1. Verificar que cron creó observaciones automáticamente y copiar las nuevas muestras fuera del VPS.
-2. Comparar observaciones antes y después de un reset diario y del semanal; conservar fallos y huecos.
+1. Verificar la primera entrada diaria del temporizador el 25-09-2026 y copiar las nuevas muestras fuera del VPS.
+2. Comparar capturas de días consecutivos antes y después del reset semanal; conservar fallos y huecos sin atribuir una hora exacta de cambio.
 3. Investigar fuentes oficiales públicas adicionales para actividades del Portal, recompensas e inventarios. Registrar endpoints probados y resultados, incluso si no sirven.
 4. Consultar definiciones del Manifest para una muestra representativa de cada tipo, sin confundir datos estáticos con estado vivo.
 5. Cerrar la matriz por campo y decidir qué vistas pueden publicarse. Si la cobertura prioritaria sigue insuficiente, revisar el alcance con el usuario antes de diseñar tablas.
