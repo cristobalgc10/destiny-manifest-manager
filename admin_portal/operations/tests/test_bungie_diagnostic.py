@@ -2,7 +2,7 @@ import json
 from unittest import TestCase
 from unittest.mock import patch
 
-from admin_portal.operations.bungie_diagnostic import run_diagnostic
+from admin_portal.operations.bungie_diagnostic import BungieDiagnosticError, run_diagnostic
 
 
 MEMBERSHIPS = {
@@ -119,3 +119,17 @@ class BungieDiagnosticTests(TestCase):
         get_json.side_effect = fetch
         report = run_diagnostic("test-key", "test-token")
         self.assertTrue(report["differences"]["activity_hashes_differ"])
+
+    @patch("admin_portal.operations.bungie_diagnostic._get_json")
+    def test_throttle_stops_remaining_vendor_requests(self, get_json):
+        def fetch(path, *args):
+            if "/Character/222222222222222222/" in path:
+                raise BungieDiagnosticError("throttled")
+            return self.fake_get(path, *args)
+
+        get_json.side_effect = fetch
+        report = run_diagnostic("test-key", "test-token")
+        self.assertEqual(report["vendors"]["Titan"]["status"], "ok")
+        self.assertEqual(report["vendors"]["Hunter"]["reason"], "throttled")
+        self.assertEqual(report["vendors"]["Warlock"]["reason"], "throttled")
+        self.assertEqual(get_json.call_count, 4)

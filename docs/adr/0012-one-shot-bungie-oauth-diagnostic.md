@@ -10,6 +10,8 @@ Las respuestas públicas de Bungie no cubren todo el Portal ni todos los vendedo
 
 El portal administrativo acepta un client secret renovado en una sesión HTTPS, lo cifra temporalmente y usa Authorization Code OAuth con `state` de un solo uso. Consulta una vez las membresías, un perfil y hasta tres respuestas de vendedores. Solo guarda un informe derivado sin identificadores personales, tokens ni respuestas crudas de la cuenta. La ruta de retorno es fija: `https://db.universodestiny.com/admin/bungie/callback/`. El informe permanece bajo acceso de superusuario.
 
+El callback consume `state` y secreto cifrado con bloqueo de la fila de sesión PostgreSQL antes de llamar a Bungie. Así, dos callbacks de la misma sesión no intercambian dos veces el código y un fallo posterior no conserva el secreto. Los errores redirigen a una URL sin código ni `state`. nginx suprime los logs de acceso y error de esa ruta exacta porque ambos pueden incluir la línea de petición completa. La inspección operativa de fallos se hace con estados y pruebas sin registrar los parámetros OAuth.
+
 La aplicación Bungie conserva solo permisos de lectura necesarios. El propietario regenera el secreto antes de la prueba porque el anterior apareció en la salida de una herramienta durante la inspección. El gestor del Manifest, sus originales y su puntero publicado no cambian.
 
 ## Consecuencias

@@ -9,9 +9,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
 from django.conf import settings
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -29,6 +31,13 @@ AUTHORIZE_URL = "https://www.bungie.net/en/oauth/authorize"
 TOKEN_URL = "https://www.bungie.net/platform/app/oauth/token/"
 STATE_KEY = "bungie_probe_state"
 SECRET_KEY = "bungie_probe_secret"
+ERRORS = {
+    "denied": "Se requiere una sesión administrativa.",
+    "expired": "La autorización ha caducado o no coincide con esta sesión.",
+    "cancelled": "Autorización cancelada en Bungie.",
+    "missing_code": "Falta el código de autorización.",
+    "failed": "No se pudo completar el diagnóstico. Revisa permisos y vuelve a intentarlo.",
+}
 
 
 def _administrator(request):
@@ -41,6 +50,30 @@ def _administrator(request):
 
 def _fernet() -> Fernet:
     return Fernet(settings.BUNGIE_OAUTH_ENCRYPTION_KEY.encode("ascii"))
+
+
+def _error_redirect(reason: str):
+    return redirect(reverse("portal_bungie_connect") + "?error=" + reason)
+
+
+def _consume_pending(session) -> tuple[str | None, str | None]:
+    """Consume state and encrypted secret under a row lock before any API call."""
+    if not session.session_key:
+        return None, None
+    with transaction.atomic():
+        saved = Session.objects.select_for_update().filter(session_key=session.session_key).first()
+        if saved is None:
+            return None, None
+        data = saved.get_decoded()
+        expected = data.pop(STATE_KEY, None)
+        encrypted = data.pop(SECRET_KEY, None)
+        if expected is not None or encrypted is not None:
+            saved.session_data = session.encode(data)
+            saved.save(update_fields=["session_data"])
+    session.pop(STATE_KEY, None)
+    session.pop(SECRET_KEY, None)
+    session.modified = False  # The locked row already contains the consumed state.
+    return expected, encrypted
 
 
 def exchange_code(code: str, client_secret: str) -> dict:
@@ -96,25 +129,32 @@ def connect_page(request):
             "response_type": "code", "client_id": settings.BUNGIE_OAUTH_CLIENT_ID,
             "state": state,
         }))
-    return render(request, "operations/bungie_connect.html", {"form": form})
+    return render(request, "operations/bungie_connect.html", {
+        "form": form, "error": ERRORS.get(request.GET.get("error")),
+    })
 
 
 @never_cache
 @require_http_methods(["GET"])
 def callback_page(request):
-    denied = _administrator(request)
+    try:
+        denied = _administrator(request)
+    except PermissionDenied:
+        return _error_redirect("denied")
     if denied is not None:
-        return denied
-    expected = request.session.pop(STATE_KEY, None)
-    encrypted = request.session.pop(SECRET_KEY, None)
+        return _error_redirect("denied")
+    try:
+        expected, encrypted = _consume_pending(request.session)
+    except Exception:
+        return _error_redirect("failed")
     supplied = request.GET.get("state", "")
     if not expected or not encrypted or not supplied or not secrets.compare_digest(expected, supplied):
-        return HttpResponseBadRequest("La autorización ha caducado o no coincide con esta sesión.")
+        return _error_redirect("expired")
     if request.GET.get("error"):
-        return HttpResponseBadRequest("Autorización cancelada en Bungie.")
+        return _error_redirect("cancelled")
     code = request.GET.get("code", "")
     if not code or len(code) > 4096:
-        return HttpResponseBadRequest("Falta el código de autorización.")
+        return _error_redirect("missing_code")
     try:
         client_secret = _fernet().decrypt(encrypted.encode("ascii")).decode("utf-8")
         token = exchange_code(code, client_secret)
@@ -125,8 +165,8 @@ def callback_page(request):
             "id": capture["id"], "version": capture["version"],
         } if capture else None
         saved = BungieDiagnosticRun.objects.create(actor=request.user, report=report)
-    except (BungieDiagnosticError, InvalidToken, ValueError, TypeError, KeyError):
-        return HttpResponseBadRequest("No se pudo completar el diagnóstico. Revisa permisos y vuelve a intentarlo.")
+    except Exception:
+        return _error_redirect("failed")
     finally:
         client_secret = None
         token = None

@@ -28,7 +28,9 @@ def _get_json(path: str, api_key: str, token: str) -> dict:
     try:
         with urlopen(request, timeout=5) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
-    except (HTTPError, URLError, TimeoutError) as exc:
+    except HTTPError as exc:
+        raise BungieDiagnosticError("throttled" if exc.code == 429 else "upstream_unavailable") from exc
+    except (URLError, TimeoutError) as exc:
         raise BungieDiagnosticError("upstream_unavailable") from exc
     if len(raw) > MAX_RESPONSE_BYTES:
         raise BungieDiagnosticError("response_too_large")
@@ -36,9 +38,9 @@ def _get_json(path: str, api_key: str, token: str) -> dict:
         body = json.loads(raw)
     except (ValueError, UnicodeError) as exc:
         raise BungieDiagnosticError("invalid_json") from exc
+    if isinstance(body, dict) and body.get("ThrottleSeconds", 0):
+        raise BungieDiagnosticError("throttled")
     if not isinstance(body, dict) or body.get("ErrorCode") != 1:
-        if isinstance(body, dict) and body.get("ThrottleSeconds", 0):
-            raise BungieDiagnosticError("throttled")
         raise BungieDiagnosticError("api_error")
     if not isinstance(body.get("Response"), dict):
         raise BungieDiagnosticError("missing_response")
@@ -182,6 +184,7 @@ def run_diagnostic(api_key: str, access_token: str) -> dict:
     if character_status != "ok":
         report["profile_status"] = "characters_" + character_status
         return report
+    throttled = False
     for character_id, character in list(characters.items())[:3]:
         if not isinstance(character, dict):
             continue
@@ -190,11 +193,18 @@ def run_diagnostic(api_key: str, access_token: str) -> dict:
             continue
         report["classes"].append(class_name)
         report["activities"][class_name] = _activity_summary(profile, character_id)
+        if throttled:
+            report["vendors"][class_name] = {"status": "partial", "reason": "throttled"}
+            continue
         try:
             response = _get_json(base + f"Character/{character_id}/Vendors/?components=400,401,402",
                                  api_key, access_token)
             report["vendors"][class_name] = _vendor_summary(response)
-        except (BungieDiagnosticError, TimeoutError, OSError):
+        except BungieDiagnosticError as exc:
+            throttled = str(exc) == "throttled"
+            report["vendors"][class_name] = {"status": "partial", "reason":
+                                              "throttled" if throttled else "upstream_unavailable"}
+        except (TimeoutError, OSError):
             report["vendors"][class_name] = {"status": "partial", "reason": "upstream_unavailable"}
     report["differences"] = _differences(report)
     return report
