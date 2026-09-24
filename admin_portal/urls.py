@@ -1,5 +1,6 @@
 from django.urls import path
 from admin_portal.operations.security import RateLimitedLoginView, AuditedLogoutView
+from admin_portal.operations.bungie_oauth import connect_page, callback_page, report_page
 
 from admin_portal.operations.views import (
     brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
@@ -12,6 +13,9 @@ urlpatterns = [
     path("admin/brand/universo-destiny-ivory-gold.png", brand_image, name="portal_brand"),
     path("admin/", dashboard, name="portal_dashboard"),
     path("admin/jobs/", jobs_page, name="portal_jobs"),
+    path("admin/bungie/connect/", connect_page, name="portal_bungie_connect"),
+    path("admin/bungie/callback/", callback_page, name="portal_bungie_callback"),
+    path("admin/bungie/report/<uuid:run_id>/", report_page, name="portal_bungie_report"),
     path("admin/live/", live_overview_page, name="portal_live"),
     path("admin/live/activities/", live_activities_page, name="portal_live_activities"),
     path("admin/live/vendors/", live_vendors_page, name="portal_live_vendors"),

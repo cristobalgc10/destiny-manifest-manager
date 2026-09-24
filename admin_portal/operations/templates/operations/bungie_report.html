@@ -1,0 +1,27 @@
+{% extends "operations/base.html" %}
+{% block title %}Informe Bungie · Universo Destiny{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="page-kicker">Datos vivos / Diagnóstico</p><h1>Informe de cobertura</h1></div><a href="/admin/bungie/connect/">Nueva consulta</a></div>
+<section class="panel">
+  <p>Observado: <strong>{{ report.observed_at }}</strong> · Perfil: <strong>{{ report.profile_status }}</strong></p>
+  <p>Manifest: {% if report.manifest_capture %}captura {{ report.manifest_capture.id }}, versión {{ report.manifest_capture.version }}{% else %}sin captura publicada{% endif %}</p>
+  <p>Clases: {% for class_name in report.classes %}<strong>{{ class_name }}</strong>{% if not forloop.last %}, {% endif %}{% empty %}ninguna{% endfor %}</p>
+</section>
+<div class="two-column">
+  <section class="panel"><h2>Actividades</h2>
+    {% for class_name, activity in report.activities.items %}
+    <h3>{{ class_name }}</h3><p>Estado: {{ activity.status }}</p>
+    {% if activity.activity_count != None %}<p>{{ activity.activity_count }} actividades · {{ activity.visible_reward_count }} recompensas visibles</p>{% endif %}
+    {% if activity.activity_hashes %}<p>Hashes: {{ activity.activity_hashes|join:", " }}</p>{% endif %}
+    {% if activity.modifier_hashes %}<p>Modificadores: {{ activity.modifier_hashes|join:", " }}</p>{% endif %}
+    {% empty %}<p>Sin actividades observadas.</p>{% endfor %}
+  </section>
+  <section class="panel"><h2>Vendedores</h2>
+    {% for class_name, vendor in report.vendors.items %}
+    <h3>{{ class_name }}</h3><p>Estado: {{ vendor.status }} · Ventas: {{ vendor.sales_status }} · Categorías: {{ vendor.categories_status }}</p>
+    {% if vendor.vendor_count != None %}<p>{{ vendor.vendor_count }} vendedores · {{ vendor.sale_count }} ventas</p>{% endif %}
+    <ul class="plain-list">{% for item in vendor.vendors %}<li>Vendedor {{ item.hash }} · Ubicación {{ item.location_index|default:"desconocida" }} · {{ item.sale_count }} ventas · Objetos {{ item.item_hashes|join:", " }}</li>{% endfor %}</ul>
+    {% empty %}<p>Sin vendedores observados.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -15,3 +15,4 @@
 | [ADR-0009](0009-revision-name-index.md) | Accepted | Índice derivado de nombres por revisión, idioma y presencia histórica. |
 | [ADR-0010](0010-admin-alerts-and-access.md) | Accepted | Sesiones, limitación de intentos y avisos Telegram con token cifrado. |
 | [ADR-0011](0011-separate-vps-for-manifest.md) | Accepted; operativo | PostgreSQL, trabajador y portal en VPS separado; respaldo del corte en portátil y mini PC limpio. |
+| [ADR-0012](0012-one-shot-bungie-oauth-diagnostic.md) | Accepted | Diagnóstico OAuth administrativo de un solo uso; informe derivado, sin tokens persistentes. |

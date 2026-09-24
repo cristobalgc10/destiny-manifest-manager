@@ -96,3 +96,10 @@ class LoginAttempt(models.Model):
     failures = models.PositiveSmallIntegerField(default=0)
     first_at = models.DateTimeField()
     blocked_until = models.DateTimeField(null=True, blank=True)
+
+
+class BungieDiagnosticRun(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    report = models.JSONField()

@@ -1,0 +1,16 @@
+{% extends "operations/base.html" %}
+{% block title %}Diagnóstico Bungie · Universo Destiny{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="page-kicker">Datos vivos / Diagnóstico</p><h1>Conectar con Bungie</h1></div></div>
+<section class="panel">
+  <h2>Una consulta de cobertura</h2>
+  <p>Consultaremos las actividades y ventas visibles para tus tres personajes. Guardaremos solo recuentos, hashes del juego y estados de cobertura. No guardaremos el código OAuth ni los tokens.</p>
+  <p>Regenera primero el client secret de «Universo Destiny» en Bungie. Introduce el nuevo valor aquí mediante HTTPS. Bungie te pedirá consentimiento en su web.</p>
+  {% if error %}<p class="notice notice--error">{{ error }}</p>{% endif %}
+  <form method="post" autocomplete="off">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <p>{{ form.client_secret.label_tag }} {{ form.client_secret }} {{ form.client_secret.errors }}</p>
+    <button type="submit">Iniciar diagnóstico</button>
+  </form>
+</section>
+{% endblock %}
