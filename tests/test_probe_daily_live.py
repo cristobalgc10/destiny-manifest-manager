@@ -102,6 +102,54 @@ class DailyProbeTests(unittest.TestCase):
         self.assertEqual(date(2026, 9, 24), reset_day(datetime(2026, 9, 25, 16, tzinfo=timezone.utc)))
         self.assertEqual(date(2026, 9, 25), reset_day(datetime(2026, 9, 25, 17, 1, tzinfo=timezone.utc)))
 
+    def test_restart_preserves_retry_after_deadline(self):
+        def interrupted(source, output, save_observation):
+            if source == "vendors":
+                raise KeyboardInterrupt
+            return {"source": source, "requested_at": self.now().isoformat(), "received_at": self.now().isoformat(),
+                    "outcome": "failed", "sha256": None, "error": "HTTP 429", "retry_after_seconds": 300}
+
+        with self.assertRaises(KeyboardInterrupt):
+            run_day(date(2026, 9, 25), self.output, interrupted, self.now, self.sleep)
+
+        calls = []
+
+        def resumed(source, output, save_observation):
+            calls.append((source, self.now()))
+            return {"source": source, "requested_at": self.now().isoformat(), "received_at": self.now().isoformat(),
+                    "outcome": "succeeded", "sha256": source, "error": "", "retry_after_seconds": None}
+
+        run_day(date(2026, 9, 25), self.output, resumed, self.now, self.sleep)
+        self.assertEqual([300], self.delays)
+        self.assertEqual(datetime(2026, 9, 25, 17, 6, tzinfo=timezone.utc), calls[-1][1])
+
+    def test_restart_during_reset_minute_waits_until_1701(self):
+        self.clock = datetime(2026, 9, 25, 17, 0, 30, tzinfo=timezone.utc)
+        self.assertEqual(date(2026, 9, 25), reset_day(self.clock))
+        calls = []
+
+        def capture(source, output, save_observation):
+            calls.append(self.now())
+            return {"source": source, "requested_at": self.now().isoformat(), "received_at": self.now().isoformat(),
+                    "outcome": "succeeded", "sha256": source, "error": "", "retry_after_seconds": None}
+
+        run_day(date(2026, 9, 25), self.output, capture, self.now, self.sleep)
+        self.assertEqual([30], self.delays)
+        self.assertEqual(datetime(2026, 9, 25, 17, 1, tzinfo=timezone.utc), calls[0])
+
+    def test_response_crossing_next_reset_is_not_published_for_previous_day(self):
+        self.clock = datetime(2026, 9, 26, 16, 59, 59, tzinfo=timezone.utc)
+
+        def capture(source, output, save_observation):
+            requested = self.now().isoformat()
+            self.clock += timedelta(seconds=21)
+            return {"source": source, "requested_at": requested, "received_at": self.now().isoformat(),
+                    "outcome": "succeeded", "sha256": "new-cycle", "error": "", "retry_after_seconds": None}
+
+        run_day(date(2026, 9, 25), self.output, capture, self.now, self.sleep)
+        self.assertEqual("failed", self.entry()["sources"]["milestones"]["outcome"])
+        self.assertIsNone(self.entry()["sources"]["milestones"]["sha256"])
+
 
 if __name__ == "__main__":
     unittest.main()

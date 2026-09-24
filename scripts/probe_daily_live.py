@@ -15,7 +15,7 @@ from scripts.probe_public_live import SOURCES, capture, utc_now
 
 def reset_day(instant: datetime) -> date:
     utc = instant.astimezone(timezone.utc)
-    return utc.date() if utc.time() >= clock_time(17, 1) else utc.date() - timedelta(days=1)
+    return utc.date() if utc.time() >= clock_time(17) else utc.date() - timedelta(days=1)
 
 
 def _save(path: Path, entry: dict) -> None:
@@ -37,11 +37,19 @@ def run_day(day: date, output_dir: Path, capture_source=capture, now=utc_now, sl
     entry = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"date": day.isoformat(), "sources": {}}
     if entry.get("date") != day.isoformat() or not isinstance(entry.get("sources"), dict):
         raise ValueError("Invalid daily entry")
+    start = datetime.combine(day, clock_time(17, 1), tzinfo=timezone.utc)
     deadline = datetime.combine(day + timedelta(days=1), clock_time(17), tzinfo=timezone.utc)
-    delay = {source: 60 for source in SOURCES}
-    due = {source: now() for source in SOURCES}
+    delay = {source: entry["sources"].get(source, {}).get("next_backoff_seconds") or 60 for source in SOURCES}
+    due = {
+        source: datetime.fromisoformat(entry["sources"][source]["next_attempt_at"])
+        if entry["sources"].get(source, {}).get("next_attempt_at") else max(now(), start)
+        for source in SOURCES
+    }
 
     while now() < deadline:
+        if now() < start:
+            sleep((start - now()).total_seconds())
+            continue
         pending = [source for source in SOURCES if entry["sources"].get(source, {}).get("outcome") != "succeeded"]
         if not pending:
             break
@@ -53,6 +61,8 @@ def run_day(day: date, output_dir: Path, capture_source=capture, now=utc_now, sl
             if now() >= deadline:
                 break
             result = capture_source(source, output_dir, save_observation=False)
+            if now() >= deadline:
+                result = {**result, "outcome": "failed", "sha256": None, "error": "Response crossed next reset"}
             previous = entry["sources"].get(source, {})
             state = {
                 "outcome": result["outcome"],
@@ -62,6 +72,8 @@ def run_day(day: date, output_dir: Path, capture_source=capture, now=utc_now, sl
                 "first_valid_at": previous.get("first_valid_at"),
                 "sha256": previous.get("sha256"),
                 "last_error": result["error"] or previous.get("last_error", ""),
+                "next_attempt_at": None,
+                "next_backoff_seconds": None,
             }
             if result["outcome"] == "succeeded":
                 state["first_valid_at"] = result["received_at"]
@@ -70,6 +82,8 @@ def run_day(day: date, output_dir: Path, capture_source=capture, now=utc_now, sl
                 wait = max(delay[source], result.get("retry_after_seconds") or 0)
                 due[source] = now() + timedelta(seconds=wait)
                 delay[source] = min(delay[source] * 2, 900)
+                state["next_attempt_at"] = due[source].isoformat()
+                state["next_backoff_seconds"] = delay[source]
             entry["sources"][source] = state
             _save(path, entry)
     return entry

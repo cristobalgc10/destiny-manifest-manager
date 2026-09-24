@@ -17,6 +17,8 @@ La sonda temporal acumuló 14 observaciones antes del cambio de horario. Esos or
 
 El cron y lanzador previos están respaldados en `/opt/destiny-live-probe/destiny-live-probe.cron.pre-daily` y `run-scheduled.sh.pre-daily`; el cron desactivado quedó en `destiny-live-probe.cron.disabled`. Los nuevos módulos Python viven en el volumen compartido `live-probe/scripts/`. Para revertir el horario, detener y deshabilitar `destiny-live-probe.timer`, restaurar el cron respaldado en `/etc/cron.d/` y comprobar que solo un programador queda activo. Las cuatro pantallas administrativas siguen mostrando la muestra congelada del 24-09-2026; todavía no leen la entrada diaria.
 
+La sonda temporal considera disponible una respuesta HTTP 200 con `ErrorCode=1` y `Response` válido. No interpreta todavía fechas de hitos o vendedor para decidir si Bungie ya publicó el ciclo nuevo: la muestra no ofrece una regla uniforme fiable. Por tanto, un contenido anterior servido correctamente a las 17:01 podría quedar como captura del día. Esta limitación se comprobará en el próximo reset y se resolverá en el capturador definitivo tras cerrar la matriz de cobertura.
+
 ## Matriz provisional
 
 | Dato deseado | Fuente y campo observado | Relación con Manifest | Cobertura y certeza actual |
