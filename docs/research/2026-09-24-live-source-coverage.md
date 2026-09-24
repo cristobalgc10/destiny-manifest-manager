@@ -1,5 +1,7 @@
 # Cobertura inicial de datos vivos públicos
 
+Investigación ampliada de endpoints oficiales y proyectos activos: [fuentes para actividades, resets y vendedores](2026-09-25-bungie-data-sources.md).
+
 **Estado:** investigación en curso. Primeras muestras tomadas el 24-09-2026 desde las 18:45 UTC. Falta observar los lados anterior y posterior de resets diarios y semanales; ninguna fila demuestra todavía una rotación histórica.
 
 ## Evidencia conservada
