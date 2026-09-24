@@ -19,6 +19,7 @@ AUTH_READ = (
 PORTAL_WRITE = (
     "operations_manifestschedule", "operations_auditevent", "operations_jobrequest",
     "operations_telegramsettings", "operations_notificationdelivery", "operations_loginattempt",
+    "operations_bungiediagnosticrun",
     "django_session",
 )
 
