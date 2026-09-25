@@ -1,0 +1,95 @@
+import json
+from datetime import date, datetime, timezone
+from types import SimpleNamespace
+from unittest import TestCase
+
+from admin_portal.operations.public_home import _manifest_label, project_public_home
+
+
+UTC = timezone.utc
+
+
+def related(*rows):
+    return SimpleNamespace(all=lambda: rows)
+
+
+def observation(source, scope, day, status="published", **values):
+    return SimpleNamespace(
+        source=source, scope_key=scope, cycle=SimpleNamespace(reset_day=day),
+        status=status, freshness="observed_unconfirmed",
+        published_at=datetime(day.year, day.month, day.day, 17, 3, tzinfo=UTC),
+        manifest_capture_id=2, activities=related(), vendors=related(),
+        declared_dates={}, coverage={"secret": "PRIVATE-COVERAGE"},
+        last_error="PRIVATE-ERROR", **values,
+    )
+
+
+def label(capture_id, locale, table, key):
+    return {"name": f"{table}:{key}", "name_missing": False, "icon": ""}
+
+
+class PublicHomeTests(TestCase):
+    def test_failed_current_source_uses_older_publication_without_private_fields(self):
+        old = observation("vendors", "public", date(2026, 9, 24))
+        sale = SimpleNamespace(item_hash="77", quantity=1, costs=[], data={"secret": "PRIVATE-SALE"},
+                               vendor_sale_index=0)
+        old.vendors = related(SimpleNamespace(vendor_hash="55", enabled=True, location_index=None,
+                                              sales=related(sale)))
+        current = observation("vendors", "public", date(2026, 9, 25), status="pending")
+        result = project_public_home([current, old], datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
+        self.assertEqual(result["vendors"][0]["observed_at"], "2026-09-24T17:03:00+00:00")
+        self.assertFalse(result["vendors"][0]["current_cycle"])
+        self.assertEqual(result["vendors"][0]["sales"][0]["item_hash"], "77")
+        serialized = json.dumps(result)
+        self.assertNotIn("PRIVATE-", serialized)
+        self.assertNotIn("coverage", serialized)
+        self.assertNotIn("last_error", serialized)
+
+    def test_character_sales_are_grouped_with_class_variants(self):
+        observations = []
+        for class_number in (0, 1):
+            row = observation("character_vendors", f"class_{class_number}", date(2026, 9, 25))
+            sale = SimpleNamespace(item_hash="77", quantity=1, costs=[], vendor_sale_index=5, data={})
+            row.vendors = related(SimpleNamespace(vendor_hash="55", enabled=True, location_index=None,
+                                                  sales=related(sale)))
+            observations.append(row)
+        result = project_public_home(observations, datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
+        self.assertEqual(len(result["vendors"]), 1)
+        self.assertEqual(len(result["vendors"][0]["sales"]), 1)
+        self.assertEqual(result["vendors"][0]["sales"][0]["class_variants"], [0, 1])
+        self.assertTrue(result["vendors"][0]["sales"][0]["account_observed"])
+
+    def test_public_sale_keeps_public_origin_when_character_also_observes_it(self):
+        rows = []
+        for source, scope in (("vendors", "public"), ("character_vendors", "class_2")):
+            row = observation(source, scope, date(2026, 9, 25))
+            sale = SimpleNamespace(item_hash="77", quantity=1, costs=[], vendor_sale_index=5, data={})
+            row.vendors = related(SimpleNamespace(vendor_hash="55", enabled=True, location_index=None,
+                                                  sales=related(sale)))
+            rows.append(row)
+        result = project_public_home(rows, datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
+        self.assertEqual(len(result["vendors"]), 1)
+        self.assertFalse(result["vendors"][0]["sales"][0]["account_observed"])
+        self.assertEqual(result["vendors"][0]["sales"][0]["class_variants"], [2])
+
+    def test_milestone_activities_form_one_card(self):
+        row = observation("milestones", "public", date(2026, 9, 25))
+        row.activities = related(
+            SimpleNamespace(milestone_hash="12", activity_hash="55", class_type=None),
+            SimpleNamespace(milestone_hash="12", activity_hash="56", class_type=None),
+        )
+        result = project_public_home([row], datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
+        self.assertEqual(len(result["activities"]), 1)
+        self.assertEqual(result["activities"][0]["activity_hashes"], ["55", "56"])
+
+    def test_missing_manifest_name_keeps_hash_and_no_other_capture(self):
+        class Store:
+            def get(self, locale, table, key, capture_id):
+                self.request = (locale, table, key, capture_id)
+                return None
+
+        store = Store()
+        result = _manifest_label(store, 2, "en", "DestinyVendorDefinition", "55")
+        self.assertEqual(result["name"], "55")
+        self.assertTrue(result["name_missing"])
+        self.assertEqual(store.request, ("en", "DestinyVendorDefinition", "55", 2))

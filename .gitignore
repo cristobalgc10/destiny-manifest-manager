@@ -4,6 +4,7 @@ data/
 .uv-cache/
 __pycache__/
 *.pyc
+*.egg-info/
 .pytest_cache/
 # Local VS Code workspace settings can contain per-user identifiers.
 .vscode/
