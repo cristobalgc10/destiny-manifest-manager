@@ -7,8 +7,8 @@
   $: locale = data.locale;
   $: path = $page.url.pathname;
   $: labels = locale === 'es'
-    ? { archive: 'Archivo independiente de Destiny 2', activities: 'Actividades', collections: 'Colecciones', vendors: 'Vendedores', language: 'Idioma', main: 'Principal', sample: 'Muestra de componente', prototype: 'Prototipo visual', source: 'Imágenes y nombres: Bungie Manifest', legal: 'Proyecto independiente. No afiliado a Bungie.' }
-    : { archive: 'Independent Destiny 2 archive', activities: 'Activities', collections: 'Collections', vendors: 'Vendors', language: 'Language', main: 'Main', sample: 'Component sample', prototype: 'Visual prototype', source: 'Images and names: Bungie Manifest', legal: 'Independent project. Not affiliated with Bungie.' };
+    ? { archive: 'Archivo independiente de Destiny 2', home: 'Inicio', activities: 'Actividades', items: 'Objetos', vendors: 'Vendedores', language: 'Idioma', main: 'Principal', sample: 'Muestra de objeto', prototype: 'Prototipo público', source: 'Datos observados y Bungie Manifest', legal: 'Proyecto independiente. No afiliado a Bungie.' }
+    : { archive: 'Independent Destiny 2 archive', home: 'Home', activities: 'Activities', items: 'Items', vendors: 'Vendors', language: 'Language', main: 'Main', sample: 'Item sample', prototype: 'Public prototype', source: 'Observed data and Bungie Manifest', legal: 'Independent project. Not affiliated with Bungie.' };
 </script>
 
 <div class="site-shell">
@@ -25,9 +25,10 @@
   </header>
 
   <nav class="primary-nav" aria-label={labels.main}>
-    <a class:active-tab={path === '/'} href={`/?lang=${locale}`} aria-current={path === '/' ? 'page' : undefined}>01 <strong>{labels.activities}</strong></a>
-    <a href={`/?lang=${locale}#item-title`} title={labels.sample}>02 <strong>{labels.collections}</strong> <small>↘</small></a>
-    <a class:active-tab={path === '/vendors'} href={`/vendors?lang=${locale}`} aria-current={path === '/vendors' ? 'page' : undefined}>03 <strong>{labels.vendors}</strong></a>
+    <a class:active-tab={path === '/'} href={`/?lang=${locale}`} aria-current={path === '/' ? 'page' : undefined}>01 <strong>{labels.home}</strong></a>
+    <a class:active-tab={path.startsWith('/activities')} href={`/activities?lang=${locale}`} aria-current={path.startsWith('/activities') ? 'page' : undefined}>02 <strong>{labels.activities}</strong></a>
+    <a class:active-tab={path.startsWith('/vendors')} href={`/vendors?lang=${locale}`} aria-current={path.startsWith('/vendors') ? 'page' : undefined}>03 <strong>{labels.vendors}</strong></a>
+    <a class:active-tab={path.startsWith('/items')} href={`/items/253843484?lang=${locale}`} aria-current={path.startsWith('/items') ? 'page' : undefined} title={labels.sample}>04 <strong>{labels.items}</strong></a>
     <span class="nav-end">{labels.prototype} / 01</span>
   </nav>
 

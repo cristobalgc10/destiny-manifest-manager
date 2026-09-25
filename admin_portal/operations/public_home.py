@@ -63,7 +63,8 @@ def project_public_home(observations, now: datetime, locale: str, label) -> dict
         observed_at = row.published_at.isoformat() if row.published_at else None
         current_cycle = row.cycle.reset_day == current_day
         origin = {"source": source, "scope": "public" if scope == "public" else "account",
-                  "observed_at": observed_at, "freshness": row.freshness, "current_cycle": current_cycle}
+                  "observed_at": observed_at, "freshness": row.freshness, "current_cycle": current_cycle,
+                  "manifest_capture_id": row.manifest_capture_id}
         sources.append({**origin, "status": "published" if current_cycle else "stale"})
         for activity in row.activities.all():
             key = activity.milestone_hash or activity.activity_hash

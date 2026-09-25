@@ -1,179 +1,201 @@
 <script>
-  import { activities, sampleItem, filterActivities, gameImage } from '$lib/catalog.js';
-  import ItemSummary from '$lib/ItemSummary.svelte';
+  import { onMount } from 'svelte';
+  import { invalidateAll } from '$app/navigation';
+  import { nextResets, selectHome } from '$lib/home.js';
+  import './home.css';
 
   export let data;
 
-  let query = '';
-  let imageOnly = false;
-  let selectedHash = activities[1].hash;
-
+  let now = new Date(data.home?.generated_at ?? Date.now());
   $: locale = data.locale;
-  $: matches = filterActivities(locale, query, imageOnly);
-  $: selected = matches.find((activity) => activity.hash === selectedHash) ?? matches[0];
+  $: home = data.home;
+  $: selection = selectHome(home, now);
+  $: resets = nextResets(now);
+  $: currentSources = selection.sources.filter((source) => source.status === 'published').length;
+  $: sourceCount = selection.sources.length;
 
-  const copy = {
+  onMount(() => {
+    now = new Date();
+    const interval = setInterval(() => now = new Date(), 30_000);
+    const refresh = setInterval(() => invalidateAll(), 300_000);
+    return () => { clearInterval(interval); clearInterval(refresh); };
+  });
+
+  const words = {
     es: {
-      archive: 'Archivo independiente de Destiny 2',
-      activities: 'Actividades',
-      collections: 'Colecciones',
-      vendors: 'Vendedores',
-      soon: 'Futuro',
-      prototype: 'Prototipo visual / 01',
-      eyebrow: 'Directorio de actividades',
-      title: 'Explora el universo',
-      intro: 'Consulta definiciones del Manifest con su lugar e imagen originales. El estado de juego en vivo aún no forma parte de estos datos.',
-      search: 'Buscar por actividad o lugar',
-      searchPlaceholder: 'Ej. Ciudad Onírica',
-      imageOnly: 'Solo con imagen',
-      results: 'definiciones',
-      select: 'Seleccionar actividad',
-      noImage: 'Sin imagen de actividad',
-      empty: 'No hay actividades que coincidan con estos filtros.',
-      clear: 'Limpiar filtros',
-      detail: 'Detalle de actividad',
-      location: 'Lugar',
-      availability: 'Disponibilidad actual',
-      unverified: 'Sin verificar',
-      rewards: 'Recompensas actuales',
-      notRecorded: 'No registradas',
-      definition: 'Definición del Manifest',
-      capture: 'Captura 2 · 13 idiomas',
-      catalog: 'Muestra de objeto',
-      unrelated: 'Ejemplo independiente; no es recompensa de estas actividades',
-      item: 'Ficha de objeto',
-      compact: 'Vista compacta para listados',
-      compactLabel: 'Objeto · ficha reducida',
-      weaponPage: 'Explorar página de arma: Chaquetero',
-      source: 'Imágenes y nombres: Bungie Manifest',
-      legal: 'Proyecto independiente. No afiliado a Bungie.'
+      eyebrow: 'Observatorio / Destiny 2', title: 'El universo, hoy.',
+      intro: 'Actividades y ofertas observadas tras el reset. Cada dato muestra cuándo lo vimos y de dónde procede.',
+      noData: 'Aún no hay una captura pública disponible. Los contadores indican cuándo se espera el próximo reset.',
+      partial: 'Fuentes del ciclo actual', old: 'Últimos datos disponibles', status: 'Estado de la captura',
+      daily: 'Reset diario', weekly: 'Reset semanal', next: 'Próximo', wait: 'El reset ha llegado; esperamos los nuevos datos.',
+      weeklyTitle: 'Hitos observados', weeklyIntro: 'Actividades con fecha de finalización publicada por Bungie.',
+      noActivities: 'No hay hitos con fecha final observada para destacar.',
+      vendorTitle: 'Inventario destacado', vendorIntro: 'Ofertas observadas, con sus variantes por clase cuando existen.',
+      noVendor: 'Todavía no hay inventario observado para destacar.',
+      stock: 'Ofertas observadas', offers: 'ofertas', moreActivities: 'Más actividades', moreVendors: 'Más vendedores',
+      explore: 'Explorar el archivo', exploreText: 'Definiciones del Manifest, fichas de objetos y directorios.',
+      activityDirectory: 'Directorio de actividades', vendorDirectory: 'Directorio de vendedores', objects: 'Objetos',
+      observed: 'Observado', account: 'Observada con cuenta vinculada', classes: 'Clases',
+      stale: 'Dato anterior al reset actual', unconfirmed: 'Observado sin confirmar la rotación',
+      public: 'Fuente pública', linked: 'Cuenta vinculada', ends: 'Finaliza', details: 'Ver detalle',
+      unknown: 'Nombre no resuelto', source: 'Origen', noCost: 'Coste no registrado', manifest: 'Manifest'
     },
     en: {
-      archive: 'Independent Destiny 2 archive',
-      activities: 'Activities',
-      collections: 'Collections',
-      vendors: 'Vendors',
-      soon: 'Planned',
-      prototype: 'Visual prototype / 01',
-      eyebrow: 'Activity directory',
-      title: 'Explore the universe',
-      intro: 'Browse Manifest definitions with their original location and image. Live game status is not part of this data yet.',
-      search: 'Search activity or location',
-      searchPlaceholder: 'E.g. Dreaming City',
-      imageOnly: 'With image only',
-      results: 'definitions',
-      select: 'Select activity',
-      noImage: 'No activity image',
-      empty: 'No activities match these filters.',
-      clear: 'Clear filters',
-      detail: 'Activity detail',
-      location: 'Location',
-      availability: 'Current availability',
-      unverified: 'Unverified',
-      rewards: 'Current rewards',
-      notRecorded: 'Not recorded',
-      definition: 'Manifest definition',
-      capture: 'Capture 2 · 13 languages',
-      catalog: 'Item sample',
-      unrelated: 'Separate example; not a reward from these activities',
-      item: 'Item record',
-      compact: 'Compact view for lists',
-      compactLabel: 'Item · compact record',
-      weaponPage: 'Explore weapon page: Turncoat',
-      source: 'Images and names: Bungie Manifest',
-      legal: 'Independent project. Not affiliated with Bungie.'
+      eyebrow: 'Observatory / Destiny 2', title: 'The universe, today.',
+      intro: 'Activities and offers observed after reset. Every record shows when and where it was observed.',
+      noData: 'No public capture is available yet. The clocks show when the next reset is expected.',
+      partial: 'Sources from this cycle', old: 'Latest available data', status: 'Capture status',
+      daily: 'Daily reset', weekly: 'Weekly reset', next: 'Next', wait: 'Reset has arrived; waiting for new data.',
+      weeklyTitle: 'Observed milestones', weeklyIntro: 'Activities with an end date published by Bungie.',
+      noActivities: 'No observed milestone with an end date is available to feature.',
+      vendorTitle: 'Featured inventory', vendorIntro: 'Observed offers, including class variants where present.',
+      noVendor: 'No observed inventory is available to feature yet.',
+      stock: 'Observed offers', offers: 'offers', moreActivities: 'More activities', moreVendors: 'More vendors',
+      explore: 'Explore the archive', exploreText: 'Manifest definitions, item pages and directories.',
+      activityDirectory: 'Activity directory', vendorDirectory: 'Vendor directory', objects: 'Items',
+      observed: 'Observed', account: 'Observed with linked account', classes: 'Classes',
+      stale: 'Data from before the current reset', unconfirmed: 'Observed without confirmed rotation',
+      public: 'Public source', linked: 'Linked account', ends: 'Ends', details: 'View details',
+      unknown: 'Unresolved name', source: 'Source', noCost: 'Cost not recorded', manifest: 'Manifest'
     }
   };
+  $: t = words[locale];
 
-  $: t = copy[locale];
+  function displayDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+      timeZone: 'Europe/Madrid', timeZoneName: 'short'
+    }).format(date);
+  }
 
-  function clearFilters() {
-    query = '';
-    imageOnly = false;
+  function countdown(target) {
+    const minutes = Math.max(0, Math.ceil((target - now) / 60_000));
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    const remaining = minutes % 60;
+    return `${days ? `${days}d ` : ''}${String(hours).padStart(2, '0')}h ${String(remaining).padStart(2, '0')}m`;
+  }
+
+  function origin(row) {
+    return row.scope === 'public' ? t.public : t.linked;
   }
 </script>
 
 <svelte:head>
-  <title>{t.activities} | Universo Destiny</title>
+  <title>{t.title} | Universo Destiny</title>
   <meta name="description" content={t.intro} />
 </svelte:head>
 
-<main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-image" aria-hidden="true"></div>
-      <div class="hero-content">
-        <p class="eyebrow"><span class="rule"></span>{t.eyebrow} <span class="hero-count">/ 001</span></p>
-        <h1 id="hero-title">{t.title}</h1>
-        <p>{t.intro}</p>
+<main class="home-page">
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-orbit" aria-hidden="true"><span></span><i></i></div>
+    <div class="home-hero-copy">
+      <p class="section-kicker">{t.eyebrow} <span class="home-pulse" aria-hidden="true"></span></p>
+      <h1 id="home-title">{t.title}</h1>
+      <p class="home-intro">{t.intro}</p>
+      <div class="home-status" role="status">
+        <span class:muted={!currentSources} class="home-status-dot"></span>
+        <strong>{currentSources ? t.partial : home ? t.wait : t.old}</strong>
+        <span>{currentSources} / {sourceCount || 6}</span>
       </div>
-      <div class="hero-side" aria-hidden="true">UD / ARCHIVE<br />002 · 026</div>
+    </div>
+    <div class="home-hero-aside">
+      <span>UNIVERSO DESTINY / LIVE ARCHIVE</span>
+      <strong>{home?.reset_day ?? '—'}</strong>
+      <small>{t.status}</small>
+    </div>
+  </section>
+
+  <div class="home-body">
+    {#if data.unavailable}
+      <p class="home-notice">{t.noData}</p>
+    {:else if !currentSources}
+      <p class="home-notice">{t.stale}. {t.observed}: {displayDate(selection.sources.map((source) => source.observed_at).filter(Boolean).sort().at(-1))}.</p>
+    {/if}
+
+    <section class="reset-strip" aria-label={t.next}>
+      <article class="reset-card">
+        <div><span class="reset-index">01 / {t.daily}</span><strong>{countdown(resets.daily)}</strong></div>
+        <p>{t.next} · {displayDate(resets.daily)}</p>
+      </article>
+      <article class="reset-card">
+        <div><span class="reset-index">02 / {t.weekly}</span><strong>{countdown(resets.weekly)}</strong></div>
+        <p>{t.next} · {displayDate(resets.weekly)}</p>
+      </article>
     </section>
 
-    <section class="workspace" aria-label={t.activities}>
-      <div class="section-heading">
-        <div><p class="section-kicker">01 / {t.eyebrow}</p><h2>{t.activities}</h2></div>
-        <span class="count">{String(matches.length).padStart(2, '0')} <small>/ {t.results}</small></span>
-      </div>
+    <div class="home-feature-grid">
+      <section class="home-milestones" aria-labelledby="home-milestones-title">
+        <div class="home-section-head"><div><p class="section-kicker">01 / ACTIVITIES</p><h2 id="home-milestones-title">{t.weeklyTitle}</h2></div><a href={`/activities?lang=${locale}`}>{t.moreActivities} ↗</a></div>
+        <p class="home-section-intro">{t.weeklyIntro}</p>
+        {#each selection.featuredActivities as activity, index (activity.hash)}
+          <a class="milestone-row" href={`/activities/${activity.hash}?lang=${locale}`}>
+            <span class="milestone-number">{String(index + 1).padStart(2, '0')}</span>
+            <span class="milestone-icon">{#if activity.icon}<img src={activity.icon} alt="" />{:else}<span aria-hidden="true">✦</span>{/if}</span>
+            <span class="milestone-main"><strong>{activity.name_missing ? `${t.unknown} · ${activity.hash}` : activity.name}</strong><small>{t.ends} · {displayDate(activity.end_date)}</small></span>
+            <span class="milestone-arrow" aria-hidden="true">↗</span>
+          </a>
+          <p class="home-provenance" class:old={!activity.current_cycle}>{!activity.current_cycle ? t.stale : activity.freshness === 'observed_unconfirmed' ? t.unconfirmed : origin(activity)} · {t.observed} {displayDate(activity.observed_at)} · {t.manifest} #{activity.manifest_capture_id}</p>
+        {:else}
+          <p class="home-empty">{t.noActivities}</p>
+        {/each}
+      </section>
 
-      <div class="filters">
-        <label class="search-field">
-          <span>{t.search}</span>
-          <span class="search-control"><span aria-hidden="true">⌕</span><input type="search" bind:value={query} placeholder={t.searchPlaceholder} /></span>
-        </label>
-        <label class="image-filter"><input type="checkbox" bind:checked={imageOnly} /><span class="check-art" aria-hidden="true"></span>{t.imageOnly}</label>
-      </div>
+      <section class="home-vendor" aria-labelledby="home-vendor-title">
+        <div class="home-section-head"><div><p class="section-kicker">02 / VENDORS</p><h2 id="home-vendor-title">{t.vendorTitle}</h2></div><a href={`/vendors?lang=${locale}`}>{t.moreVendors} ↗</a></div>
+        {#if selection.featuredVendor}
+          {@const vendor = selection.featuredVendor}
+          <div class="featured-vendor-head">
+            <div class="featured-vendor-mark">{#if vendor.icon}<img src={vendor.icon} alt="" />{:else}<span aria-hidden="true">UD</span>{/if}</div>
+            <div><span class="featured-vendor-code">VENDOR / {vendor.hash}</span><h3>{vendor.name_missing ? `${t.unknown} · ${vendor.hash}` : vendor.name}</h3><p>{vendor.sales.length} {t.offers} · {origin(vendor)}</p></div>
+            <a href={`/vendors/${vendor.hash}?lang=${locale}`} aria-label={`${t.details}: ${vendor.name}`}>↗</a>
+          </div>
+          <p class="home-provenance" class:old={!vendor.current_cycle}>{!vendor.current_cycle ? t.stale : vendor.freshness === 'observed_unconfirmed' ? t.unconfirmed : origin(vendor)} · {t.observed} {displayDate(vendor.observed_at)} · {t.manifest} #{vendor.manifest_capture_id}</p>
+          <div class="featured-stock-label"><span>{t.stock}</span><small>01—{String(Math.min(vendor.sales.length, 6)).padStart(2, '0')}</small></div>
+          <div class="featured-stock">
+            {#each vendor.sales.slice(0, 6) as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
+              <div class="stock-row">
+                <span class="stock-icon">{#if sale.icon}<img src={sale.icon} alt="" />{:else}<span aria-hidden="true">✦</span>{/if}</span>
+                <span class="stock-main"><strong>{sale.name_missing ? sale.item_hash : sale.name}</strong><small>{sale.costs.length ? sale.costs.map((cost) => `${cost.quantity ?? '?'} ${cost.name}`).join(' · ') : t.noCost}</small></span>
+                {#if sale.account_observed}<span class="stock-account" title={t.account}>◈</span>{/if}
+                {#if !sale.current_cycle}<span class="stock-account old" title={t.stale}>◷</span>{/if}
+              </div>
+            {/each}
+          </div>
+          {#if vendor.sales.some((sale) => sale.account_observed)}<p class="home-provenance">◈ {t.account}</p>{/if}
+        {:else}
+          <p class="home-empty">{t.noVendor}</p>
+        {/if}
+      </section>
+    </div>
 
-      <div class="directory">
-        <div class="activity-list" aria-label={t.activities}>
-          {#each matches as activity (activity.hash)}
-            <button class:selected={selected?.hash === activity.hash} class="activity-row" type="button" on:click={() => selectedHash = activity.hash} aria-label={`${t.select}: ${activity.name[locale]}`} aria-pressed={selected?.hash === activity.hash}>
-              <span class="row-image">
-                {#if gameImage(activity.image)}<img src={gameImage(activity.image)} alt="" loading="lazy" />{:else}<span class="image-fallback" aria-hidden="true">UD <small>///</small></span>{/if}
-              </span>
-              <span class="row-content"><span class="row-index">{String(activities.indexOf(activity) + 1).padStart(2, '0')} / GAMBIT</span><strong>{activity.name[locale]}</strong><small>{activity.location[locale]}</small></span>
-              <span class="row-arrow" aria-hidden="true">↗</span>
-            </button>
-          {:else}
-            <div class="empty-state"><span aria-hidden="true">∅</span><p>{t.empty}</p><button type="button" on:click={clearFilters}>{t.clear}</button></div>
+    {#if selection.moreActivities.length || selection.moreVendors.length}
+      <section class="home-quicklists" aria-label={t.explore}>
+        <div>
+          <p class="section-kicker">03 / {t.moreActivities}</p>
+          {#each selection.moreActivities as activity (`${activity.source}-${activity.scope}-${activity.hash}`)}
+            <a href={`/activities/${activity.hash}?lang=${locale}`}><strong>{activity.name}</strong><small>{t.observed} {displayDate(activity.observed_at)}</small><span aria-hidden="true">↗</span></a>
           {/each}
         </div>
+        <div>
+          <p class="section-kicker">04 / {t.moreVendors}</p>
+          {#each selection.moreVendors as vendor (vendor.hash)}
+            <a href={`/vendors/${vendor.hash}?lang=${locale}`}><strong>{vendor.name}</strong><small>{vendor.sales.length} {t.offers} · {t.observed} {displayDate(vendor.observed_at)}</small><span aria-hidden="true">↗</span></a>
+          {/each}
+        </div>
+      </section>
+    {/if}
 
-        <aside class="detail" aria-label={t.detail}>
-          {#if selected}
-            <div class="detail-image">
-              {#if gameImage(selected.image)}<img src={gameImage(selected.image)} alt="" />{:else}<div class="detail-fallback">{t.noImage}</div>{/if}
-              <span class="image-corner">UD / {String(activities.indexOf(selected) + 1).padStart(3, '0')}</span>
-            </div>
-            <div class="detail-body">
-              <p class="section-kicker">{t.detail} <span>/ {selected.hash}</span></p>
-              <h3>{selected.name[locale]}</h3>
-              <p class="detail-description">{selected.description[locale]}</p>
-              <dl>
-                <div><dt>{t.location}</dt><dd>{selected.location[locale]}</dd></div>
-                <div><dt>{t.availability}</dt><dd class="unknown"><span aria-hidden="true">○</span> {t.unverified}</dd></div>
-                <div><dt>{t.rewards}</dt><dd class="unknown">{t.notRecorded}</dd></div>
-                <div><dt>{t.definition}</dt><dd>{t.capture}</dd></div>
-              </dl>
-            </div>
-          {:else}
-            <div class="detail-empty">{t.empty}</div>
-          {/if}
-        </aside>
+    <section class="home-more" aria-label={t.explore}>
+      <div class="home-section-head"><div><p class="section-kicker">05 / ARCHIVE</p><h2>{t.explore}</h2></div><p>{t.exploreText}</p></div>
+      <div class="home-more-grid">
+        <a href={`/activities?lang=${locale}`}><span>01</span><strong>{t.activityDirectory}</strong><small>{selection.moreActivities.length} {t.moreActivities.toLowerCase()}</small><b aria-hidden="true">↗</b></a>
+        <a href={`/vendors?lang=${locale}`}><span>02</span><strong>{t.vendorDirectory}</strong><small>{selection.moreVendors.length} {t.moreVendors.toLowerCase()}</small><b aria-hidden="true">↗</b></a>
+        <a href={`/items/253843484?lang=${locale}`}><span>03</span><strong>{t.objects}</strong><small>DESTINY MANIFEST</small><b aria-hidden="true">↗</b></a>
       </div>
     </section>
-
-    <section class="object-sample" aria-labelledby="item-title">
-      <div class="section-heading"><div><p class="section-kicker">02 / {t.catalog}</p><h2 id="item-title">{t.item}</h2></div><span class="sample-tag">COMPONENT / 01</span></div>
-      <p class="sample-disclaimer">{t.unrelated}</p>
-      <div class="item-showcase">
-        <div class="item-icon"><img src={gameImage(sampleItem.icon)} alt="" /><span class="item-corner" aria-hidden="true">✦</span></div>
-        <div class="item-info"><p class="section-kicker">DESTINY INVENTORY ITEM / {sampleItem.hash}</p><h3>{sampleItem.name[locale]}</h3><p>{sampleItem.type[locale]}</p></div>
-        <img class="item-screen" src={gameImage(sampleItem.screenshot)} alt="" loading="lazy" />
-      </div>
-      <div class="compact-example">
-        <p class="section-kicker">{t.compact}</p>
-        <ItemSummary item={sampleItem} {locale} label={t.compactLabel} subtitle={sampleItem.type[locale]} />
-      </div>
-      <a class="item-page-link" href={`/items/253843484?lang=${locale}`}>{t.weaponPage} <span aria-hidden="true">↗</span></a>
-    </section>
+  </div>
 </main>

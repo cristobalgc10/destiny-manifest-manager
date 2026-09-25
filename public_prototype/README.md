@@ -1,16 +1,20 @@
-# Prototipo público
+# Prototipo público y portada observada
 
-Pantallas aisladas de actividades y vendedores, más fichas completa y compacta de objeto. Usan tres definiciones de actividad, tres vendedores y artículos posibles de la captura 2 del Manifest. Nombres, lugares disponibles y rutas de imagen proceden de esa captura; los textos explicativos y los valores «no registrado» son editoriales. La ficha de objeto de Actividades no está asociada como recompensa a esas actividades. Los ocho ejemplos por vendedor proceden de su `itemList`, pero no representan existencias actuales. No hay estado en vivo ni API pública.
+`/` lee el endpoint Django `/api/public/home/` desde el servidor SvelteKit. Muestra actividades y ofertas publicadas por el capturador, con fecha, origen y estado de frescura. `/activities/[hash]` y `/vendors/[hash]` muestran el detalle de esos registros observados. La portada no consulta Bungie durante cada visita ni convierte la hora del reset en prueba de publicación.
+
+`/activities` y `/vendors` siguen siendo directorios de muestra basados en definiciones estáticas de la captura 2 del Manifest. Sus artículos posibles no representan existencias actuales. `/items/[hash]` conserva las fichas de objeto del prototipo. No mezclar esas muestras con las ofertas observadas de la portada.
 
 ## Ejecutar
 
-Con Node 24:
+Con Node 24 y el endpoint Django accesible localmente:
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Abrir `http://127.0.0.1:5173/` para Actividades y `http://127.0.0.1:5173/vendors` para Vendedores. Añadir `?lang=en` para inglés. `npm test`, `npm run check` y `npm run build` verifican datos, componentes y empaquetado.
+Definir `HOME_API_URL` en el entorno del proceso SvelteKit, por ejemplo `http://127.0.0.1:8000/api/public/home/`. Si falta la URL o falla el endpoint, la portada muestra el estado no disponible sin sustituirlo por datos de muestra. Abrir `http://127.0.0.1:5173/` para la portada, `/activities` para el directorio y `/vendors` para vendedores. Añadir `?lang=en` para inglés. `npm test`, `npm run check` y `npm run build` verifican reglas, componentes y empaquetado.
 
-Consulta [dirección visual](../docs/design/public-ui.md) y [ADR propuesto](../docs/adr/0012-public-web-interface.md). Este directorio no se despliega en producción.
+El despliegue público necesita enrutar `/api/public/` hacia Django y ejecutar SvelteKit en el VPS web. Este directorio aún no está publicado. La presentación de eventos temporales, incluido Estandarte de Hierro, se revisará con el propietario en el reset semanal del 29 de septiembre de 2026 antes de programarla.
+
+Consulta la [especificación de la portada](../docs/superpowers/specs/2026-09-25-public-home-design.md) y [ADR-0014](../docs/adr/0014-public-home-read-contract.md).

@@ -43,6 +43,7 @@ class PublicHomeTests(TestCase):
         result = project_public_home([current, old], datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
         self.assertEqual(result["vendors"][0]["observed_at"], "2026-09-24T17:03:00+00:00")
         self.assertFalse(result["vendors"][0]["current_cycle"])
+        self.assertEqual(result["vendors"][0]["manifest_capture_id"], 2)
         self.assertEqual(result["vendors"][0]["sales"][0]["item_hash"], "77")
         serialized = json.dumps(result)
         self.assertNotIn("PRIVATE-", serialized)
