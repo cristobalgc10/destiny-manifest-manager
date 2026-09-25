@@ -4,10 +4,20 @@ from datetime import date
 from django.test import TestCase
 
 from admin_portal.operations.live_projection import project_source, publish_projection
-from admin_portal.operations.models import LiveCycle, LiveInventoryVersion, LiveObservation, LiveSale
+from admin_portal.operations.models import LiveCycle, LiveInventoryVersion, LiveObservation, LiveSale, LiveVendor
 
 
 class ProjectionPersistenceTests(TestCase):
+    def test_sentinel_vendor_date_does_not_enter_rendered_history(self):
+        original = json.dumps({"ErrorCode": 1, "Response": {
+            "vendors": {"data": {"42": {"nextRefreshDate": "0001-01-01T00:00:00Z"}}},
+            "sales": {"data": {}},
+        }}).encode()
+        cycle = LiveCycle.objects.create(reset_day=date(2026, 9, 25))
+        observation = LiveObservation.objects.create(cycle=cycle, source="vendors", scope_key="public")
+        publish_projection(observation, project_source("vendors", original, 2, "public", cycle.reset_day))
+        self.assertIsNone(LiveVendor.objects.get().next_refresh_at)
+
     def test_sale_detail_change_creates_new_inventory_version(self):
         for day, roll in ((date(2026, 9, 25), 1), (date(2026, 9, 26), 2)):
             original = json.dumps({"ErrorCode": 1, "Response": {

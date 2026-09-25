@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 import json
 import os
+import re
 from datetime import date
 
 from .catalog import capture_list, dashboard_data, run_detail, run_history
@@ -67,8 +68,23 @@ def _live_page(request, template, with_labels=False):
     preview = live_day(day)
     if preview is None and day is not None:
         return render(request, template, {"live_missing": day, "schedule": LiveCaptureSchedule.objects.filter(pk="live").first()})
+    listing_page = None
+    vendor_filter = ""
     try:
         preview = preview or load_preview()
+        if not preview["sample"]:
+            if template.endswith("live_vendors.html"):
+                vendor_filter = request.GET.get("vendor", "").strip()
+                if vendor_filter and not re.fullmatch(r"[0-9]{1,20}", vendor_filter):
+                    raise Http404
+                preview["vendors_total"] = len(preview["vendors"])
+                rows = [row for row in preview["vendors"] if row["hash"] == vendor_filter] if vendor_filter else preview["vendors"]
+                listing_page = Paginator(rows, 5).get_page(request.GET.get("page"))
+                preview["vendors"] = list(listing_page.object_list)
+            elif template.endswith("live_activities.html"):
+                preview["activities_total"] = len(preview["activities"])
+                listing_page = Paginator(preview["activities"], 40).get_page(request.GET.get("page"))
+                preview["activities"] = list(listing_page.object_list)
         if with_labels:
             preview = enrich_preview(preview)
     except PreviewError as exc:
@@ -79,7 +95,8 @@ def _live_page(request, template, with_labels=False):
             source = observation["source"]
             observation["content_changed"] = (seen[source] != observation["sha256"]) if source in seen else None
             seen[source] = observation["sha256"]
-    return render(request, template, {"preview": preview, "schedule": LiveCaptureSchedule.objects.filter(pk="live").first() if not preview["sample"] else None})
+    return render(request, template, {"preview": preview, "listing_page": listing_page, "vendor_filter": vendor_filter,
+                                      "schedule": LiveCaptureSchedule.objects.filter(pk="live").first() if not preview["sample"] else None})
 
 
 @login_required

@@ -3,7 +3,8 @@
 {% block content %}
 {% with live_title="Vendedores e inventario" %}{% include "operations/_live_heading.html" %}{% endwith %}
 {% if preview %}
-<p class="live-intro">{{ preview.vendors|length }} vendedores observados {% if preview.sample %}en la muestra pública{% else %}el {{ preview.reset_day }} mediante fuentes públicas y la cuenta vinculada{% endif %}. Cada oferta indica su origen; las variantes por clase pueden diferir.</p>
+<p class="live-intro">{% if preview.sample %}{{ preview.vendors|length }}{% else %}{{ preview.vendors_total }}{% endif %} vendedores observados {% if preview.sample %}en la muestra pública{% else %}el {{ preview.reset_day }} mediante fuentes públicas y la cuenta vinculada{% endif %}. Cada oferta indica su origen; las variantes por clase pueden diferir.</p>
+{% if not preview.sample %}<form method="get" class="toolbar"><input type="hidden" name="day" value="{{ preview.reset_day|date:'Y-m-d' }}"><label for="vendor-hash">Hash del vendedor</label><input id="vendor-hash" type="search" name="vendor" value="{{ vendor_filter }}" inputmode="numeric"><button type="submit">Filtrar</button>{% if vendor_filter %}<a href="?day={{ preview.reset_day|date:'Y-m-d' }}">Todos</a>{% endif %}</form>{% endif %}
 {% for vendor in preview.vendors %}
 <section class="panel live-vendor"><div class="live-vendor-heading"><div><span class="eyebrow">Vendedor · {{ vendor.hash }}{% if vendor.scope %} · {{ vendor.scope }}{% endif %}</span><h2>{{ vendor.name }}</h2>{% if vendor.name_missing %}<small>Nombre no disponible en Manifest #{{ preview.manifest_capture_id }}</small>{% endif %}</div><span class="status-pill">{% if vendor.enabled %}Habilitado al observar{% else %}Estado no confirmado{% endif %}</span></div>
   <div class="live-inventory-heading"><div><span class="eyebrow">Ofertas observadas</span><h3>{{ vendor.sale_items|length }} artículos</h3></div><span class="context-line">{% if vendor.scope == 'public' or preview.sample %}Fuente pública{% else %}Observada con cuenta vinculada · {{ vendor.scope }}{% endif %} · {{ preview.reset_day|default:'24-09-2026' }}</span></div>
@@ -16,5 +17,6 @@
   <div class="live-vendor-secondary"><p><strong>Ubicación actual desconocida.</strong> Esta respuesta no indica dónde está el vendedor.</p><p>Próxima actualización declarada: {% if vendor.next_refresh_date %}{{ vendor.next_refresh_date }}{% else %}no indicada{% endif %}. No confirma presencia o disponibilidad para un personaje.</p></div>
 </section>
 {% endfor %}
+{% if listing_page and listing_page.paginator.num_pages > 1 %}<nav class="toolbar" aria-label="Páginas de vendedores">{% if listing_page.has_previous %}<a href="?day={{ preview.reset_day|date:'Y-m-d' }}&amp;vendor={{ vendor_filter }}&amp;page={{ listing_page.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ listing_page.number }} de {{ listing_page.paginator.num_pages }}</span>{% if listing_page.has_next %}<a href="?day={{ preview.reset_day|date:'Y-m-d' }}&amp;vendor={{ vendor_filter }}&amp;page={{ listing_page.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
 {% endif %}
 {% endblock %}

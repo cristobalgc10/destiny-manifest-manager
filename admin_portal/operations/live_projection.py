@@ -28,7 +28,7 @@ def _timestamp(value):
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return parsed.astimezone(timezone.utc) if parsed.tzinfo else None
+    return parsed.astimezone(timezone.utc) if parsed.tzinfo and 1970 <= parsed.year <= 2100 else None
 
 
 def _milestones(payload: dict, boundary: datetime):

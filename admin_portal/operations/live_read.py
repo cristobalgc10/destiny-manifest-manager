@@ -48,7 +48,8 @@ def live_day(day: date | None = None) -> dict | None:
         for vendor in observation.vendors.all():
             vendors.append({
                 "hash": vendor.vendor_hash, "enabled": vendor.enabled,
-                "next_refresh_date": vendor.next_refresh_at, "location_index": vendor.location_index,
+                "next_refresh_date": vendor.next_refresh_at if vendor.next_refresh_at and vendor.next_refresh_at.year >= 1970 else None,
+                "location_index": vendor.location_index,
                 "scope": observation.scope_key, "source": observation.source,
                 "sale_items": [{
                     "index": sale.vendor_sale_index, "item_hash": sale.item_hash,

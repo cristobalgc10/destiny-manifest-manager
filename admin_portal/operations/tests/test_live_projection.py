@@ -49,6 +49,14 @@ class LiveProjectionTests(TestCase):
         result = project_source("milestones", json.dumps(document).encode(), 9, "public", date(2026, 9, 25))
         self.assertEqual(result.freshness, "observed_unconfirmed")
 
+    def test_sentinel_vendor_date_is_unknown(self):
+        document = {"ErrorCode": 1, "Response": {
+            "vendors": {"data": {"42": {"nextRefreshDate": "0001-01-01T00:00:00Z"}}},
+            "sales": {"data": {}},
+        }}
+        result = project_source("vendors", json.dumps(document).encode(), 2, "public", date(2026, 9, 25))
+        self.assertEqual(result.vendors[0]["next_refresh_at"], "0001-01-01T00:00:00Z")
+
     def test_profile_activities_keep_character_class(self):
         document = {"ErrorCode": 1, "Response": {
             "characters": {"data": {"10": {"classType": 0}, "20": {"classType": 1}}},

@@ -31,16 +31,24 @@ def enrich_preview(preview: dict, store=None) -> dict:
         (capture_id, "es"),
     ).fetchone()["available"]
     resolver = store if available else None
+    cache = {}
+
+    def label(table, key):
+        cache_key = (table, key)
+        if cache_key not in cache:
+            cache[cache_key] = _label(resolver, capture_id, table, key)
+        return cache[cache_key]
+
     for milestone in preview["activities"]:
-        milestone.update(_label(resolver, capture_id, milestone.get("definition_table", "DestinyMilestoneDefinition"), milestone["hash"]))
+        milestone.update(label(milestone.get("definition_table", "DestinyMilestoneDefinition"), milestone["hash"]))
         milestone["activities"] = [
-            {"hash": key, **_label(resolver, capture_id, "DestinyActivityDefinition", key)}
+            {"hash": key, **label("DestinyActivityDefinition", key)}
             for key in milestone["activity_hashes"]
         ]
     for vendor in preview["vendors"]:
-        vendor.update(_label(resolver, capture_id, "DestinyVendorDefinition", vendor["hash"]))
+        vendor.update(label("DestinyVendorDefinition", vendor["hash"]))
         for item in vendor["sale_items"]:
-            item.update(_label(resolver, capture_id, "DestinyInventoryItemDefinition", item["item_hash"]))
+            item.update(label("DestinyInventoryItemDefinition", item["item_hash"]))
             for cost in item["costs"]:
-                cost.update(_label(resolver, capture_id, "DestinyInventoryItemDefinition", cost["item_hash"]))
+                cost.update(label("DestinyInventoryItemDefinition", cost["item_hash"]))
     return preview

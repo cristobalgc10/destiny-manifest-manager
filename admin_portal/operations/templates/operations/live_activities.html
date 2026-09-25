@@ -3,7 +3,7 @@
 {% block content %}
 {% with live_title="Actividades observadas" %}{% include "operations/_live_heading.html" %}{% endwith %}
 {% if preview %}
-<div class="live-intro"><p><strong>{{ preview.activities|length }} hitos o actividades</strong> observados {% if preview.sample %}por GetPublicMilestones{% else %}el {{ preview.reset_day }} en fuentes públicas y de la cuenta vinculada{% endif %}. Las fuentes no representan todas las actividades del juego.</p><p>Las fechas declaradas por Bungie no prueban la hora exacta del cambio. Las recompensas concretas requieren confirmación.</p></div>
+<div class="live-intro"><p><strong>{% if preview.sample %}{{ preview.activities|length }}{% else %}{{ preview.activities_total }}{% endif %} hitos o actividades</strong> observados {% if preview.sample %}por GetPublicMilestones{% else %}el {{ preview.reset_day }} en fuentes públicas y de la cuenta vinculada{% endif %}. Las fuentes no representan todas las actividades del juego.</p><p>Las fechas declaradas por Bungie no prueban la hora exacta del cambio. Las recompensas concretas requieren confirmación.</p></div>
 {% if not preview.sample %}<p class="context-line">Estado por fuente: {% for key, source in preview.sources.items %}{{ key }}: {% if source.status == 'published' and source.freshness == 'confirmed_current' %}reset confirmado{% elif source.status == 'published' %}Observado sin confirmar{% else %}pendiente{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 <div class="live-activity-list">
 {% for milestone in preview.activities %}
@@ -14,5 +14,6 @@
 </article>
 {% endfor %}
 </div>
+{% if listing_page and listing_page.paginator.num_pages > 1 %}<nav class="toolbar" aria-label="Páginas de actividades">{% if listing_page.has_previous %}<a href="?day={{ preview.reset_day|date:'Y-m-d' }}&amp;page={{ listing_page.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ listing_page.number }} de {{ listing_page.paginator.num_pages }}</span>{% if listing_page.has_next %}<a href="?day={{ preview.reset_day|date:'Y-m-d' }}&amp;page={{ listing_page.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
 {% endif %}
 {% endblock %}
