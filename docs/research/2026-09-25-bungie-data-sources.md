@@ -1,6 +1,6 @@
 # Fuentes para actividades, resets y vendedores
 
-**Estado:** investigación, 25-09-2026. Complementa la [matriz de respuestas públicas](2026-09-24-live-source-coverage.md) y la [prueba OAuth de tres clases](2026-09-25-bungie-oauth-diagnostic.md). No describe un capturador autenticado definitivo.
+**Estado:** investigación y primera captura operativa, 25-09-2026. Complementa la [matriz de respuestas públicas](2026-09-24-live-source-coverage.md) y la [prueba OAuth de tres clases](2026-09-25-bungie-oauth-diagnostic.md). El [capturador definitivo](../operations/2026-09-25-live-capture-rollout.md) ya usa las cuatro fuentes prioritarias y conserva originales y vistas derivadas.
 
 **Referencia primaria:** [índice oficial de la Bungie.Net API](https://bungie-net.github.io/multi/index.html). Agrupa endpoints y esquemas; cada campo propuesto debe verificarse después en la respuesta real y en el alcance de autorización correspondiente.
 
@@ -41,7 +41,7 @@ El [índice oficial OpenAPI](https://github.com/Bungie-net/api/blob/master/opena
 
 1. **Cerrar la cobertura pública con ciclos reales.** Mantener una entrada diaria a las 17:01 UTC y reintentos si la fuente falla o declara un ciclo anterior. Comparar fechas, hashes y disponibilidad tras un reset diario y uno semanal. Conservar `ErrorCode`, original SHA-256, hora y versión del Manifest. Una respuesta idéntica no demuestra por sí sola un fallo.
 2. **Explotar todos los campos respaldados.** Unir hitos, actividad y ventas observadas con las definiciones históricas de cada idioma. Publicar procedencia y certeza por campo: observado, inferido desde definición o desconocido. Incluir contenido de hito cuando exista; no crear recompensas garantizadas a partir de listas posibles.
-3. **Investigar acceso por personaje cuando exista consentimiento.** Probar `GetProfile`/`GetCharacter` y `GetVendors`/`GetVendor` con una cuenta Bungie autorizada. Documentar scopes, privacidad, diferencias entre clases, cobertura, latencia y errores. Separar datos de usuario de vistas públicas; decidir después si alguna observación se puede generalizar. La conexión de cuentas sigue fuera del hito aprobado.
+3. **Validar acceso por personaje en ciclos reales.** `GetProfile` y `GetVendors` ya se capturan para tres clases con una cuenta vinculada. Contrastar diferencias por clase y cambios diarios; probar `GetCharacter`/`GetVendor` solo ante huecos concretos. Separar observaciones de la cuenta de afirmaciones globales y documentar latencia, denegaciones y campos ausentes.
 4. **Tratar calendarios y predicciones como producto derivado.** Construirlos solo desde ciclos observados y reglas explícitas. Guardar fuente y fecha de cada regla. Etiquetar predicciones como tales y medir aciertos. No inferir disponibilidad futura desde el Manifest.
 
-**Pendiente antes de cerrar la matriz:** prueba posterior al reset diario y semanal; contenido opcional por hito preservado; detalles por vendedor y artículo; verificación de términos de fuentes comunitarias si se propone incorporarlas. La [prueba OAuth](2026-09-25-bungie-oauth-diagnostic.md) cubrió el agregado por personaje, no una conexión permanente.
+**Pendiente antes de cerrar la matriz:** prueba posterior al reset diario y semanal; contenido opcional por hito preservado; detalles por vendedor y artículo cuando haya un hueco demostrado; verificación de términos de fuentes comunitarias si se propone incorporarlas. La cuenta ya queda vinculada con renovación automática; la primera observación autenticada aún no demuestra rotación histórica.

@@ -4,7 +4,9 @@ Investigación ampliada de endpoints oficiales y proyectos activos: [fuentes par
 
 La [prueba OAuth de tres personajes](2026-09-25-bungie-oauth-diagnostic.md) amplía la cobertura, pero mantiene separadas estas observaciones públicas.
 
-**Estado:** investigación en curso. Primeras muestras tomadas el 24-09-2026 desde las 18:45 UTC. Falta observar los lados anterior y posterior de resets diarios y semanales; ninguna fila demuestra todavía una rotación histórica.
+**Estado:** capturador permanente desplegado el 25-09-2026; matriz en validación. Las primeras muestras son del 24-09-2026 desde las 18:45 UTC. Falta observar los lados anterior y posterior de resets diarios y semanales; ninguna fila demuestra todavía una rotación histórica.
+
+El primer ciclo persistido, para el reset del **24-09-2026**, combinó fuentes públicas y la cuenta vinculada de tres clases. Tras reprocesar con el Manifest #2, quedaron 14 filas de hitos/actividades públicas; `GetProfile` aportó 556 actividades disponibles (168, 169 y 219 por clase); `GetPublicVendors` aportó un vendedor y 19 ventas; `GetVendors` aportó 230/230/232 vendedores y 2.893/2.896/2.923 ventas por clase. Son **observaciones de esa cuenta y fecha**, no disponibilidad universal ni confirmación de un reset nuevo. Los seis originales privados se conservan comprimidos por SHA-256; el portal administrativo permite consultar la fecha, el origen, variantes y el JSON al superusuario. El respaldo externo del 25-09 incluye esos originales.
 
 ## Evidencia conservada
 
@@ -19,7 +21,7 @@ Las primeras cuatro observaciones de cada fuente no tuvieron fallos. El tiempo e
 
 La sonda temporal acumuló 14 observaciones antes del cambio de horario. Esos originales y registros permanecen intactos. Desde el 24-09-2026, `/etc/systemd/system/destiny-live-probe.timer` sustituye al cron: inicia una captura diaria de ambas fuentes a las **17:01 UTC**. Ante error, el trabajador reintenta la fuente fallida con esperas crecientes de 1 a 15 minutos, respetando `Retry-After`; una fuente correcta no se repite. Guarda una entrada por día en `/srv/destiny-manifest/live-probe/daily/` y reutiliza el original SHA-256 si no cambia. El primer disparo programado es el 25-09-2026 a las 17:01 UTC. El lanzador temporal deja de consultar después del 30-09-2026; habrá que sustituirlo por el capturador definitivo o ampliar expresamente su plazo. No forma parte del capturador definitivo.
 
-El cron y lanzador previos están respaldados en `/opt/destiny-live-probe/destiny-live-probe.cron.pre-daily` y `run-scheduled.sh.pre-daily`; el cron desactivado quedó en `destiny-live-probe.cron.disabled`. Los nuevos módulos Python viven en el volumen compartido `live-probe/scripts/`. Para revertir el horario, detener y deshabilitar `destiny-live-probe.timer`, restaurar el cron respaldado en `/etc/cron.d/` y comprobar que solo un programador queda activo. Las cuatro pantallas administrativas siguen mostrando la muestra congelada del 24-09-2026; todavía no leen la entrada diaria.
+El cron y lanzador previos están respaldados en `/opt/destiny-live-probe/destiny-live-probe.cron.pre-daily` y `run-scheduled.sh.pre-daily`; el cron desactivado quedó en `destiny-live-probe.cron.disabled`. Los módulos Python viven en el volumen compartido `live-probe/scripts/`. La sonda temporal continúa hasta contrastar el primer reset real del capturador nuevo. Las cuatro pantallas administrativas ya leen las observaciones persistidas y conservan la muestra congelada solo como alternativa cuando no hay ciclos.
 
 La sonda temporal considera disponible una respuesta HTTP 200 con `ErrorCode=1` y `Response` válido. No interpreta todavía fechas de hitos o vendedor para decidir si Bungie ya publicó el ciclo nuevo: la muestra no ofrece una regla uniforme fiable. Por tanto, un contenido anterior servido correctamente a las 17:01 podría quedar como captura del día. Esta limitación se comprobará en el próximo reset y se resolverá en el capturador definitivo tras cerrar la matriz de cobertura.
 
@@ -45,7 +47,7 @@ La [especificación OpenAPI oficial](https://raw.githubusercontent.com/Bungie-ne
 
 ## Próximas comprobaciones
 
-1. Verificar la primera entrada diaria del temporizador el 25-09-2026 y copiar las nuevas muestras fuera del VPS.
+1. Verificar la primera entrada diaria del capturador y de la sonda temporal el 25-09-2026 a las 17:01 UTC; comparar sus originales y completar el respaldo externo de las 19:00 UTC.
 2. Comparar capturas de días consecutivos antes y después del reset semanal; conservar fallos y huecos sin atribuir una hora exacta de cambio.
 3. Investigar fuentes oficiales públicas adicionales para actividades del Portal, recompensas e inventarios. Registrar endpoints probados y resultados, incluso si no sirven.
 4. Consultar definiciones del Manifest para una muestra representativa de cada tipo, sin confundir datos estáticos con estado vivo.
