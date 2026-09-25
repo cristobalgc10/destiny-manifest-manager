@@ -128,6 +128,15 @@ class LiveCaptureSchedule(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class LiveCaptureRequest(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True)
+    status = models.CharField(max_length=16, default="queued")
+    error = models.CharField(max_length=160, blank=True)
+
+
 class LiveCycle(models.Model):
     reset_day = models.DateField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -20,7 +20,7 @@ PORTAL_WRITE = (
     "operations_manifestschedule", "operations_auditevent", "operations_jobrequest",
     "operations_telegramsettings", "operations_notificationdelivery", "operations_loginattempt",
     "operations_bungiediagnosticrun",
-    "operations_bungieaccount", "operations_livecaptureschedule", "operations_livecycle",
+    "operations_bungieaccount", "operations_livecaptureschedule", "operations_livecapturerequest", "operations_livecycle",
     "operations_liveobservation", "operations_livepublicationaudit", "operations_liveinventoryversion",
     "operations_liveactivity", "operations_livevendor", "operations_livesale",
     "django_session",
