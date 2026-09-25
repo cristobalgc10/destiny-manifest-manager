@@ -17,6 +17,11 @@ Universo Destiny usa Destiny Manifest Manager para capturar, conservar y consult
 
 El código es fuente de verdad del estado implementado. Los ADR registran decisiones; el dominio define conceptos. Si código y ADR discrepan, informa diferencia antes de cambiar comportamiento.
 
+## Referencia oficial de Bungie
+
+- Usa el [índice de la Bungie.Net API](https://bungie-net.github.io/multi/index.html) como punto de partida para consultar endpoints, componentes, esquemas y permisos antes de diseñar capturas o afirmar qué datos ofrece la API.
+- Contrasta cada posibilidad documentada con respuestas reales: el índice describe el contrato, pero no demuestra que un dato esté disponible para todas las cuentas o en el reset observado.
+
 ## Reglas arquitectónicas
 
 - **DECIDIDO:** cada captura del sondeo incluye datasets completos e independientes de **todos los idiomas anunciados por Bungie**, no solo `es` y `en`. No limites idiomas ni introduzcas deduplicación entre ellos sin nuevo ADR ([ADR-0001](docs/adr/0001-independent-locales.md), [ADR-0002](docs/adr/0002-no-cross-locale-deduplication.md)).

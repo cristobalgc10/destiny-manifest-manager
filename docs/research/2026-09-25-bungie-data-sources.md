@@ -2,6 +2,8 @@
 
 **Estado:** investigación, 25-09-2026. Complementa la [matriz de respuestas públicas](2026-09-24-live-source-coverage.md) y la [prueba OAuth de tres clases](2026-09-25-bungie-oauth-diagnostic.md). No describe un capturador autenticado definitivo.
 
+**Referencia primaria:** [índice oficial de la Bungie.Net API](https://bungie-net.github.io/multi/index.html). Agrupa endpoints y esquemas; cada campo propuesto debe verificarse después en la respuesta real y en el alcance de autorización correspondiente.
+
 ## Conclusión comprobable
 
 La API oficial permite capturar una parte de la actividad global con nuestra clave actual. El Manifest describe definiciones, no qué está activo. El estado del Portal y la mayoría de inventarios detallados se publican en componentes asociados a un personaje; el contrato oficial no ofrece un feed global equivalente. La página de otro proyecto no demuestra que sus datos procedan de un endpoint público.
