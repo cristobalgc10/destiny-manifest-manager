@@ -4,7 +4,7 @@ from admin_portal.operations.bungie_oauth import connect_page, callback_page, re
 
 from admin_portal.operations.views import (
     brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
-    live_activities_page, live_history_page, live_overview_page, live_vendors_page,
+    live_activities_page, live_capture_request, live_history_page, live_original, live_overview_page, live_schedule_update, live_vendors_page,
     request_action, run_page, runs_page, schedule_page, telegram_page, telegram_test,
 )
 
@@ -21,6 +21,9 @@ urlpatterns = [
     path("admin/live/activities/", live_activities_page, name="portal_live_activities"),
     path("admin/live/vendors/", live_vendors_page, name="portal_live_vendors"),
     path("admin/live/history/", live_history_page, name="portal_live_history"),
+    path("admin/live/capture/", live_capture_request, name="portal_live_capture"),
+    path("admin/live/schedule/", live_schedule_update, name="portal_live_schedule"),
+    path("admin/live/original/<int:observation_id>/", live_original, name="portal_live_original"),
     path("admin/schedule/", schedule_page, name="portal_schedule"),
     path("admin/captures/", captures_page, name="portal_captures"),
     path("admin/explore/", explore_page, name="portal_explore"),

@@ -3,10 +3,10 @@
 {% block content %}
 {% with live_title="Vendedores e inventario" %}{% include "operations/_live_heading.html" %}{% endwith %}
 {% if preview %}
-<p class="live-intro">GetPublicVendors devolvió {{ preview.vendors|length }} vendedor en esta muestra. Solo muestra artículos públicos comunes; no incluye ofertas específicas de una cuenta.</p>
+<p class="live-intro">{{ preview.vendors|length }} vendedores observados {% if preview.sample %}en la muestra pública{% else %}el {{ preview.reset_day }} mediante fuentes públicas y la cuenta vinculada{% endif %}. Cada oferta indica su origen; las variantes por clase pueden diferir.</p>
 {% for vendor in preview.vendors %}
-<section class="panel live-vendor"><div class="live-vendor-heading"><div><span class="eyebrow">Vendedor · {{ vendor.hash }}</span><h2>{{ vendor.name }}</h2>{% if vendor.name_missing %}<small>Nombre no disponible en Manifest #{{ preview.manifest_capture_id }}</small>{% endif %}</div><span class="status-pill">{% if vendor.enabled %}Habilitado en la muestra{% else %}Estado no confirmado{% endif %}</span></div>
-  <div class="live-inventory-heading"><div><span class="eyebrow">Ofertas observadas</span><h3>{{ vendor.sale_items|length }} artículos</h3></div><span class="context-line">Inventario público · 24-09-2026</span></div>
+<section class="panel live-vendor"><div class="live-vendor-heading"><div><span class="eyebrow">Vendedor · {{ vendor.hash }}{% if vendor.scope %} · {{ vendor.scope }}{% endif %}</span><h2>{{ vendor.name }}</h2>{% if vendor.name_missing %}<small>Nombre no disponible en Manifest #{{ preview.manifest_capture_id }}</small>{% endif %}</div><span class="status-pill">{% if vendor.enabled %}Habilitado al observar{% else %}Estado no confirmado{% endif %}</span></div>
+  <div class="live-inventory-heading"><div><span class="eyebrow">Ofertas observadas</span><h3>{{ vendor.sale_items|length }} artículos</h3></div><span class="context-line">{% if vendor.scope == 'public' or preview.sample %}Fuente pública{% else %}Observada con cuenta vinculada · {{ vendor.scope }}{% endif %} · {{ preview.reset_day|default:'24-09-2026' }}</span></div>
   <div class="live-inventory">
     {% for item in vendor.sale_items %}<article class="live-item">
       <div class="live-item-top">{% if item.icon %}<img src="{{ item.icon }}" alt="" width="56" height="56" loading="lazy">{% else %}<span class="live-item-placeholder" aria-hidden="true">◇</span>{% endif %}<div><strong>{{ item.name }}</strong><small>Objeto {{ item.item_hash }}{% if item.name_missing %} · Nombre pendiente{% endif %}</small></div></div>

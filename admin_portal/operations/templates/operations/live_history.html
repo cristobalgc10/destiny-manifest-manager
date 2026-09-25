@@ -5,11 +5,12 @@
 {% if preview %}
 <section class="panel"><h2>Consultas conservadas</h2><p class="context-line">Cada consulta tiene su hora. Un SHA-256 repetido indica el mismo contenido, no una nueva rotación.</p>
   <div class="table-scroll"><table><thead><tr><th>Recibida (UTC)</th><th>Fuente</th><th>Resultado</th><th>Contenido</th><th>SHA-256</th></tr></thead><tbody>
-    {% for observation in preview.observations %}<tr><td>{{ observation.received_at|slice:':19' }}</td><td>{{ observation.source }}</td><td>{{ observation.http_status }} · {{ observation.outcome }}</td><td>{% if observation.content_changed == False %}Sin cambio de contenido{% elif observation.content_changed %}Contenido distinto{% else %}Primera observación{% endif %}</td><td><code>{{ observation.sha256 }}</code></td></tr>{% endfor %}
+    {% for observation in preview.observations %}<tr>{% if preview.sample %}<td>{{ observation.received_at|slice:':19' }}</td><td>{{ observation.source }}</td><td>{{ observation.http_status }} · {{ observation.outcome }}</td><td>{% if observation.content_changed == False %}Sin cambio de contenido{% elif observation.content_changed %}Contenido distinto{% else %}Primera observación{% endif %}</td><td><code>{{ observation.sha256 }}</code></td>{% else %}<td>{{ observation.published_at|default:observation.last_attempt_at|default:'Pendiente' }}</td><td>{{ observation.source }} · {{ observation.scope_key }}</td><td>{{ observation.status }} · {% if observation.freshness == 'confirmed_current' %}Reset confirmado{% else %}Observado sin confirmar{% endif %}</td><td>{{ observation.attempts }} intento(s){% if observation.last_error %} · {{ observation.last_error }}{% endif %}</td><td><code>{{ observation.original_sha256 }}</code>{% if request.user.is_superuser and observation.original_sha256 %}<br><a href="/admin/live/original/{{ observation.pk }}/">JSON original</a>{% endif %}</td>{% endif %}</tr>{% endfor %}
   </tbody></table></div>
 </section>
-<section class="panel"><h2>JSON original verificado</h2><p class="context-line">Respuestas públicas exactas recibidas de Bungie. El SHA-256 corresponde a los bytes guardados.</p>
+{% if preview.sample %}<section class="panel"><h2>JSON original verificado</h2><p class="context-line">Respuestas públicas exactas recibidas de Bungie. El SHA-256 corresponde a los bytes guardados.</p>
   {% for key, source in preview.sources.items %}<details class="live-raw"><summary>{% if key == 'milestones' %}GetPublicMilestones{% else %}GetPublicVendors{% endif %} · SHA-256 {{ source.sha256|slice:':12' }}…</summary><p>Fuente: <code>{{ source.path }}</code></p><pre>{{ source.raw_json }}</pre></details>{% endfor %}
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

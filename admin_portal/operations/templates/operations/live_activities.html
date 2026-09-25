@@ -3,11 +3,11 @@
 {% block content %}
 {% with live_title="Actividades observadas" %}{% include "operations/_live_heading.html" %}{% endwith %}
 {% if preview %}
-<div class="live-intro"><p><strong>{{ preview.activities|length }} hitos</strong> devueltos por GetPublicMilestones. La respuesta no representa todas las actividades del juego.</p><p>Las fechas siguientes son declaradas por Bungie; no prueban la hora exacta en que cambió un reset. Las recompensas concretas no están confirmadas.</p></div>
+<div class="live-intro"><p><strong>{{ preview.activities|length }} hitos o actividades</strong> observados {% if preview.sample %}por GetPublicMilestones{% else %}el {{ preview.reset_day }} en fuentes públicas y de la cuenta vinculada{% endif %}. Las fuentes no representan todas las actividades del juego.</p><p>Las fechas declaradas por Bungie no prueban la hora exacta del cambio. Las recompensas concretas requieren confirmación.</p></div>
 <div class="live-activity-list">
 {% for milestone in preview.activities %}
 <article class="panel live-activity" id="milestone-{{ milestone.hash }}">
-  <div class="live-activity-head"><div><span class="eyebrow">Hito · {{ milestone.hash }}</span><h2>{{ milestone.name }}</h2>{% if milestone.name_missing %}<small>Nombre no disponible en Manifest #{{ preview.manifest_capture_id }}</small>{% endif %}</div><span class="status-pill status-pill--muted">{{ milestone.activities|length }} actividades</span></div>
+  <div class="live-activity-head"><div><span class="eyebrow">Hito · {{ milestone.hash }}{% if milestone.scope %} · {{ milestone.scope }}{% endif %}{% if milestone.class_type != None %} · Clase {{ milestone.class_type }}{% endif %}</span><h2>{{ milestone.name }}</h2>{% if milestone.name_missing %}<small>Nombre no disponible en Manifest #{{ preview.manifest_capture_id }}</small>{% endif %}</div><span class="status-pill status-pill--muted">{{ milestone.activities|length }} actividades</span></div>
   <div class="live-dates"><span><small>Inicio declarado</small><strong>{% if milestone.start_date %}{{ milestone.start_date }}{% else %}Fecha no indicada{% endif %}</strong></span><span><small>Fin declarado</small><strong>{% if milestone.end_date %}{{ milestone.end_date }}{% else %}Fecha no indicada{% endif %}</strong></span></div>
   {% if milestone.activities %}<ul class="live-activity-items">{% for activity in milestone.activities %}<li><span>{{ activity.name }}</span><code>{{ activity.hash }}</code>{% if activity.name_missing %}<small>Nombre pendiente</small>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">Bungie no incluyó actividades en este hito.</p>{% endif %}
 </article>

@@ -36,6 +36,11 @@ def request_for(path, user):
 
 
 class LivePageTests(SimpleTestCase):
+    def setUp(self):
+        self.live_day = patch("admin_portal.operations.views.live_day", return_value=None)
+        self.live_day.start()
+        self.addCleanup(self.live_day.stop)
+
     def test_all_routes_require_staff_and_label_the_sample(self):
         for path in ROUTES:
             view = resolve(path).func

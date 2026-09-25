@@ -3,13 +3,15 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 from django.shortcuts import redirect
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from pathlib import Path
 from uuid import uuid4
 import json
+import os
+from datetime import date
 
 from .catalog import capture_list, dashboard_data, run_detail, run_history
 from .explorer import capture_context, capture_changes, comparison, definition
@@ -18,7 +20,9 @@ from .forms import ScheduleForm, TelegramForm
 from .jobs import enqueue
 from .live_labels import enrich_preview
 from .live_preview import PreviewError, load_preview
-from .models import AuditEvent, JobRequest, ManifestSchedule, TelegramSettings
+from .live_read import live_day
+from .live_archive import read_original
+from .models import AuditEvent, JobRequest, LiveCaptureRequest, LiveCaptureSchedule, LiveObservation, ManifestSchedule, TelegramSettings
 from .notifications import save_telegram_settings, send_test_message
 from .scheduling import next_occurrence
 
@@ -54,18 +58,68 @@ def jobs_page(request):
 def _live_page(request, template, with_labels=False):
     if not request.user.is_staff:
         raise PermissionDenied
+    day = None
+    if request.GET.get("day"):
+        try:
+            day = date.fromisoformat(request.GET["day"])
+        except ValueError:
+            raise Http404
+    preview = live_day(day)
+    if preview is None and day is not None:
+        return render(request, template, {"live_missing": day, "schedule": LiveCaptureSchedule.objects.filter(pk="live").first()})
     try:
-        preview = load_preview()
+        preview = preview or load_preview()
         if with_labels:
             preview = enrich_preview(preview)
     except PreviewError as exc:
         return render(request, template, {"preview_error": str(exc)})
-    seen = {}
-    for observation in reversed(preview["observations"]):
-        source = observation["source"]
-        observation["content_changed"] = (seen[source] != observation["sha256"]) if source in seen else None
-        seen[source] = observation["sha256"]
-    return render(request, template, {"preview": preview})
+    if preview["sample"]:
+        seen = {}
+        for observation in reversed(preview["observations"]):
+            source = observation["source"]
+            observation["content_changed"] = (seen[source] != observation["sha256"]) if source in seen else None
+            seen[source] = observation["sha256"]
+    return render(request, template, {"preview": preview, "schedule": LiveCaptureSchedule.objects.filter(pk="live").first() if not preview["sample"] else None})
+
+
+@login_required
+@require_POST
+def live_capture_request(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    capture = LiveCaptureRequest.objects.create(requested_by=request.user)
+    AuditEvent.objects.create(actor=request.user, action="live.capture.requested", details={"id": str(capture.id)})
+    return redirect("portal_live")
+
+
+@login_required
+@require_POST
+def live_schedule_update(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    schedule, _ = LiveCaptureSchedule.objects.get_or_create(pk="live")
+    schedule.enabled = request.POST.get("enabled") == "1"
+    schedule.save(update_fields=["enabled", "updated_at"])
+    AuditEvent.objects.create(actor=request.user, action="live.schedule.updated", details={"enabled": schedule.enabled})
+    return redirect("portal_live")
+
+
+@login_required
+def live_original(request, observation_id):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    observation = LiveObservation.objects.filter(pk=observation_id, status="published").first()
+    if observation is None or not observation.original_sha256:
+        raise Http404
+    root = Path(os.getenv("DATA_DIR", "/data")) / "live-originals"
+    try:
+        body = read_original(root, observation.source, observation.scope_key, observation.original_sha256)
+    except (OSError, ValueError):
+        raise Http404
+    response = HttpResponse(body, content_type="application/json; charset=utf-8")
+    response["Cache-Control"] = "no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @login_required
