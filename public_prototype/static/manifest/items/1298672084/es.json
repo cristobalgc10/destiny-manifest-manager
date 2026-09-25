@@ -1,0 +1,1374 @@
+{
+  "hash": 1298672084,
+  "index": 32781,
+  "perks": [
+    {
+      "perkHash": 2348883558,
+      "perkVisibility": 0,
+      "requirementDisplayString": ""
+    }
+  ],
+  "stats": {
+    "stats": {
+      "155624089": {
+        "value": 36,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 155624089,
+        "displayMaximum": 100
+      },
+      "943549884": {
+        "value": 43,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 943549884,
+        "displayMaximum": 100
+      },
+      "1240592695": {
+        "value": 32,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1240592695,
+        "displayMaximum": 100
+      },
+      "1345609583": {
+        "value": 70,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1345609583,
+        "displayMaximum": 100
+      },
+      "1480404414": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1480404414,
+        "displayMaximum": 100
+      },
+      "1885944937": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1885944937,
+        "displayMaximum": 100
+      },
+      "1931675084": {
+        "value": 54,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1931675084,
+        "displayMaximum": 100
+      },
+      "1935470627": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1935470627,
+        "displayMaximum": 100
+      },
+      "2714457168": {
+        "value": 2,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 2714457168,
+        "displayMaximum": 100
+      },
+      "2715839340": {
+        "value": 61,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 2715839340,
+        "displayMaximum": 100
+      },
+      "3209419233": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 3209419233,
+        "displayMaximum": 100
+      },
+      "3555269338": {
+        "value": 12,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 3555269338,
+        "displayMaximum": 100
+      },
+      "3871231066": {
+        "value": 7,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 3871231066,
+        "displayMaximum": 100
+      },
+      "4043523819": {
+        "value": 65,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 4043523819,
+        "displayMaximum": 100
+      },
+      "4188031367": {
+        "value": 64,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 4188031367,
+        "displayMaximum": 100
+      },
+      "4284893193": {
+        "value": 140,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 4284893193,
+        "displayMaximum": 100
+      }
+    },
+    "statGroupHash": 770484158,
+    "hasDisplayableStats": true,
+    "primaryBaseStatHash": 1480404414,
+    "disablePrimaryStatDisplay": false
+  },
+  "action": {
+    "verbName": "Desmontar",
+    "isPositive": false,
+    "useOnAcquire": false,
+    "requiredItems": [],
+    "deleteOnAction": true,
+    "rewardItemHash": 0,
+    "rewardSiteHash": 0,
+    "actionTypeLabel": "shard",
+    "rewardSheetHash": 0,
+    "verbDescription": "",
+    "consumeEntireStack": false,
+    "progressionRewards": [],
+    "requiredCooldownHash": 0,
+    "requiredCooldownSeconds": 0
+  },
+  "isAdept": false,
+  "preview": {
+    "screenStyle": "screen_style_sockets",
+    "previewVendorHash": 0,
+    "previewActionString": "Examinar"
+  },
+  "quality": {
+    "versions": [
+      {
+        "powerCapHash": 2759499571
+      }
+    ],
+    "itemLevels": [],
+    "qualityLevel": 0,
+    "currentVersion": 0,
+    "infusionCategoryHash": 2601628231,
+    "infusionCategoryName": "2601628231",
+    "infusionCategoryHashes": [
+      2601628231
+    ],
+    "displayVersionWatermarkIcons": [
+      "/common/destiny2_content/icons/9bfaa5536772e2f3ef1252813a21c4d1.png"
+    ],
+    "progressionLevelRequirementHash": 0
+  },
+  "sockets": {
+    "detail": "Detalles",
+    "socketEntries": [
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 3956125808,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 48,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 996573084,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 2,
+        "defaultVisible": true,
+        "socketTypeHash": 3362409147,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 1047830412
+          }
+        ],
+        "overridesUiAppearance": false,
+        "randomizedPlugSetHash": 1187995957,
+        "singleInitialItemHash": 1047830412,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 2,
+        "defaultVisible": true,
+        "socketTypeHash": 3815406785,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 3142289711
+          }
+        ],
+        "overridesUiAppearance": false,
+        "randomizedPlugSetHash": 3609688353,
+        "singleInitialItemHash": 3142289711,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 2,
+        "defaultVisible": true,
+        "socketTypeHash": 1215804697,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 1126264488
+          }
+        ],
+        "overridesUiAppearance": false,
+        "randomizedPlugSetHash": 3767072230,
+        "singleInitialItemHash": 1126264488,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 2,
+        "defaultVisible": true,
+        "socketTypeHash": 1215804696,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 1451849462
+          }
+        ],
+        "overridesUiAppearance": false,
+        "randomizedPlugSetHash": 3053656690,
+        "singleInitialItemHash": 1451849462,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 1288200359,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 1545278261
+          },
+          {
+            "plugItemHash": 3387636832
+          },
+          {
+            "plugItemHash": 3387636833
+          },
+          {
+            "plugItemHash": 412487139
+          },
+          {
+            "plugItemHash": 412487138
+          },
+          {
+            "plugItemHash": 3515978520
+          },
+          {
+            "plugItemHash": 2117628185
+          },
+          {
+            "plugItemHash": 1559478790
+          },
+          {
+            "plugItemHash": 3510413604
+          },
+          {
+            "plugItemHash": 195075337
+          },
+          {
+            "plugItemHash": 195075336
+          },
+          {
+            "plugItemHash": 195075339
+          },
+          {
+            "plugItemHash": 2068046139
+          },
+          {
+            "plugItemHash": 2068046138
+          },
+          {
+            "plugItemHash": 2068046137
+          },
+          {
+            "plugItemHash": 2068046136
+          },
+          {
+            "plugItemHash": 2068046143
+          }
+        ],
+        "reusablePlugSetHash": 236342179,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 4248210736,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 3939863699,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 4003264426
+          },
+          {
+            "plugItemHash": 299264772
+          },
+          {
+            "plugItemHash": 4278960718
+          },
+          {
+            "plugItemHash": 634781242
+          },
+          {
+            "plugItemHash": 1225726778
+          },
+          {
+            "plugItemHash": 1525622117
+          },
+          {
+            "plugItemHash": 1710791394
+          },
+          {
+            "plugItemHash": 3789184904
+          },
+          {
+            "plugItemHash": 3417406043
+          },
+          {
+            "plugItemHash": 2400144052
+          },
+          {
+            "plugItemHash": 3159358855
+          },
+          {
+            "plugItemHash": 3310993845
+          },
+          {
+            "plugItemHash": 52638289
+          },
+          {
+            "plugItemHash": 3820243349
+          },
+          {
+            "plugItemHash": 3024601835
+          },
+          {
+            "plugItemHash": 2420924065
+          },
+          {
+            "plugItemHash": 1197814525
+          }
+        ],
+        "reusablePlugSetHash": 3939863699,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 2323986101,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": true
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 2218962841,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 1590375901
+          },
+          {
+            "plugItemHash": 1590375902
+          },
+          {
+            "plugItemHash": 1590375903
+          },
+          {
+            "plugItemHash": 1590375896
+          },
+          {
+            "plugItemHash": 1590375897
+          },
+          {
+            "plugItemHash": 1590375898
+          },
+          {
+            "plugItemHash": 1590375899
+          },
+          {
+            "plugItemHash": 1590375892
+          },
+          {
+            "plugItemHash": 1590375893
+          },
+          {
+            "plugItemHash": 384158423
+          },
+          {
+            "plugItemHash": 3513245618
+          },
+          {
+            "plugItemHash": 150943607
+          },
+          {
+            "plugItemHash": 150943604
+          },
+          {
+            "plugItemHash": 150943605
+          },
+          {
+            "plugItemHash": 150943602
+          },
+          {
+            "plugItemHash": 150943603
+          },
+          {
+            "plugItemHash": 150943600
+          },
+          {
+            "plugItemHash": 150943601
+          },
+          {
+            "plugItemHash": 150943614
+          },
+          {
+            "plugItemHash": 150943615
+          },
+          {
+            "plugItemHash": 2697220197
+          },
+          {
+            "plugItemHash": 622249644
+          },
+          {
+            "plugItemHash": 518224747
+          },
+          {
+            "plugItemHash": 518224744
+          },
+          {
+            "plugItemHash": 518224745
+          },
+          {
+            "plugItemHash": 518224750
+          },
+          {
+            "plugItemHash": 518224751
+          },
+          {
+            "plugItemHash": 518224748
+          },
+          {
+            "plugItemHash": 518224749
+          },
+          {
+            "plugItemHash": 518224738
+          },
+          {
+            "plugItemHash": 518224739
+          },
+          {
+            "plugItemHash": 186337601
+          },
+          {
+            "plugItemHash": 905637376
+          },
+          {
+            "plugItemHash": 1486919755
+          },
+          {
+            "plugItemHash": 1486919752
+          },
+          {
+            "plugItemHash": 1486919753
+          },
+          {
+            "plugItemHash": 1486919758
+          },
+          {
+            "plugItemHash": 1486919759
+          },
+          {
+            "plugItemHash": 1486919756
+          },
+          {
+            "plugItemHash": 1486919757
+          },
+          {
+            "plugItemHash": 1486919746
+          },
+          {
+            "plugItemHash": 1486919747
+          },
+          {
+            "plugItemHash": 3486498337
+          },
+          {
+            "plugItemHash": 2638039968
+          },
+          {
+            "plugItemHash": 4283235143
+          },
+          {
+            "plugItemHash": 4283235140
+          },
+          {
+            "plugItemHash": 4283235141
+          },
+          {
+            "plugItemHash": 4283235138
+          },
+          {
+            "plugItemHash": 4283235139
+          },
+          {
+            "plugItemHash": 4283235136
+          },
+          {
+            "plugItemHash": 4283235137
+          },
+          {
+            "plugItemHash": 4283235150
+          },
+          {
+            "plugItemHash": 4283235151
+          },
+          {
+            "plugItemHash": 758092021
+          },
+          {
+            "plugItemHash": 882794620
+          },
+          {
+            "plugItemHash": 3928770367
+          },
+          {
+            "plugItemHash": 3928770364
+          },
+          {
+            "plugItemHash": 3928770365
+          },
+          {
+            "plugItemHash": 3928770362
+          },
+          {
+            "plugItemHash": 3928770363
+          },
+          {
+            "plugItemHash": 3928770360
+          },
+          {
+            "plugItemHash": 3928770361
+          },
+          {
+            "plugItemHash": 3928770358
+          },
+          {
+            "plugItemHash": 3928770359
+          },
+          {
+            "plugItemHash": 3803457565
+          },
+          {
+            "plugItemHash": 3587454724
+          },
+          {
+            "plugItemHash": 4105787909
+          },
+          {
+            "plugItemHash": 4105787910
+          },
+          {
+            "plugItemHash": 4105787911
+          },
+          {
+            "plugItemHash": 4105787904
+          },
+          {
+            "plugItemHash": 4105787905
+          },
+          {
+            "plugItemHash": 4105787906
+          },
+          {
+            "plugItemHash": 4105787907
+          },
+          {
+            "plugItemHash": 4105787916
+          },
+          {
+            "plugItemHash": 4105787917
+          },
+          {
+            "plugItemHash": 1154004463
+          },
+          {
+            "plugItemHash": 651347274
+          },
+          {
+            "plugItemHash": 3353797898
+          },
+          {
+            "plugItemHash": 3353797897
+          },
+          {
+            "plugItemHash": 3353797896
+          },
+          {
+            "plugItemHash": 3353797903
+          },
+          {
+            "plugItemHash": 3353797902
+          },
+          {
+            "plugItemHash": 3353797901
+          },
+          {
+            "plugItemHash": 3353797900
+          },
+          {
+            "plugItemHash": 3353797891
+          },
+          {
+            "plugItemHash": 3353797890
+          },
+          {
+            "plugItemHash": 3128594062
+          },
+          {
+            "plugItemHash": 1532397225
+          },
+          {
+            "plugItemHash": 2203506848
+          },
+          {
+            "plugItemHash": 2203506851
+          },
+          {
+            "plugItemHash": 2203506850
+          },
+          {
+            "plugItemHash": 2203506853
+          },
+          {
+            "plugItemHash": 2203506852
+          },
+          {
+            "plugItemHash": 2203506855
+          },
+          {
+            "plugItemHash": 2203506854
+          },
+          {
+            "plugItemHash": 2203506857
+          },
+          {
+            "plugItemHash": 2203506856
+          },
+          {
+            "plugItemHash": 1639384016
+          },
+          {
+            "plugItemHash": 131028559
+          },
+          {
+            "plugItemHash": 892374263
+          },
+          {
+            "plugItemHash": 892374260
+          },
+          {
+            "plugItemHash": 892374261
+          },
+          {
+            "plugItemHash": 892374258
+          },
+          {
+            "plugItemHash": 892374259
+          },
+          {
+            "plugItemHash": 892374256
+          },
+          {
+            "plugItemHash": 892374257
+          },
+          {
+            "plugItemHash": 892374270
+          },
+          {
+            "plugItemHash": 892374271
+          },
+          {
+            "plugItemHash": 2993547493
+          },
+          {
+            "plugItemHash": 3481828396
+          },
+          {
+            "plugItemHash": 3673787993
+          },
+          {
+            "plugItemHash": 3673787994
+          },
+          {
+            "plugItemHash": 3673787995
+          },
+          {
+            "plugItemHash": 3673787996
+          },
+          {
+            "plugItemHash": 3673787997
+          },
+          {
+            "plugItemHash": 3673787998
+          },
+          {
+            "plugItemHash": 3673787999
+          },
+          {
+            "plugItemHash": 3673787984
+          },
+          {
+            "plugItemHash": 3673787985
+          },
+          {
+            "plugItemHash": 266016299
+          },
+          {
+            "plugItemHash": 1246656862
+          },
+          {
+            "plugItemHash": 251185977
+          },
+          {
+            "plugItemHash": 251185978
+          },
+          {
+            "plugItemHash": 251185979
+          },
+          {
+            "plugItemHash": 251185980
+          },
+          {
+            "plugItemHash": 251185981
+          },
+          {
+            "plugItemHash": 251185982
+          },
+          {
+            "plugItemHash": 251185983
+          },
+          {
+            "plugItemHash": 251185968
+          },
+          {
+            "plugItemHash": 251185969
+          },
+          {
+            "plugItemHash": 3400002187
+          },
+          {
+            "plugItemHash": 2782281470
+          },
+          {
+            "plugItemHash": 154072939
+          },
+          {
+            "plugItemHash": 154072936
+          },
+          {
+            "plugItemHash": 154072937
+          },
+          {
+            "plugItemHash": 154072942
+          },
+          {
+            "plugItemHash": 154072943
+          },
+          {
+            "plugItemHash": 154072940
+          },
+          {
+            "plugItemHash": 154072941
+          },
+          {
+            "plugItemHash": 154072930
+          },
+          {
+            "plugItemHash": 154072931
+          },
+          {
+            "plugItemHash": 3757014337
+          },
+          {
+            "plugItemHash": 471689728
+          },
+          {
+            "plugItemHash": 799543677
+          },
+          {
+            "plugItemHash": 799543678
+          },
+          {
+            "plugItemHash": 799543679
+          },
+          {
+            "plugItemHash": 799543672
+          },
+          {
+            "plugItemHash": 799543673
+          },
+          {
+            "plugItemHash": 799543674
+          },
+          {
+            "plugItemHash": 799543675
+          },
+          {
+            "plugItemHash": 799543668
+          },
+          {
+            "plugItemHash": 799543669
+          },
+          {
+            "plugItemHash": 2190706679
+          },
+          {
+            "plugItemHash": 2303087634
+          }
+        ],
+        "reusablePlugSetHash": 2326575037,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 150943607,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": true
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 3993098925,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 1721,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 2838996248,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 1282012138,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 3915764595
+          },
+          {
+            "plugItemHash": 3915764594
+          },
+          {
+            "plugItemHash": 3915764593
+          },
+          {
+            "plugItemHash": 1187045864
+          },
+          {
+            "plugItemHash": 1690059054
+          },
+          {
+            "plugItemHash": 16638393
+          },
+          {
+            "plugItemHash": 1124054883
+          },
+          {
+            "plugItemHash": 3624435060
+          },
+          {
+            "plugItemHash": 16638392
+          },
+          {
+            "plugItemHash": 2617715132
+          },
+          {
+            "plugItemHash": 2617715133
+          },
+          {
+            "plugItemHash": 3349747415
+          },
+          {
+            "plugItemHash": 38912240
+          }
+        ],
+        "reusablePlugSetHash": 1595611752,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 2302094943,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": true
+      },
+      {
+        "plugSources": 1,
+        "defaultVisible": false,
+        "socketTypeHash": 3583996951,
+        "reusablePlugItems": [],
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 0,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 3201856887,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 3408716127
+          },
+          {
+            "plugItemHash": 2012491044
+          },
+          {
+            "plugItemHash": 3831031876
+          },
+          {
+            "plugItemHash": 4240221838
+          },
+          {
+            "plugItemHash": 1425794805
+          },
+          {
+            "plugItemHash": 3254175265
+          },
+          {
+            "plugItemHash": 3088135833
+          },
+          {
+            "plugItemHash": 2140049750
+          },
+          {
+            "plugItemHash": 3060237106
+          },
+          {
+            "plugItemHash": 3617209212
+          },
+          {
+            "plugItemHash": 1429874803
+          },
+          {
+            "plugItemHash": 18179099
+          },
+          {
+            "plugItemHash": 1261107326
+          },
+          {
+            "plugItemHash": 3686736741
+          },
+          {
+            "plugItemHash": 1971919313
+          },
+          {
+            "plugItemHash": 3809278479
+          },
+          {
+            "plugItemHash": 2676329044
+          },
+          {
+            "plugItemHash": 3921485172
+          },
+          {
+            "plugItemHash": 1745945065
+          },
+          {
+            "plugItemHash": 461727014
+          },
+          {
+            "plugItemHash": 3100848450
+          },
+          {
+            "plugItemHash": 4160988416
+          },
+          {
+            "plugItemHash": 3481131423
+          },
+          {
+            "plugItemHash": 1257952519
+          },
+          {
+            "plugItemHash": 2430770464
+          },
+          {
+            "plugItemHash": 1750913471
+          },
+          {
+            "plugItemHash": 619391783
+          },
+          {
+            "plugItemHash": 3977496457
+          },
+          {
+            "plugItemHash": 1950948038
+          },
+          {
+            "plugItemHash": 1483496162
+          },
+          {
+            "plugItemHash": 3346875528
+          },
+          {
+            "plugItemHash": 2519247511
+          },
+          {
+            "plugItemHash": 4049753919
+          },
+          {
+            "plugItemHash": 3752630563
+          },
+          {
+            "plugItemHash": 3179652816
+          },
+          {
+            "plugItemHash": 574898816
+          }
+        ],
+        "reusablePlugSetHash": 3008236044,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 2909846572,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 4251072212,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 2728416798
+          },
+          {
+            "plugItemHash": 2728416797
+          },
+          {
+            "plugItemHash": 2728416796
+          }
+        ],
+        "reusablePlugSetHash": 1934900354,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 253922071,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 3778979945,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 4275472612
+          },
+          {
+            "plugItemHash": 4275472613
+          },
+          {
+            "plugItemHash": 4275472614
+          },
+          {
+            "plugItemHash": 4275472615
+          },
+          {
+            "plugItemHash": 4275472608
+          },
+          {
+            "plugItemHash": 3794465708
+          },
+          {
+            "plugItemHash": 3794465711
+          },
+          {
+            "plugItemHash": 3794465710
+          },
+          {
+            "plugItemHash": 3794465705
+          },
+          {
+            "plugItemHash": 3794465704
+          }
+        ],
+        "reusablePlugSetHash": 2432089606,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 4043342755,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      }
+    ],
+    "intrinsicSockets": [
+      {
+        "plugItemHash": 3690882495,
+        "defaultVisible": true,
+        "socketTypeHash": 1726040302
+      }
+    ],
+    "socketCategories": [
+      {
+        "socketIndexes": [
+          0
+        ],
+        "socketCategoryHash": 3956125808
+      },
+      {
+        "socketIndexes": [
+          1,
+          2,
+          3,
+          4,
+          8,
+          9
+        ],
+        "socketCategoryHash": 4241085061
+      },
+      {
+        "socketIndexes": [
+          5
+        ],
+        "socketCategoryHash": 2048875504
+      },
+      {
+        "socketIndexes": [
+          6,
+          7,
+          11,
+          12,
+          13
+        ],
+        "socketCategoryHash": 2685412949
+      },
+      {
+        "socketIndexes": [
+          10
+        ],
+        "socketCategoryHash": 3583996951
+      }
+    ]
+  },
+  "itemType": 3,
+  "loreHash": 2248667690,
+  "redacted": false,
+  "traitIds": [
+    "item.weapon.shotgun",
+    "releases.v800.season"
+  ],
+  "classType": 3,
+  "inventory": {
+    "tierType": 5,
+    "maxStackSize": 1,
+    "tierTypeHash": 4008398120,
+    "tierTypeName": "Leyenda",
+    "bucketTypeHash": 1498876634,
+    "isInstanceItem": true,
+    "expirationTooltip": "",
+    "expiredInOrbitMessage": "",
+    "recoveryBucketTypeHash": 215593132,
+    "expiredInActivityMessage": "",
+    "nonTransferrableOriginal": false,
+    "suppressExpirationWhenObjectivesComplete": true
+  },
+  "isWrapper": false,
+  "equippable": true,
+  "flavorText": "Un cuento sin competidor: el tiempo al hilo se conecta.\nA quien más ama el orador, requiere una paradoja perfecta.",
+  "isHolofoil": false,
+  "screenshot": "/common/destiny2_content/screenshots/1298672084.jpg",
+  "blacklisted": false,
+  "breakerType": 0,
+  "damageTypes": [
+    1
+  ],
+  "itemSubType": 7,
+  "traitHashes": [
+    2114179114,
+    1348188306
+  ],
+  "allowActions": true,
+  "displaySource": "Ventajas aleatorias: Este objeto no puede ser readquirido de las colecciones.",
+  "iconWatermark": "/common/destiny2_content/icons/9bfaa5536772e2f3ef1252813a21c4d1.png",
+  "equippingBlock": {
+    "ammoType": 2,
+    "attributes": 0,
+    "hornSoundHash": 0,
+    "displayStrings": [
+      ""
+    ],
+    "uniqueLabelHash": 0,
+    "equippingSoundHash": 0,
+    "equipmentSlotTypeHash": 1498876634
+  },
+  "isFeaturedItem": false,
+  "backgroundColor": {
+    "red": 0,
+    "blue": 0,
+    "alpha": 0,
+    "green": 0,
+    "colorHash": 0
+  },
+  "collectibleHash": 3427300689,
+  "investmentStats": [
+    {
+      "value": 0,
+      "statTypeHash": 1480404414,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 1935470627,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 1885944937,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 12,
+      "statTypeHash": 3555269338,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 100,
+      "statTypeHash": 4284893193,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 4043523819,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 32,
+      "statTypeHash": 1240592695,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 36,
+      "statTypeHash": 155624089,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 90,
+      "statTypeHash": 3871231066,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 64,
+      "statTypeHash": 4188031367,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 54,
+      "statTypeHash": 1931675084,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 43,
+      "statTypeHash": 943549884,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 70,
+      "statTypeHash": 1345609583,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 61,
+      "statTypeHash": 2715839340,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 2,
+      "statTypeHash": 2714457168,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 3209419233,
+      "isConditionallyActive": true
+    }
+  ],
+  "specialItemType": 0,
+  "damageTypeHashes": [
+    3373582085
+  ],
+  "nonTransferrable": false,
+  "translationBlock": {
+    "customDyes": [],
+    "lockedDyes": [],
+    "defaultDyes": [
+      {
+        "dyeHash": 1043798730,
+        "channelHash": 1667433279
+      },
+      {
+        "dyeHash": 1043798731,
+        "channelHash": 1667433278
+      },
+      {
+        "dyeHash": 1043798728,
+        "channelHash": 1667433277
+      }
+    ],
+    "hasGeometry": true,
+    "arrangements": [
+      {
+        "classHash": 0,
+        "artArrangementHash": 2248667690
+      }
+    ],
+    "weaponPatternHash": 32204184
+  },
+  "acquireUnlockHash": 0,
+  "defaultDamageType": 1,
+  "displayProperties": {
+    "icon": "/common/destiny2_content/icons/fb27afcf6cb34ca3ef2540af6b87c034.jpg",
+    "name": "Paradoja Perfecta",
+    "hasIcon": true,
+    "iconHash": 1298672084,
+    "description": ""
+  },
+  "itemCategoryHashes": [
+    2,
+    1,
+    11
+  ],
+  "uiItemDisplayStyle": "",
+  "itemTypeDisplayName": "Escopeta",
+  "iconWatermarkShelved": "/common/destiny2_content/icons/a4b625257c5339538a82a1b17eec99aa.png",
+  "tooltipNotifications": [
+    {
+      "displayStyle": "ui_display_style_info",
+      "displayString": "Esta arma se puede mejorar."
+    },
+    {
+      "displayStyle": "ui_display_style_crafting",
+      "displayString": "Esta arma se puede seguir mejorando."
+    },
+    {
+      "displayStyle": "ui_display_style_crafting",
+      "displayString": "Esta arma se ha mejorado al máximo."
+    }
+  ],
+  "acquireRewardSiteHash": 0,
+  "defaultDamageTypeHash": 3373582085,
+  "iconWatermarkFeatured": "/common/destiny2_content/icons/a4b625257c5339538a82a1b17eec99aa.png",
+  "itemTypeAndTierDisplayName": " Escopeta Leyenda ",
+  "doesPostmasterPullHaveSideEffects": false
+}

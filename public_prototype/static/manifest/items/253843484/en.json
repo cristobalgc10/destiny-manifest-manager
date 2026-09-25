@@ -1,0 +1,547 @@
+{
+  "hash": 253843484,
+  "index": 35064,
+  "perks": [
+    {
+      "perkHash": 279556661,
+      "perkVisibility": 0,
+      "requirementDisplayString": ""
+    }
+  ],
+  "stats": {
+    "stats": {
+      "155624089": {
+        "value": 51,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 155624089,
+        "displayMaximum": 100
+      },
+      "943549884": {
+        "value": 52,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 943549884,
+        "displayMaximum": 100
+      },
+      "1240592695": {
+        "value": 45,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1240592695,
+        "displayMaximum": 100
+      },
+      "1345609583": {
+        "value": 77,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1345609583,
+        "displayMaximum": 100
+      },
+      "1480404414": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1480404414,
+        "displayMaximum": 100
+      },
+      "1885944937": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1885944937,
+        "displayMaximum": 100
+      },
+      "1931675084": {
+        "value": 39,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1931675084,
+        "displayMaximum": 100
+      },
+      "1935470627": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 1935470627,
+        "displayMaximum": 100
+      },
+      "2714457168": {
+        "value": 22,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 2714457168,
+        "displayMaximum": 100
+      },
+      "2715839340": {
+        "value": 97,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 2715839340,
+        "displayMaximum": 100
+      },
+      "3209419233": {
+        "value": 0,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 3209419233,
+        "displayMaximum": 100
+      },
+      "3555269338": {
+        "value": 13,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 3555269338,
+        "displayMaximum": 100
+      },
+      "3871231066": {
+        "value": 13,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 3871231066,
+        "displayMaximum": 100
+      },
+      "4043523819": {
+        "value": 84,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 4043523819,
+        "displayMaximum": 100
+      },
+      "4188031367": {
+        "value": 39,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 4188031367,
+        "displayMaximum": 100
+      },
+      "4284893193": {
+        "value": 140,
+        "maximum": 0,
+        "minimum": 0,
+        "statHash": 4284893193,
+        "displayMaximum": 100
+      }
+    },
+    "statGroupHash": 1099468801,
+    "hasDisplayableStats": true,
+    "primaryBaseStatHash": 1480404414,
+    "disablePrimaryStatDisplay": false
+  },
+  "action": {
+    "verbName": "Dismantle",
+    "isPositive": false,
+    "useOnAcquire": false,
+    "requiredItems": [],
+    "deleteOnAction": true,
+    "rewardItemHash": 0,
+    "rewardSiteHash": 0,
+    "actionTypeLabel": "shard",
+    "rewardSheetHash": 0,
+    "verbDescription": "",
+    "consumeEntireStack": false,
+    "progressionRewards": [],
+    "requiredCooldownHash": 0,
+    "requiredCooldownSeconds": 0
+  },
+  "isAdept": false,
+  "preview": {
+    "screenStyle": "screen_style_sockets",
+    "previewVendorHash": 0,
+    "previewActionString": "Preview"
+  },
+  "quality": {
+    "versions": [
+      {
+        "powerCapHash": 2759499571
+      }
+    ],
+    "itemLevels": [],
+    "qualityLevel": 0,
+    "currentVersion": 0,
+    "infusionCategoryHash": 2806069436,
+    "infusionCategoryName": "2806069436",
+    "infusionCategoryHashes": [
+      2806069436
+    ],
+    "displayVersionWatermarkIcons": [
+      "/common/destiny2_content/icons/4376a7d734583ae347acf9732aa3bb43.png"
+    ],
+    "progressionLevelRequirementHash": 0
+  },
+  "sockets": {
+    "detail": "Details",
+    "socketEntries": [
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 3956125808,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 1855,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 1017906546,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 3362409147,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 173,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 1482024992,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 3815406785,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 210,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 3142289711,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 1215804697,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 1856,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 651256110,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 514622187,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 1181,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 1012699414,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 1,
+        "defaultVisible": false,
+        "socketTypeHash": 1231208388,
+        "reusablePlugItems": [],
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 0,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 1,
+        "defaultVisible": false,
+        "socketTypeHash": 0,
+        "reusablePlugItems": [],
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 0,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 611056364,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 1857,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 2931483505,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 1,
+        "defaultVisible": false,
+        "socketTypeHash": 0,
+        "reusablePlugItems": [],
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 0,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      },
+      {
+        "plugSources": 6,
+        "defaultVisible": true,
+        "socketTypeHash": 1282012138,
+        "reusablePlugItems": [],
+        "reusablePlugSetHash": 5,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 905869860,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": true
+      },
+      {
+        "plugSources": 7,
+        "defaultVisible": true,
+        "socketTypeHash": 2778800104,
+        "reusablePlugItems": [
+          {
+            "plugItemHash": 4170056386
+          }
+        ],
+        "reusablePlugSetHash": 84,
+        "overridesUiAppearance": false,
+        "singleInitialItemHash": 1498917124,
+        "hidePerksInItemTooltip": false,
+        "preventInitializationWhenVersioning": false,
+        "preventInitializationOnVendorPurchase": false
+      }
+    ],
+    "intrinsicSockets": [
+      {
+        "plugItemHash": 2589185654,
+        "defaultVisible": true,
+        "socketTypeHash": 3379883377
+      }
+    ],
+    "socketCategories": [
+      {
+        "socketIndexes": [
+          0
+        ],
+        "socketCategoryHash": 3956125808
+      },
+      {
+        "socketIndexes": [
+          1,
+          2,
+          3,
+          4,
+          9
+        ],
+        "socketCategoryHash": 4241085061
+      },
+      {
+        "socketIndexes": [
+          5,
+          10
+        ],
+        "socketCategoryHash": 2685412949
+      },
+      {
+        "socketIndexes": [
+          7
+        ],
+        "socketCategoryHash": 2048875504
+      }
+    ]
+  },
+  "itemType": 3,
+  "loreHash": 253843484,
+  "redacted": false,
+  "traitIds": [
+    "item.weapon.hand_cannon",
+    "item.weapon.exotic",
+    "releases.v960.core"
+  ],
+  "classType": 3,
+  "inventory": {
+    "tierType": 6,
+    "maxStackSize": 1,
+    "tierTypeHash": 2759499571,
+    "tierTypeName": "Exotic",
+    "bucketTypeHash": 2465295065,
+    "isInstanceItem": true,
+    "expirationTooltip": "",
+    "expiredInOrbitMessage": "",
+    "recoveryBucketTypeHash": 215593132,
+    "expiredInActivityMessage": "",
+    "nonTransferrableOriginal": false,
+    "suppressExpirationWhenObjectivesComplete": true
+  },
+  "isWrapper": false,
+  "equippable": true,
+  "flavorText": "Pull the trigger. Feed your appetite.",
+  "isHolofoil": false,
+  "screenshot": "/common/destiny2_content/screenshots/253843484.jpg",
+  "blacklisted": false,
+  "breakerType": 0,
+  "damageTypes": [
+    4
+  ],
+  "itemSubType": 9,
+  "traitHashes": [
+    3602983853,
+    791530618,
+    4269031329
+  ],
+  "allowActions": true,
+  "displaySource": "",
+  "iconWatermark": "/common/destiny2_content/icons/4376a7d734583ae347acf9732aa3bb43.png",
+  "equippingBlock": {
+    "ammoType": 1,
+    "attributes": 0,
+    "uniqueLabel": "exotic_weapon",
+    "hornSoundHash": 0,
+    "displayStrings": [
+      ""
+    ],
+    "uniqueLabelHash": 4017842899,
+    "equippingSoundHash": 0,
+    "equipmentSlotTypeHash": 2465295065
+  },
+  "isFeaturedItem": false,
+  "backgroundColor": {
+    "red": 0,
+    "blue": 0,
+    "alpha": 0,
+    "green": 0,
+    "colorHash": 0
+  },
+  "collectibleHash": 3776794515,
+  "investmentStats": [
+    {
+      "value": 0,
+      "statTypeHash": 1480404414,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 1935470627,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 1885944937,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 13,
+      "statTypeHash": 3555269338,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 60,
+      "statTypeHash": 4284893193,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 40,
+      "statTypeHash": 4043523819,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 45,
+      "statTypeHash": 1240592695,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 51,
+      "statTypeHash": 155624089,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 93,
+      "statTypeHash": 3871231066,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 39,
+      "statTypeHash": 4188031367,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 39,
+      "statTypeHash": 1931675084,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 52,
+      "statTypeHash": 943549884,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 77,
+      "statTypeHash": 1345609583,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 97,
+      "statTypeHash": 2715839340,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 22,
+      "statTypeHash": 2714457168,
+      "isConditionallyActive": false
+    },
+    {
+      "value": 0,
+      "statTypeHash": 3209419233,
+      "isConditionallyActive": true
+    }
+  ],
+  "specialItemType": 0,
+  "damageTypeHashes": [
+    3454344768
+  ],
+  "nonTransferrable": false,
+  "translationBlock": {
+    "customDyes": [],
+    "lockedDyes": [],
+    "defaultDyes": [
+      {
+        "dyeHash": 837986042,
+        "channelHash": 1667433279
+      },
+      {
+        "dyeHash": 837986043,
+        "channelHash": 1667433278
+      },
+      {
+        "dyeHash": 837986040,
+        "channelHash": 1667433277
+      }
+    ],
+    "hasGeometry": true,
+    "arrangements": [
+      {
+        "classHash": 0,
+        "artArrangementHash": 253843484
+      }
+    ],
+    "weaponPatternHash": 253843484
+  },
+  "acquireUnlockHash": 0,
+  "defaultDamageType": 4,
+  "displayProperties": {
+    "icon": "/common/destiny2_content/icons/39441735ec0f1e7f7760775f6ee4bd24.jpg",
+    "name": "Turncoat",
+    "hasIcon": true,
+    "iconHash": 253843484,
+    "description": ""
+  },
+  "itemCategoryHashes": [
+    3,
+    1,
+    6
+  ],
+  "uiItemDisplayStyle": "",
+  "itemTypeDisplayName": "Hand Cannon",
+  "iconWatermarkShelved": "/common/destiny2_content/icons/c94c3d69d636310a10bf1d39fc4a3e29.png",
+  "tooltipNotifications": [],
+  "acquireRewardSiteHash": 0,
+  "defaultDamageTypeHash": 3454344768,
+  "iconWatermarkFeatured": "/common/destiny2_content/icons/c94c3d69d636310a10bf1d39fc4a3e29.png",
+  "itemTypeAndTierDisplayName": "Exotic Hand Cannon",
+  "doesPostmasterPullHaveSideEffects": false
+}

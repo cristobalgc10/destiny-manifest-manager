@@ -11,6 +11,10 @@ __pycache__/
 .codex/hooks.json
 .worktrees/
 .superpowers/
+public_prototype/node_modules/
+public_prototype/.svelte-kit/
+public_prototype/build/
+public_prototype/.npm-cache/
 # Graphify's cache and root marker are machine-local; commit the graph and report.
 graphify-out/cache/
 graphify-out/.graphify_root
