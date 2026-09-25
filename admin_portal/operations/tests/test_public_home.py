@@ -2,6 +2,10 @@ import json
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
+
+from django.test import RequestFactory
+from django.urls import resolve
 
 from admin_portal.operations.public_home import _manifest_label, project_public_home
 
@@ -93,3 +97,20 @@ class PublicHomeTests(TestCase):
         self.assertEqual(result["name"], "55")
         self.assertTrue(result["name_missing"])
         self.assertEqual(store.request, ("en", "DestinyVendorDefinition", "55", 2))
+
+
+class PublicHomeEndpointTests(TestCase):
+    @patch("admin_portal.operations.public_home_view.build_public_home")
+    def test_anonymous_get_returns_only_allowlisted_json_with_short_cache(self, build):
+        build.return_value = {"schema_version": 1, "activities": [], "vendors": [], "sources": []}
+        request = RequestFactory().get("/api/public/home/?lang=en")
+        response = resolve(request.path).func(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "public, max-age=60")
+        self.assertEqual(json.loads(response.content)["schema_version"], 1)
+        self.assertEqual(build.call_args.kwargs["locale"], "en")
+
+    def test_invalid_language_and_post_are_rejected(self):
+        view = resolve("/api/public/home/").func
+        self.assertEqual(view(RequestFactory().get("/api/public/home/?lang=fr")).status_code, 400)
+        self.assertEqual(view(RequestFactory().post("/api/public/home/")).status_code, 405)

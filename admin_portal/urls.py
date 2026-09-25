@@ -1,6 +1,7 @@
 from django.urls import path
 from admin_portal.operations.security import RateLimitedLoginView, AuditedLogoutView
 from admin_portal.operations.bungie_oauth import connect_page, callback_page, report_page, account_page
+from admin_portal.operations.public_home_view import public_home_view
 
 from admin_portal.operations.views import (
     brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
@@ -10,6 +11,7 @@ from admin_portal.operations.views import (
 
 
 urlpatterns = [
+    path("api/public/home/", public_home_view, name="public_home"),
     path("admin/brand/universo-destiny-ivory-gold.png", brand_image, name="portal_brand"),
     path("admin/", dashboard, name="portal_dashboard"),
     path("admin/jobs/", jobs_page, name="portal_jobs"),
