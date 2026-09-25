@@ -1,9 +1,12 @@
 from datetime import timedelta
+import json
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import resolve
 from django.utils import timezone
 
 from admin_portal.operations.models import BungieAccount
@@ -79,3 +82,80 @@ class LinkedAccountTests(TestCase):
             get_access_token(account, timezone.now())
         account.refresh_from_db()
         self.assertEqual(account.status, "requires_reconnect")
+
+
+@override_settings(BUNGIE_OAUTH_ENCRYPTION_KEY=Fernet.generate_key().decode())
+class LinkedAccountPageTests(SimpleTestCase):
+    def setUp(self):
+        self.account = SimpleNamespace(
+            status="connected", display_name="Cristobalgc", membership_type=3,
+            membership_id="123", characters={"0": "10", "1": "20", "2": "30"},
+            scopes=[], last_error="", refreshed_at=timezone.now(),
+            access_expires_at=timezone.now() + timedelta(minutes=45),
+            refresh_expires_at=timezone.now() + timedelta(days=89),
+        )
+        self.observation = SimpleNamespace(
+            source="profile", scope_key="profile", original_sha256="a" * 64,
+            published_at=timezone.now(), coverage={"characters": "ok", "characterActivities": "ok"},
+        )
+        self.original = json.dumps({"Response": {"characters": {"data": {
+            "10": {"membershipId": "123", "classType": 0, "dateLastPlayed": "2022-10-17T21:28:56Z",
+                   "light": 10, "emblemBackgroundPath": "/common/destiny2_content/icons/titan.jpg"},
+            "20": {"membershipId": "123", "classType": 1, "dateLastPlayed": "2021-04-27T21:31:50Z"},
+            "30": {"membershipId": "123", "classType": 2, "dateLastPlayed": "2023-04-11T21:35:19Z"},
+        }}}}).encode()
+
+    def _page(self, method="GET"):
+        from admin_portal.operations.bungie_oauth import account_page
+
+        request = (RequestFactory().post("/admin/bungie/account/", {"action": "connect"}) if method == "POST"
+                   else RequestFactory().get("/admin/bungie/account/"))
+        request.user = SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=True)
+        request.resolver_match = resolve(request.path)
+        with patch("admin_portal.operations.models.BungieAccount.objects.filter") as accounts, patch(
+            "admin_portal.operations.models.LiveObservation.objects.filter"
+        ) as observations, patch("admin_portal.operations.live_archive.read_original", return_value=self.original):
+            accounts.return_value.first.return_value = self.account
+            observations.return_value.order_by.return_value.first.return_value = self.observation
+            return account_page(request)
+
+    def test_connected_page_shows_account_characters_and_capture_provenance(self):
+        html = self._page().content.decode()
+        self.assertIn("Cristobalgc", html)
+        self.assertIn("Steam", html)
+        self.assertIn("Titán", html)
+        self.assertIn("Cazador", html)
+        self.assertIn("Hechicero", html)
+        self.assertIn("https://www.bungie.net/common/destiny2_content/icons/titan.jpg", html)
+        self.assertIn("Última captura", html)
+        self.assertIn("Renovación automática", html)
+        self.assertNotIn("Poder 10", html)
+        self.assertNotIn("membershipId", html)
+        self.assertLess(html.index("Configuración"), html.index('href="/admin/bungie/account/"'))
+        self.assertEqual(html.count('href="/admin/bungie/connect/"'), 1)
+
+    def test_profile_from_another_account_is_not_shown(self):
+        self.original = self.original.replace(b'"membershipId": "123"', b'"membershipId": "999"')
+        html = self._page().content.decode()
+        self.assertNotIn("titan.jpg", html)
+        self.assertNotIn("2022", html)
+        self.assertIn("Titán", html)
+
+    def test_corrupt_original_keeps_account_page_available(self):
+        self.original = b"not json"
+        response = self._page()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Titán", response.content.decode())
+
+    def test_invalid_reconnect_expands_form_to_show_error(self):
+        html = self._page("POST").content.decode()
+        self.assertIn("<details open>", html)
+        self.assertIn("errorlist", html)
+
+    def test_expired_refresh_prompts_reconnection_without_internal_error_code(self):
+        self.account.status = "requires_reconnect"
+        self.account.last_error = "refresh_expired"
+        html = self._page().content.decode()
+        self.assertIn("Requiere reconexión", html)
+        self.assertIn("Conectar con Bungie", html)
+        self.assertNotIn("refresh_expired", html)

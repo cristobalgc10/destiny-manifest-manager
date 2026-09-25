@@ -1,23 +1,59 @@
 {% extends "operations/base.html" %}
 {% block title %}Cuenta Bungie · Universo Destiny{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="page-kicker">Datos vivos / Origen</p><h1>Cuenta Bungie</h1></div></div>
-<section class="panel">
-  {% if account and account.status == "connected" %}
-    <h2>{{ account.display_name|default:"Cuenta vinculada" }}</h2>
-    <p>Estado: conectada · Plataforma: {{ account.membership_type }} · Clases: {{ account.characters|length }}</p>
-    <p>Última renovación: {{ account.refreshed_at|date:"Y-m-d H:i T" }} · Caduca: {{ account.refresh_expires_at|date:"Y-m-d H:i T" }}</p>
-  {% elif account and account.status == "requires_reconnect" %}
-    <p class="notice notice--error">La cuenta requiere reconexión.</p>
-  {% else %}
-    <p>Cuenta desvinculada.</p>
-  {% endif %}
-  {% if account and account.last_error %}<p>Último error: {{ account.last_error }}</p>{% endif %}
-  <form method="post" autocomplete="off">{% csrf_token %}
-    <input type="hidden" name="action" value="connect">
-    <p>{{ form.client_secret.label_tag }} {{ form.client_secret }} {{ form.client_secret.errors }}</p>
-    <button type="submit">{% if account and account.status == "connected" %}Reconectar{% else %}Vincular{% endif %}</button>
-  </form>
-  {% if account and account.status != "disconnected" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="disconnect"><button type="submit">Desvincular</button></form>{% endif %}
+<div class="page-heading"><div><p class="page-kicker">Configuración / Integraciones</p><h1>Cuenta Bungie</h1></div><span class="context-line">Identidad y acceso para los servicios del portal</span></div>
+{% if account and account.status == "connected" %}
+<section class="account-hero" aria-labelledby="account-name">
+  <div><p class="eyebrow">Cuenta vinculada <span class="account-status-dot" aria-hidden="true"></span></p><h2 id="account-name">{{ account.display_name|default:"Guardián vinculado" }}</h2><p>{{ overview.platform }} <span aria-hidden="true">·</span> Destiny 2</p></div>
+  <div class="account-hero-count"><strong>{{ overview.characters|length|stringformat:"02d" }}</strong><span>guardianes<br>vinculados</span></div>
+</section>
+<div class="account-summary" aria-label="Estado de la vinculación">
+  <div><small>Conexión</small><strong>Activa</strong><span>Lectura autorizada para el capturador</span></div>
+  <div><small>Última captura de esta cuenta</small><strong>{% if overview.profile_observed_at %}{{ overview.profile_observed_at|date:"d M · H:i" }}{% else %}Pendiente{% endif %}</strong><span>{% if overview.profile_observed_at %}{{ overview.profile_observed_at|date:"Y-m-d H:i T" }}{% else %}Se actualizará tras la próxima consulta válida{% endif %}</span></div>
+  <div><small>Renovación automática</small><strong>Activa</strong><span>Antes de consultar Bungie cuando el token se aproxima a su vencimiento</span></div>
+</div>
+<section class="account-section" aria-labelledby="account-characters-title">
+  <div class="account-section-heading"><div><p class="eyebrow">Perfil Destiny 2</p><h2 id="account-characters-title">Tus guardianes</h2></div><span class="context-line">{% if overview.profile_observed_at %}Datos de la captura del {{ overview.profile_observed_at|date:"d/m/Y H:i T" }}{% else %}Esperando captura de perfil{% endif %}</span></div>
+  <div class="account-characters">
+    {% for character in overview.characters %}
+    <article class="account-character account-character--{{ character.class_type }}">
+      {% if character.emblem_url %}<img src="{{ character.emblem_url }}" alt="" loading="lazy">{% endif %}
+      <div class="account-character-content"><span class="eyebrow">Personaje 0{{ forloop.counter }}</span><h3>{{ character.name }}</h3><p>{% if character.last_played %}Última sesión registrada · {{ character.last_played|date:"d/m/Y" }}{% else %}Sin actividad de personaje en la última captura{% endif %}</p></div>
+    </article>
+    {% empty %}<p class="empty-state">Todavía no hay personajes vinculados.</p>{% endfor %}
+  </div>
+</section>
+<div class="account-details">
+  <section class="panel" aria-labelledby="account-access-title">
+    <p class="eyebrow">Acceso</p><h2 id="account-access-title">Permisos observados</h2>
+    <ul class="account-access-list">
+      <li><span>Perfil y personajes</span><strong>{% if overview.coverage.characters == 'ok' %}Verificado{% else %}Pendiente{% endif %}</strong></li>
+      <li><span>Actividades por personaje</span><strong>{% if overview.coverage.characterActivities == 'ok' %}Verificado{% else %}Pendiente{% endif %}</strong></li>
+      <li><span>Vendedores e inventario</span><a href="/admin/live/vendors/">Ver capturas</a></li>
+    </ul>
+    <p class="muted account-footnote">Estos estados describen respuestas guardadas, no garantizan que Bungie mantenga los permisos en una consulta futura.</p>
+  </section>
+  <section class="panel" aria-labelledby="account-token-title">
+    <p class="eyebrow">Autorización</p><h2 id="account-token-title">Renovación del acceso</h2>
+    <dl class="account-timeline">
+      <div><dt>Última renovación</dt><dd>{{ account.refreshed_at|date:"d/m/Y H:i T"|default:"Sin registrar" }}</dd></div>
+      <div><dt>Vencimiento del acceso</dt><dd>{{ account.access_expires_at|date:"d/m/Y H:i T"|default:"Sin registrar" }}</dd></div>
+      <div><dt>Límite de renovación</dt><dd>{{ account.refresh_expires_at|date:"d/m/Y H:i T"|default:"Sin registrar" }}</dd></div>
+    </dl>
+    <p class="muted account-footnote">El sistema renueva el acceso en la siguiente consulta si quedan menos de dos minutos. Si Bungie revoca el permiso o vence el plazo de renovación, tendrás que reconectar.</p>
+  </section>
+</div>
+{% elif account and account.status == "requires_reconnect" %}
+<section class="panel account-disconnected"><span class="status-pill status-pill--error">Requiere reconexión</span><h2>La autorización necesita tu atención</h2><p>Bungie rechazó la renovación o venció el plazo para renovarla. Reconecta la cuenta para reanudar las capturas por personaje.</p></section>
+{% else %}
+<section class="panel account-disconnected"><span class="status-pill status-pill--muted">Sin vincular</span><h2>Conecta una cuenta Bungie</h2><p>El portal podrá consultar actividades y vendedores visibles para tus tres clases. La vinculación sirve a todos los servicios administrativos que la necesiten.</p></section>
+{% endif %}
+{% if account and account.last_error %}<p class="notice notice--error">{% if account.last_error == 'refresh_expired' %}Ha vencido el plazo de renovación. Conecta la cuenta de nuevo.{% elif account.last_error == 'refresh_rejected' %}Bungie ha rechazado la renovación. Comprueba la autorización de la aplicación.{% else %}No se pudo renovar el acceso en la última consulta. El capturador volverá a intentarlo.{% endif %}</p>{% endif %}
+<section class="panel panel--quiet account-manage" aria-labelledby="account-manage-title">
+  <div class="panel-header"><div><p class="eyebrow">Administración</p><h2 id="account-manage-title">Gestionar vinculación</h2></div><a href="/admin/bungie/connect/">Diagnóstico Bungie</a></div>
+  {% if account and account.status == "connected" %}<details{% if form.errors %} open{% endif %}><summary>Reconectar cuenta</summary><p class="muted">Usa el client secret vigente de la aplicación «Universo Destiny». La autorización se completará en Bungie.</p>{% endif %}
+  <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="connect"><p>{{ form.client_secret.label_tag }} {{ form.client_secret }} {{ form.client_secret.errors }}</p><button type="submit">{% if account and account.status == "connected" %}Iniciar reconexión{% else %}Conectar con Bungie{% endif %}</button></form>
+  {% if account and account.status == "connected" %}</details>{% endif %}
+  {% if account and account.status != "disconnected" %}<form class="account-disconnect" method="post">{% csrf_token %}<input type="hidden" name="action" value="disconnect"><button class="secondary" type="submit">Desvincular cuenta</button></form>{% endif %}
 </section>
 {% endblock %}

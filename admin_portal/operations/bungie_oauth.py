@@ -21,7 +21,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .bungie_diagnostic import BungieDiagnosticError, run_diagnostic
-from .bungie_account import link_account
+from .bungie_account import account_overview, link_account
 from .explorer import capture_context
 from .forms import BungieDiagnosticConnectForm
 from .models import BungieDiagnosticRun
@@ -210,8 +210,9 @@ def account_page(request):
     else:
         form = BungieDiagnosticConnectForm()
     from .models import BungieAccount
+    account = BungieAccount.objects.filter(pk=1).first()
     return render(request, "operations/bungie_account.html", {
-        "account": BungieAccount.objects.filter(pk=1).first(), "form": form,
+        "account": account, "overview": account_overview(account) if account else None, "form": form,
     })
 
 

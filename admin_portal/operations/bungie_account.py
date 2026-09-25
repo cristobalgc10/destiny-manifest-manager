@@ -2,7 +2,9 @@
 
 import base64
 import json
+import os
 from datetime import timedelta
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -11,9 +13,57 @@ from cryptography.fernet import Fernet
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from .bungie_diagnostic import BungieDiagnosticError, _choose_profile, _get_json
-from .models import BungieAccount
+from . import live_archive
+from .models import BungieAccount, LiveObservation
+
+
+CLASSES = {"0": "Titán", "1": "Cazador", "2": "Hechicero"}
+PLATFORMS = {1: "Xbox", 2: "PlayStation", 3: "Steam", 5: "Stadia", 6: "Epic Games"}
+
+
+def account_overview(account: BungieAccount) -> dict:
+    """Summarize the latest archived profile without exposing character IDs."""
+    characters = [{"name": name, "class_type": class_type, "emblem_url": "", "last_played": None}
+                  for class_type, name in CLASSES.items() if class_type in account.characters]
+    overview = {
+        "platform": PLATFORMS.get(account.membership_type, "Destiny 2"),
+        "characters": characters, "profile_observed_at": None, "coverage": {},
+    }
+    if account.status != "connected" or not characters:
+        return overview
+    observation = LiveObservation.objects.filter(
+        source="profile", scope_key="profile", status="published"
+    ).order_by("-published_at").first()
+    if not observation or not observation.original_sha256:
+        return overview
+    try:
+        raw = live_archive.read_original(
+            Path(os.getenv("DATA_DIR", "/data")) / "live-originals",
+            observation.source, observation.scope_key, observation.original_sha256,
+        )
+        saved = json.loads(raw)["Response"]["characters"]["data"]
+        if not isinstance(saved, dict):
+            return overview
+        for character in characters:
+            row = saved.get(account.characters[character["class_type"]])
+            if not isinstance(row, dict) or str(row.get("membershipId")) != account.membership_id:
+                return overview
+        for character in characters:
+            row = saved[account.characters[character["class_type"]]]
+            path = row.get("emblemBackgroundPath")
+            if isinstance(path, str) and path.startswith("/common/") and "//" not in path:
+                character["emblem_url"] = "https://www.bungie.net" + path
+            played = row.get("dateLastPlayed")
+            if isinstance(played, str):
+                character["last_played"] = parse_datetime(played)
+    except (OSError, ValueError, KeyError, TypeError, UnicodeError):
+        return overview
+    overview["profile_observed_at"] = observation.published_at
+    overview["coverage"] = observation.coverage
+    return overview
 
 
 def _fernet():
