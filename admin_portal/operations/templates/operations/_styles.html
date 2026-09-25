@@ -69,6 +69,16 @@ form p label{margin-bottom:5px}
 .helptext,form ul{display:block;color:#a8b8b2;font-size:12px}
 .errorlist{color:#ffc2b3}
 .form-panel{max-width:700px}
+.settings-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.settings-status{border-top:2px solid #caba92}
+.settings-status .panel-header{align-items:center}.settings-status .panel-header h2{font-size:20px}
+.settings-status-value{margin:10px 0 6px;color:#f0eee5;font-size:clamp(22px,2.5vw,30px);font-weight:700;line-height:1.15}
+.settings-status .muted{font-size:12px;margin:12px 0}
+.settings-form{max-width:900px}.settings-section-heading{max-width:680px;margin-bottom:22px}.settings-section-heading h2{font-size:23px;margin-bottom:8px}.settings-section-heading .muted{font-size:13px}
+.settings-switch{display:flex;align-items:center;gap:9px;padding:15px 0;margin-bottom:20px;border-top:1px solid #354340;border-bottom:1px solid #354340}.settings-switch label{display:inline;margin:0;font-size:13px}.settings-switch input{margin:0}
+.settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;margin-bottom:25px}.settings-field{min-width:0}.settings-field--wide{grid-column:1/-1}.settings-field label{margin-bottom:6px}.settings-field small{display:block;margin-top:6px;font-size:11px}.settings-field ul{margin:8px 0 0;padding:0;list-style:none}.settings-field ul li{display:inline-flex;margin:4px 14px 4px 0}.settings-field ul label{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
+.settings-destination{max-width:480px;margin-bottom:22px}.settings-alerts{padding:0;margin:0 0 22px;border:0}.settings-alerts legend{padding:0 0 10px;color:#eee8d6;font-size:16px;font-weight:700}.settings-alert{display:grid;grid-template-columns:auto 1fr;column-gap:9px;padding:12px 0;border-top:1px solid #354340}.settings-alert input{grid-column:1;grid-row:1;margin:3px 0 0}.settings-alert label{grid-column:2;grid-row:1;display:inline;font-size:13px}.settings-alert small{grid-column:2;color:#96a7a2;font-size:11px}.settings-alert .errorlist{grid-column:2}
+.settings-advanced{max-width:480px;margin:0 0 24px;padding:14px 0;border-top:1px solid #354340}.settings-advanced summary{color:#d6c9a4;cursor:pointer;font-size:13px;font-weight:700}.settings-advanced .settings-field{margin-top:14px}.settings-secondary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;max-width:900px}.settings-secondary h2{margin-bottom:5px}.settings-secondary .muted{margin:0;font-size:12px}.settings-secondary form{margin:0}
 .login-panel{padding:30px;border:1px solid #53605a;background:#182123}
 .login-panel h1{margin:0 0 25px}
 .flash-message,.notice{margin:18px clamp(20px,4vw,64px) 0;padding:12px 16px;border-left:3px solid #d6c9a4;background:#24302e;color:#f0eee5}
@@ -174,4 +184,5 @@ pre{max-width:100%;max-height:540px;overflow:auto;margin:0;padding:18px;border:1
 @media(max-width:760px){.admin-header{min-height:66px;gap:14px;padding:10px 18px}.admin-brand img{width:170px}.admin-header-label{display:none}.admin-workspace{display:block}.admin-nav{flex-direction:row;align-items:center;gap:2px;overflow-x:auto;padding:0 14px;border-right:0;border-bottom:1px solid #374246;scrollbar-width:thin}.admin-nav-label{display:none}.admin-nav a{flex:none;padding:13px 10px;border-left:0;border-bottom:2px solid transparent}.admin-nav a[aria-current]{border-bottom-color:#d6c9a4}.admin-main{padding:26px 18px 55px}.flash-message{margin:16px 18px 0}}
 @media(max-width:520px){.admin-brand img{width:138px}.metric-grid{grid-template-columns:1fr 1fr}.metric{min-height:110px;padding:14px}.metric strong{font-size:16px}.panel{padding:18px}.login-panel{padding:22px}.filter-form{display:block}.filter-form label,.filter-form button{margin-bottom:12px;width:100%}.page-heading{margin-bottom:20px}.job-facts{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.live-metrics,.live-source-grid,.live-inventory{grid-template-columns:1fr}.live-metric{padding:16px}.live-metric strong{font-size:25px}.live-item{min-height:0}.live-tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}.live-tabs a{flex:none}.live-inventory-heading,.live-vendor-heading,.live-activity-head{flex-wrap:wrap}.live-inventory-heading .context-line{font-size:11px}}
+@media(max-width:620px){.settings-status-grid,.settings-fields{grid-template-columns:1fr}.settings-field--wide{grid-column:auto}.settings-secondary{align-items:flex-start}}
 @media(prefers-reduced-motion:no-preference){a,button{transition:color .15s,background-color .15s,border-color .15s}}

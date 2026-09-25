@@ -12,7 +12,7 @@ from uuid import uuid4
 import json
 import os
 import re
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone as utc_timezone
 
 from .catalog import capture_list, dashboard_data, run_detail, run_history
 from .explorer import capture_context, capture_changes, comparison, definition
@@ -356,8 +356,16 @@ def schedule_page(request):
             "interval_hours": schedule.interval_hours, "minute": schedule.minute,
             "times": ",".join(schedule.local_times), "weekdays": [str(day) for day in schedule.weekdays],
         })
+    live_schedule = LiveCaptureSchedule.objects.filter(pk="live").first()
+    now = timezone.now().astimezone(utc_timezone.utc)
+    live_next = datetime.combine(now.date(), time(17, 1), utc_timezone.utc)
+    if live_next <= now:
+        live_next += timedelta(days=1)
     return render(request, "operations/schedule.html", {
-        "form": form, "next_run": next_occurrence(schedule.as_spec(), timezone.now()),
+        "form": form, "next_run": next_occurrence(schedule.as_spec(), now),
+        "schedule_enabled": schedule.enabled, "live_schedule": live_schedule,
+        "live_next": live_next if live_schedule and live_schedule.enabled else None,
+        "live_latest": LiveObservation.objects.filter(status="published").order_by("-published_at").first(),
     })
 
 
@@ -392,7 +400,11 @@ def telegram_page(request):
             "alert_low_space": config.alert_low_space if config else True,
             "alert_success": config.alert_success if config else False,
         })
-    return render(request, "operations/telegram.html", {"form": form, "configured": bool(config and config.token_ciphertext)})
+    return render(request, "operations/telegram.html", {
+        "form": form, "configured": bool(config and config.token_ciphertext),
+        "notifications_enabled": bool(config and config.enabled),
+        "destination": config.chat_id if config else "",
+    })
 
 
 @login_required
