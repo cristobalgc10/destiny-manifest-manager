@@ -2,7 +2,7 @@
 
 **Despliegue operativo:** PostgreSQL, trabajador y portal Docker corren en el VPS separado `<data-vps>`. PostgreSQL no publica puerto; el portal escucha en `127.0.0.1:8097`. Plesk en el VPS web sirve HTTPS para `/admin/` a través de un túnel SSH restringido. El mini PC ya no conserva recursos de este proyecto; el respaldo del corte está en el portátil. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md), el [informe del cambio](operations/2026-09-24-vps-cutover.md) y la [medición final](performance/2026-09-24-vps-13-locale-benchmark.md).
 
-**IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal privado Django 5.2 consulta y administra el gestor; un trabajador separado procesa sondeos y solicitudes. No existe API pública ni capturador de actividades en vivo.
+**IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal privado Django 5.2 consulta y administra el gestor; trabajadores separados procesan el Manifest y capturan datos vivos tras cada reset. Esta rama incorpora un endpoint público de solo lectura y una portada SvelteKit; ninguno de los dos está desplegado todavía en la web pública.
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,8 @@ flowchart LR
 | `manifest_manager/cli.py` | Comandos de consulta, importación manual y sondeo; `run` horario heredado permanece para compatibilidad. |
 | `manifest_manager/worker.py` | Cola persistida, horario editable, bloqueo único, reintentos y avisos posteriores al resultado. Compose ejecuta `work`. |
 | `admin_portal/operations/` | Sesión, horario, estado, acciones, explorador, auditoría, Telegram y búsqueda histórica. Las peticiones HTTP no importan Manifest. |
+| `admin_portal/operations/live_*`, `public_home.py` | Capturas diarias, proyecciones históricas y respuesta pública con campos permitidos por fuente. Los originales autenticados siguen privados. |
+| `public_prototype/` | Portada SvelteKit, directorios y fichas ligeras de actividad y vendedor observado. La portada obtiene datos mediante el endpoint Django; los directorios existentes siguen siendo muestras estáticas del Manifest. |
 | PostgreSQL | Catálogo actual e histórico del gestor y tablas versionadas del portal. |
 
 ## Capturas y publicación
@@ -40,4 +42,4 @@ El portal usa plantillas renderizadas en servidor, sesión Django y CSRF. Su rol
 
 ## Infraestructura y límites
 
-Compose monta el mismo directorio del VPS nuevo para PostgreSQL y originales; el portal solo lo lee. Una avería de ese disco puede perder ambos. El respaldo del portátil permite recuperar el estado del corte, pero aún no hay copia externa periódica de capturas posteriores. El portal no publica PostgreSQL ni una API para jugadores. El acceso público usa HTTPS, proxy con cabeceras sobrescritas, host y origen CSRF explícitos. El segundo factor sigue diferido por decisión del usuario. Las actividades actuales y sus fechas requieren datos vivos de Bungie en un hito posterior.
+Compose monta el mismo directorio del VPS nuevo para PostgreSQL y originales; el portal solo lee los originales del Manifest. Una avería de ese disco puede afectar a ambos. El acceso administrativo usa HTTPS, proxy con cabeceras sobrescritas, host y origen CSRF explícitos. PostgreSQL no está expuesto públicamente. El endpoint `/api/public/home/` existe en código, pero requiere configurar el proxy web y desplegar SvelteKit antes de estar disponible para jugadores. ADR-0014 fija su frontera de lectura. El segundo factor sigue diferido por decisión del usuario.

@@ -25,3 +25,9 @@ Una **versión Bungie** es `Response.version`. Una **captura** (`capture.id`) es
 ## Operación administrativa
 
 **IMPLEMENTADO:** `ManifestSchedule` conserva la programación editable y su última comprobación. `JobRequest` es la solicitud persistida de sondeo o verificación, con estados `queued`, `running`, `succeeded`, `failed`, `skipped` e `interrupted`; no reemplaza `import_run`, que describe una importación concreta. `AuditEvent` registra cambios de horario, solicitudes y acceso. `TelegramSettings` guarda token cifrado y preferencias; `NotificationDelivery` identifica avisos y reintentos. `LoginAttempt` limita intentos de entrada. El portal consulta las capturas mediante el esquema existente del gestor y no puede crear ni corregir contenidos del juego.
+
+## Datos vivos y portada pública
+
+**IMPLEMENTADO en código:** `LiveCycle` identifica el día de reset UTC. `LiveObservation` conserva una publicación por fuente, alcance y día, su original verificable, hora y clasificación de frescura. `LiveActivity`, `LiveVendor` y `LiveSale` son vistas derivadas; la definición del Manifest se resuelve con el `manifest_capture_id` de la observación. Una respuesta después de las 17:00 UTC puede seguir `observed_unconfirmed` si Bungie no aporta señal suficiente para confirmar la rotación.
+
+La **proyección pública de portada** selecciona la última observación publicada por fuente. Expone nombres, iconos, actividades, ventas, fechas y procedencia mediante una lista cerrada de campos. `current_cycle` compara el día de la observación con el ciclo UTC actual; no convierte `observed_unconfirmed` en confirmación. Las ventas observadas con la cuenta vinculada pueden aparecer como ofertas generales con `account_observed` y `class_variants`, sin identificadores personales. Originales y tokens no forman parte del contrato. La portada y sus fichas están implementadas en el prototipo; su despliegue público permanece pendiente.
