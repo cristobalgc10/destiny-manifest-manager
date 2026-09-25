@@ -124,4 +124,6 @@ def run_cycle(day: date, now=lambda: datetime.now(timezone.utc), fetch=fetch_sou
             _retry(observation, instant, str(exc), exc.retry_after_seconds)
         except (OSError, ValueError) as exc:
             _retry(observation, instant, str(exc))
+        except (AttributeError, KeyError, TypeError):
+            _retry(observation, instant, "unexpected_source_shape")
     return cycle

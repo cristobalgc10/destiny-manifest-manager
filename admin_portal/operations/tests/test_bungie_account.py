@@ -16,6 +16,17 @@ class LinkedAccountTests(TestCase):
         self.owner = get_user_model().objects.create_superuser("owner", password="test-password")
         self.client.force_login(self.owner)
 
+    @patch("admin_portal.operations.bungie_account._get_json")
+    def test_incomplete_three_class_profile_is_rejected(self, get_json):
+        from admin_portal.operations.bungie_account import link_account
+
+        get_json.side_effect = [
+            {"primaryMembershipId": "123", "destinyMemberships": [{"membershipType": 3, "membershipId": "123"}]},
+            {"characters": {"data": {"1": {"classType": 0}}}},
+        ]
+        with self.assertRaisesRegex(BungieDiagnosticError, "three_classes_required"):
+            link_account("api-key", "client-secret", {"access_token": "token"})
+
     def test_account_page_starts_distinct_oauth_flow_without_plaintext_secret(self):
         response = self.client.post("/admin/bungie/account/", {"action": "connect", "client_secret": "secret-value"})
         self.assertEqual(response.status_code, 302)

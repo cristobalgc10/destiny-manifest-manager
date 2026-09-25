@@ -81,8 +81,8 @@ def link_account(api_key: str, client_secret: str, token: dict) -> BungieAccount
         raise BungieDiagnosticError("characters_unavailable")
     classes = {str(row.get("classType")): str(character_id) for character_id, row in characters.items()
                if isinstance(row, dict) and row.get("classType") in (0, 1, 2) and str(character_id).isdigit()}
-    if not classes:
-        raise BungieDiagnosticError("no_characters")
+    if set(classes) != {"0", "1", "2"}:
+        raise BungieDiagnosticError("three_classes_required")
     with transaction.atomic():
         account, _ = BungieAccount.objects.select_for_update().get_or_create(pk=1)
         account.display_name = str(selected.get("displayName") or "")[:120]

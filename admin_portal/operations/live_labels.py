@@ -32,7 +32,7 @@ def enrich_preview(preview: dict, store=None) -> dict:
     ).fetchone()["available"]
     resolver = store if available else None
     for milestone in preview["activities"]:
-        milestone.update(_label(resolver, capture_id, "DestinyMilestoneDefinition", milestone["hash"]))
+        milestone.update(_label(resolver, capture_id, milestone.get("definition_table", "DestinyMilestoneDefinition"), milestone["hash"]))
         milestone["activities"] = [
             {"hash": key, **_label(resolver, capture_id, "DestinyActivityDefinition", key)}
             for key in milestone["activity_hashes"]

@@ -4,6 +4,7 @@
 {% with live_title="Actividades observadas" %}{% include "operations/_live_heading.html" %}{% endwith %}
 {% if preview %}
 <div class="live-intro"><p><strong>{{ preview.activities|length }} hitos o actividades</strong> observados {% if preview.sample %}por GetPublicMilestones{% else %}el {{ preview.reset_day }} en fuentes públicas y de la cuenta vinculada{% endif %}. Las fuentes no representan todas las actividades del juego.</p><p>Las fechas declaradas por Bungie no prueban la hora exacta del cambio. Las recompensas concretas requieren confirmación.</p></div>
+{% if not preview.sample %}<p class="context-line">Estado por fuente: {% for key, source in preview.sources.items %}{{ key }}: {% if source.status == 'published' and source.freshness == 'confirmed_current' %}reset confirmado{% elif source.status == 'published' %}Observado sin confirmar{% else %}pendiente{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 <div class="live-activity-list">
 {% for milestone in preview.activities %}
 <article class="panel live-activity" id="milestone-{{ milestone.hash }}">

@@ -41,6 +41,14 @@ class LiveProjectionTests(TestCase):
         result = project_source("milestones", json.dumps(document).encode(), 9, "public", date(2026, 9, 25))
         self.assertEqual(result.freshness, "confirmed_old")
 
+    def test_future_milestone_does_not_confirm_current_reset(self):
+        document = {"ErrorCode": 1, "Response": {"12": {
+            "startDate": "2026-09-27T17:00:00Z", "endDate": "2026-10-01T17:00:00Z",
+            "activities": [],
+        }}}
+        result = project_source("milestones", json.dumps(document).encode(), 9, "public", date(2026, 9, 25))
+        self.assertEqual(result.freshness, "observed_unconfirmed")
+
     def test_profile_activities_keep_character_class(self):
         document = {"ErrorCode": 1, "Response": {
             "characters": {"data": {"10": {"classType": 0}, "20": {"classType": 1}}},

@@ -3,7 +3,7 @@
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 
 PROCESSOR_VERSION = 1
@@ -49,7 +49,7 @@ def _milestones(payload: dict, boundary: datetime):
                 activities.append({"milestone_hash": str(key), "activity_hash": str(item.get("activityHash") or ""),
                                    "class_type": None,
                                    "data": item})
-    if starts and any(start >= boundary for start in starts):
+    if starts and any(boundary <= start < boundary + timedelta(days=1) for start in starts):
         return activities, "confirmed_current", "milestone_start_after_reset", dates
     if payload and len(ends) == len(payload) and all(end <= boundary for end in ends):
         return activities, "confirmed_old", "all_milestones_expired", dates
@@ -65,9 +65,12 @@ def _vendors(payload: dict):
     for key, vendor in vendors.items():
         if not isinstance(vendor, dict):
             continue
-        entries = sales.get(key, {}).get("saleItems", {})
+        sale_component = sales.get(key, {})
+        if not isinstance(sale_component, dict):
+            raise ValueError("Vendor sales malformed")
+        entries = sale_component.get("saleItems", {})
         if not isinstance(entries, dict):
-            entries = {}
+            raise ValueError("Vendor sale items malformed")
         sale_rows = []
         for sale_key, item in entries.items():
             if not isinstance(item, dict) or not isinstance(item.get("itemHash"), int):
@@ -133,7 +136,8 @@ def publish_projection(observation, projection: Projection) -> None:
                                     "vendor": row["vendor_hash"], "sales": [
                                         {key: item[key] for key in ("vendor_item_index", "vendor_sale_index", "item_hash",
                                                                "quantity", "costs", "override_next_refresh_at")}
-                                        for item in sales]}, sort_keys=True, separators=(",", ":"))
+                                        for item in sales], "full_sale_data": [item["data"] for item in sales]},
+                                   sort_keys=True, separators=(",", ":"))
             digest = hashlib.sha256((str(PROCESSOR_VERSION) + canonical).encode()).hexdigest()
             version, _ = LiveInventoryVersion.objects.get_or_create(
                 digest=digest, defaults={"processor_version": PROCESSOR_VERSION, "entries": sales})
