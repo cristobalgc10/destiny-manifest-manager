@@ -23,12 +23,12 @@
     {{ form.non_field_errors }}
     <div class="settings-switch">{{ form.enabled }} {{ form.enabled.label_tag }} {{ form.enabled.errors }}</div>
     <div class="settings-fields">
-      <div class="settings-field">{{ form.mode.label_tag }}{{ form.mode }}{{ form.mode.errors }}</div>
-      <div class="settings-field">{{ form.timezone.label_tag }}{{ form.timezone }}{{ form.timezone.errors }}</div>
-      <div class="settings-field">{{ form.interval_hours.label_tag }}{{ form.interval_hours }}{{ form.interval_hours.errors }}<small>Se usa con frecuencia por horas.</small></div>
-      <div class="settings-field">{{ form.minute.label_tag }}{{ form.minute }}{{ form.minute.errors }}<small>Minuto de cada comprobación por horas.</small></div>
-      <div class="settings-field settings-field--wide">{{ form.times.label_tag }}{{ form.times }}{{ form.times.errors }}<small>Se usa con frecuencia diaria o semanal. Ejemplo: 09:00, 21:00.</small></div>
-      <div class="settings-field settings-field--wide">{{ form.weekdays.label_tag }}{{ form.weekdays }}{{ form.weekdays.errors }}<small>Se usa solo con frecuencia semanal.</small></div>
+      <div class="settings-field settings-field--mode">{{ form.mode.label_tag }}{{ form.mode }}{{ form.mode.errors }}</div>
+      <div class="settings-field settings-field--zone">{{ form.timezone.label_tag }}{{ form.timezone }}{{ form.timezone.errors }}</div>
+      <div class="settings-field settings-field--interval">{{ form.interval_hours.label_tag }}{{ form.interval_hours }}{{ form.interval_hours.errors }}<small>Frecuencia por horas.</small></div>
+      <div class="settings-field settings-field--minute">{{ form.minute.label_tag }}{{ form.minute }}{{ form.minute.errors }}<small>Minuto de ejecución.</small></div>
+      <div class="settings-field settings-field--times">{{ form.times.label_tag }}{{ form.times }}{{ form.times.errors }}<small>Para frecuencia diaria o semanal. Ejemplo: 09:00, 21:00.</small></div>
+      <fieldset class="settings-field settings-field--weekdays"><legend>Días de la semana</legend>{{ form.weekdays }}{{ form.weekdays.errors }}<small>Solo para frecuencia semanal.</small></fieldset>
     </div>
     <button type="submit">Guardar horario</button>
   </form>

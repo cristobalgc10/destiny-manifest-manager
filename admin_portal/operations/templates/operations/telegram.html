@@ -13,14 +13,15 @@
   <form method="post">{% csrf_token %}
     {{ form.non_field_errors }}
     <div class="settings-switch">{{ form.enabled }} {{ form.enabled.label_tag }} {{ form.enabled.errors }}</div>
-    <div class="settings-field settings-destination">{{ form.chat_id.label_tag }}{{ form.chat_id }}{{ form.chat_id.errors }}<small>Identificador de chat o nombre de canal, por ejemplo @universo_destiny.</small></div>
-    <fieldset class="settings-alerts"><legend>Tipos de aviso</legend>
+    <div class="settings-telegram-grid"><div class="settings-telegram-connection">
+      <div class="settings-field settings-destination">{{ form.chat_id.label_tag }}{{ form.chat_id }}{{ form.chat_id.errors }}<small>Identificador de chat o nombre de canal, por ejemplo @universo_destiny.</small></div>
+      <details class="settings-advanced"{% if not configured or form.errors %} open{% endif %}><summary>{% if configured %}Cambiar token del bot{% else %}Añadir token del bot{% endif %}</summary><div class="settings-field">{{ form.token.label_tag }}{{ form.token }}{{ form.token.errors }}<small>{% if configured %}Deja el campo vacío para conservar el token actual.{% else %}Necesario para enviar avisos.{% endif %}</small></div></details>
+    </div><fieldset class="settings-alerts"><legend>Tipos de aviso</legend>
       <div class="settings-alert">{{ form.alert_failure }} {{ form.alert_failure.label_tag }} {{ form.alert_failure.errors }}<small>Fallos del Manifest y capturas de datos vivos pendientes más de una hora.</small></div>
       <div class="settings-alert">{{ form.alert_interruption }} {{ form.alert_interruption.label_tag }} {{ form.alert_interruption.errors }}<small>Tareas del Manifest interrumpidas.</small></div>
       <div class="settings-alert">{{ form.alert_low_space }} {{ form.alert_low_space.label_tag }} {{ form.alert_low_space.errors }}<small>Incidencias por espacio insuficiente.</small></div>
       <div class="settings-alert">{{ form.alert_success }} {{ form.alert_success.label_tag }} {{ form.alert_success.errors }}<small>Nuevas capturas del Manifest publicadas.</small></div>
-    </fieldset>
-    <details class="settings-advanced"{% if not configured or form.errors %} open{% endif %}><summary>{% if configured %}Cambiar token del bot{% else %}Añadir token del bot{% endif %}</summary><div class="settings-field">{{ form.token.label_tag }}{{ form.token }}{{ form.token.errors }}<small>{% if configured %}Deja el campo vacío para conservar el token actual.{% else %}Necesario para enviar avisos.{% endif %}</small></div></details>
+    </fieldset></div>
     <button type="submit">Guardar avisos</button>
   </form>
 </section>
