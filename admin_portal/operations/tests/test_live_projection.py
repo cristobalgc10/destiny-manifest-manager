@@ -1,0 +1,54 @@
+import json
+from datetime import date
+from pathlib import Path
+from unittest import TestCase
+
+from admin_portal.operations.live_projection import project_source
+
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "live_preview"
+
+
+class LiveProjectionTests(TestCase):
+    def test_public_sample_keeps_all_milestones_and_sales(self):
+        milestones = project_source("milestones", (FIXTURES / "milestones.json").read_bytes(), 2,
+                                    "public", date(2026, 9, 25))
+        vendors = project_source("vendors", (FIXTURES / "vendors.json").read_bytes(), 2,
+                                 "public", date(2026, 9, 25))
+        self.assertEqual(len({row["milestone_hash"] for row in milestones.activities}), 12)
+        self.assertEqual(sum(len(row["sales"]) for row in vendors.vendors), 19)
+        self.assertEqual(milestones.freshness, "observed_unconfirmed")
+        self.assertEqual(vendors.freshness, "observed_unconfirmed")
+        self.assertEqual(vendors.manifest_capture_id, 2)
+
+    def test_duplicate_item_hash_remains_two_sales_with_distinct_indexes(self):
+        document = {"ErrorCode": 1, "Response": {
+            "vendors": {"data": {"42": {"vendorHash": 42, "enabled": True, "nextRefreshDate": "2026-09-26T17:00:00Z"}}},
+            "sales": {"data": {"42": {"saleItems": {
+                "3": {"vendorItemIndex": 3, "itemHash": 7, "quantity": 1, "costs": []},
+                "7": {"vendorItemIndex": 7, "itemHash": 7, "quantity": 2, "costs": []},
+            }}}},
+        }}
+        result = project_source("vendors", json.dumps(document).encode(), 9, "public", date(2026, 9, 25))
+        self.assertEqual({sale["vendor_item_index"] for sale in result.vendors[0]["sales"]}, {3, 7})
+        self.assertEqual(result.freshness, "observed_unconfirmed")
+
+    def test_explicitly_expired_milestones_are_old(self):
+        document = {"ErrorCode": 1, "Response": {"12": {
+            "milestoneHash": 12, "startDate": "2026-09-23T17:00:00Z", "endDate": "2026-09-24T17:00:00Z",
+            "activities": [{"activityHash": 55}],
+        }}}
+        result = project_source("milestones", json.dumps(document).encode(), 9, "public", date(2026, 9, 25))
+        self.assertEqual(result.freshness, "confirmed_old")
+
+    def test_profile_activities_keep_character_class(self):
+        document = {"ErrorCode": 1, "Response": {
+            "characters": {"data": {"10": {"classType": 0}, "20": {"classType": 1}}},
+            "characterActivities": {"data": {
+                "10": {"availableActivities": [{"activityHash": 55}]},
+                "20": {"availableActivities": [{"activityHash": 66}]},
+            }},
+        }}
+        result = project_source("profile", json.dumps(document).encode(), 9, "profile", date(2026, 9, 25))
+        self.assertEqual([(row["activity_hash"], row["class_type"]) for row in result.activities],
+                         [("55", 0), ("66", 1)])

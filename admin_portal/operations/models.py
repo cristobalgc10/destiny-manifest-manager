@@ -177,6 +177,7 @@ class LiveActivity(models.Model):
     observation = models.ForeignKey(LiveObservation, on_delete=models.CASCADE, related_name="activities")
     activity_hash = models.CharField(max_length=20)
     milestone_hash = models.CharField(max_length=20, blank=True)
+    class_type = models.PositiveSmallIntegerField(null=True)
     data = models.JSONField(default=dict)
 
     class Meta:
@@ -207,5 +208,5 @@ class LiveSale(models.Model):
     data = models.JSONField(default=dict)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["vendor", "vendor_item_index"], name="one_live_vendor_sale_index")]
+        constraints = [models.UniqueConstraint(fields=["vendor", "vendor_sale_index"], name="one_live_vendor_sale_index")]
         indexes = [models.Index(fields=["item_hash", "vendor"]), models.Index(fields=["vendor_item_index", "vendor"])]

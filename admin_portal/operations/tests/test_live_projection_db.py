@@ -1,0 +1,24 @@
+import json
+from datetime import date
+
+from django.test import TestCase
+
+from admin_portal.operations.live_projection import project_source, publish_projection
+from admin_portal.operations.models import LiveCycle, LiveInventoryVersion, LiveObservation, LiveSale
+
+
+class ProjectionPersistenceTests(TestCase):
+    def test_two_sales_same_item_and_two_days_reuse_inventory_version(self):
+        original = json.dumps({"ErrorCode": 1, "Response": {
+            "vendors": {"data": {"42": {"vendorHash": 42, "enabled": True}}},
+            "sales": {"data": {"42": {"saleItems": {
+                "3": {"vendorItemIndex": 3, "itemHash": 7, "quantity": 1, "costs": []},
+                "7": {"vendorItemIndex": 7, "itemHash": 7, "quantity": 2, "costs": []},
+            }}}},
+        }}).encode()
+        for day in (date(2026, 9, 25), date(2026, 9, 26)):
+            cycle = LiveCycle.objects.create(reset_day=day)
+            observation = LiveObservation.objects.create(cycle=cycle, source="vendors", scope_key="public")
+            publish_projection(observation, project_source("vendors", original, 2, "public", day))
+        self.assertEqual(LiveSale.objects.count(), 4)
+        self.assertEqual(LiveInventoryVersion.objects.count(), 1)
