@@ -20,6 +20,9 @@ PORTAL_WRITE = (
     "operations_manifestschedule", "operations_auditevent", "operations_jobrequest",
     "operations_telegramsettings", "operations_notificationdelivery", "operations_loginattempt",
     "operations_bungiediagnosticrun",
+    "operations_bungieaccount", "operations_livecaptureschedule", "operations_livecycle",
+    "operations_liveobservation", "operations_livepublicationaudit", "operations_liveinventoryversion",
+    "operations_liveactivity", "operations_livevendor", "operations_livesale",
     "django_session",
 )
 
@@ -54,5 +57,9 @@ class Command(BaseCommand):
             cursor.execute(sql.SQL("GRANT UPDATE (last_login) ON TABLE auth_user TO {}").format(role))
             for table in PORTAL_WRITE:
                 cursor.execute(sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {} TO {}").format(sql.Identifier(table), role))
-            cursor.execute(sql.SQL("GRANT USAGE, SELECT ON SEQUENCE operations_auditevent_id_seq TO {}").format(role))
+            for table in ("operations_auditevent", "operations_livecycle", "operations_liveobservation",
+                          "operations_livepublicationaudit", "operations_liveinventoryversion",
+                          "operations_liveactivity", "operations_livevendor", "operations_livesale"):
+                cursor.execute(sql.SQL("GRANT USAGE, SELECT ON SEQUENCE {} TO {}").format(
+                    sql.Identifier(table + "_id_seq"), role))
         self.stdout.write("Restricted portal role provisioned")

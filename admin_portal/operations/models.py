@@ -103,3 +103,109 @@ class BungieDiagnosticRun(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
     report = models.JSONField()
+
+
+class BungieAccount(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    display_name = models.CharField(max_length=120, blank=True)
+    membership_type = models.PositiveSmallIntegerField(null=True)
+    membership_id = models.CharField(max_length=32, blank=True)
+    characters = models.JSONField(default=dict)
+    scopes = models.JSONField(default=list)
+    client_secret_ciphertext = models.TextField(blank=True)
+    access_ciphertext = models.TextField(blank=True)
+    refresh_ciphertext = models.TextField(blank=True)
+    access_expires_at = models.DateTimeField(null=True)
+    refresh_expires_at = models.DateTimeField(null=True)
+    refreshed_at = models.DateTimeField(null=True)
+    status = models.CharField(max_length=24, default="disconnected")
+    last_error = models.CharField(max_length=120, blank=True)
+
+
+class LiveCaptureSchedule(models.Model):
+    id = models.CharField(max_length=16, primary_key=True, default="live")
+    enabled = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class LiveCycle(models.Model):
+    reset_day = models.DateField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class LiveObservation(models.Model):
+    cycle = models.ForeignKey(LiveCycle, on_delete=models.PROTECT, related_name="observations")
+    source = models.CharField(max_length=32)
+    scope_key = models.CharField(max_length=32)
+    status = models.CharField(max_length=24, default="pending")
+    freshness = models.CharField(max_length=24, default="observed_unconfirmed")
+    freshness_reason = models.CharField(max_length=160, blank=True)
+    scheduled_at = models.DateTimeField(null=True)
+    first_attempt_at = models.DateTimeField(null=True)
+    last_attempt_at = models.DateTimeField(null=True)
+    first_valid_at = models.DateTimeField(null=True)
+    published_at = models.DateTimeField(null=True)
+    next_attempt_at = models.DateTimeField(null=True)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.CharField(max_length=160, blank=True)
+    original_sha256 = models.CharField(max_length=64, blank=True)
+    processor_version = models.PositiveSmallIntegerField(default=1)
+    manifest_capture_id = models.PositiveBigIntegerField(null=True)
+    declared_dates = models.JSONField(default=dict)
+    coverage = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["cycle", "source", "scope_key"], name="one_live_source_scope_per_day")]
+        indexes = [models.Index(fields=["source", "scope_key", "-published_at"])]
+
+
+class LivePublicationAudit(models.Model):
+    observation = models.ForeignKey(LiveObservation, on_delete=models.PROTECT, related_name="publications")
+    original_sha256 = models.CharField(max_length=64)
+    published_at = models.DateTimeField()
+    freshness = models.CharField(max_length=24)
+    manifest_capture_id = models.PositiveBigIntegerField(null=True)
+
+
+class LiveInventoryVersion(models.Model):
+    digest = models.CharField(max_length=64, unique=True)
+    processor_version = models.PositiveSmallIntegerField()
+    entries = models.JSONField(default=list)
+
+
+class LiveActivity(models.Model):
+    observation = models.ForeignKey(LiveObservation, on_delete=models.CASCADE, related_name="activities")
+    activity_hash = models.CharField(max_length=20)
+    milestone_hash = models.CharField(max_length=20, blank=True)
+    data = models.JSONField(default=dict)
+
+    class Meta:
+        indexes = [models.Index(fields=["activity_hash", "observation"])]
+
+
+class LiveVendor(models.Model):
+    observation = models.ForeignKey(LiveObservation, on_delete=models.CASCADE, related_name="vendors")
+    vendor_hash = models.CharField(max_length=20)
+    enabled = models.BooleanField(null=True)
+    location_index = models.IntegerField(null=True)
+    next_refresh_at = models.DateTimeField(null=True)
+    inventory_version = models.ForeignKey(LiveInventoryVersion, null=True, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["observation", "vendor_hash"], name="one_live_vendor_per_observation")]
+        indexes = [models.Index(fields=["vendor_hash", "observation"])]
+
+
+class LiveSale(models.Model):
+    vendor = models.ForeignKey(LiveVendor, on_delete=models.CASCADE, related_name="sales")
+    vendor_item_index = models.IntegerField()
+    vendor_sale_index = models.IntegerField(null=True)
+    item_hash = models.CharField(max_length=20)
+    quantity = models.IntegerField(null=True)
+    costs = models.JSONField(default=list)
+    override_next_refresh_at = models.DateTimeField(null=True)
+    data = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["vendor", "vendor_item_index"], name="one_live_vendor_sale_index")]
+        indexes = [models.Index(fields=["item_hash", "vendor"]), models.Index(fields=["vendor_item_index", "vendor"])]
