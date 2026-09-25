@@ -1,7 +1,14 @@
 <script>
+  import { onMount } from 'svelte';
+  import { observationCurrent } from '$lib/home.js';
   import { formatDetailDate } from '$lib/home-format.js';
   import '../../home.css';
   export let data;
+  let now = new Date();
+  onMount(() => {
+    const interval = setInterval(() => now = new Date(), 30_000);
+    return () => clearInterval(interval);
+  });
   $: locale = data.locale;
   $: activity = data.activity;
   $: t = locale === 'es'
@@ -28,7 +35,7 @@
       <div class="home-detail-title">{#if activity.icon}<img src={activity.icon} alt="" />{/if}<h1>{activity.name}</h1></div>
       <p>{t.source}: {activity.scope === 'public' ? t.public : t.account} · {t.observed}: {date(activity.observed_at)}</p>
     </header>
-    {#if !activity.current_cycle}<p class="home-notice">{t.stale}</p>{:else if activity.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
+    {#if !observationCurrent(activity, null, now)}<p class="home-notice">{t.stale}</p>{:else if activity.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
     <div class="home-detail-grid">
       <section><span>{t.start}</span><strong>{date(activity.start_date)}</strong></section>
       <section><span>{t.end}</span><strong>{date(activity.end_date)}</strong></section>

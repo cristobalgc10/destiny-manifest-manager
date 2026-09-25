@@ -1,6 +1,18 @@
 const WEEKEND_XUR = '2190858386';
 const VENDOR_PRIORITY = ['307884248', '69482069', '1990023985'];
 
+function resetDay(now) {
+  const day = new Date(now);
+  if (day.getUTCHours() < 17) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
+export function observationCurrent(row, home, now) {
+  const observedDay = row?.reset_day ?? home?.reset_day ??
+    (row?.observed_at ? resetDay(new Date(row.observed_at)) : null);
+  return row?.current_cycle === true && (!observedDay || observedDay === resetDay(now));
+}
+
 export function nextResets(now) {
   const daily = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 17));
   if (daily <= now) daily.setUTCDate(daily.getUTCDate() + 1);
@@ -19,8 +31,8 @@ function weekendWindow(now) {
 export function selectHome(data, now) {
   const vendors = data?.vendors ?? [];
   const available = vendors.filter((vendor) => vendor.enabled === true && vendor.sales?.length);
-  const xur = available.find((vendor) => vendor.hash === WEEKEND_XUR && vendor.current_cycle &&
-    vendor.sales.some((sale) => sale.current_cycle));
+  const xur = available.find((vendor) => vendor.hash === WEEKEND_XUR && observationCurrent(vendor, data, now) &&
+    vendor.sales.some((sale) => observationCurrent(sale, data, now)));
   const ranked = [...available].sort((a, b) => {
     const rankA = VENDOR_PRIORITY.indexOf(a.hash);
     const rankB = VENDOR_PRIORITY.indexOf(b.hash);

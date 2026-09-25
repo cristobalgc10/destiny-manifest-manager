@@ -1,24 +1,33 @@
 <script>
   import { onMount } from 'svelte';
   import { invalidateAll } from '$app/navigation';
-  import { nextResets, selectHome } from '$lib/home.js';
+  import { nextResets, observationCurrent, selectHome } from '$lib/home.js';
   import './home.css';
 
   export let data;
 
-  let now = new Date(data.home?.generated_at ?? Date.now());
+  let now = new Date();
   $: locale = data.locale;
   $: home = data.home;
   $: selection = selectHome(home, now);
   $: resets = nextResets(now);
-  $: currentSources = selection.sources.filter((source) => source.status === 'published').length;
+  $: currentSources = selection.sources.filter((source) => source.status === 'published' && observationCurrent(source, home, now)).length;
   $: sourceCount = selection.sources.length;
 
   onMount(() => {
     now = new Date();
     const interval = setInterval(() => now = new Date(), 30_000);
     const refresh = setInterval(() => invalidateAll(), 300_000);
-    return () => { clearInterval(interval); clearInterval(refresh); };
+    let boundaryTimer;
+    function refreshAtReset() {
+      boundaryTimer = setTimeout(() => {
+        now = new Date();
+        invalidateAll();
+        refreshAtReset();
+      }, nextResets(new Date()).daily - new Date() + 1000);
+    }
+    refreshAtReset();
+    return () => { clearInterval(interval); clearInterval(refresh); clearTimeout(boundaryTimer); };
   });
 
   const words = {
@@ -138,7 +147,7 @@
             <span class="milestone-main"><strong>{activity.name_missing ? `${t.unknown} · ${activity.hash}` : activity.name}</strong><small>{t.ends} · {displayDate(activity.end_date)}</small></span>
             <span class="milestone-arrow" aria-hidden="true">↗</span>
           </a>
-          <p class="home-provenance" class:old={!activity.current_cycle}>{!activity.current_cycle ? t.stale : activity.freshness === 'observed_unconfirmed' ? t.unconfirmed : origin(activity)} · {t.observed} {displayDate(activity.observed_at)} · {t.manifest} #{activity.manifest_capture_id}</p>
+          <p class="home-provenance" class:old={!observationCurrent(activity, home, now)}>{!observationCurrent(activity, home, now) ? t.stale : activity.freshness === 'observed_unconfirmed' ? t.unconfirmed : origin(activity)} · {t.observed} {displayDate(activity.observed_at)} · {t.manifest} #{activity.manifest_capture_id}</p>
         {:else}
           <p class="home-empty">{t.noActivities}</p>
         {/each}
@@ -153,14 +162,14 @@
             <div><span class="featured-vendor-code">VENDOR / {vendor.hash}</span><h3>{vendor.name_missing ? `${t.unknown} · ${vendor.hash}` : vendor.name}</h3><p>{vendor.sales.length} {t.offers} · {origin(vendor)}</p></div>
             <a href={`/vendors/${vendor.hash}?lang=${locale}`} aria-label={`${t.details}: ${vendor.name}`}>↗</a>
           </div>
-          <p class="home-provenance" class:old={!vendor.current_cycle}>{!vendor.current_cycle ? t.stale : vendor.freshness === 'observed_unconfirmed' ? t.unconfirmed : origin(vendor)} · {t.observed} {displayDate(vendor.observed_at)} · {t.manifest} #{vendor.manifest_capture_id}</p>
+          <p class="home-provenance" class:old={!observationCurrent(vendor, home, now)}>{!observationCurrent(vendor, home, now) ? t.stale : vendor.freshness === 'observed_unconfirmed' ? t.unconfirmed : origin(vendor)} · {t.observed} {displayDate(vendor.observed_at)} · {t.manifest} #{vendor.manifest_capture_id}</p>
           <div class="featured-stock-label"><span>{t.stock}</span><small>01—{String(Math.min(vendor.sales.length, 6)).padStart(2, '0')}</small></div>
           <div class="featured-stock">
             {#each vendor.sales.slice(0, 6) as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
               <div class="stock-row">
                 <span class="stock-icon">{#if sale.icon}<img src={sale.icon} alt="" />{:else}<span aria-hidden="true">✦</span>{/if}</span>
                 <span class="stock-main"><strong>{sale.name_missing ? sale.item_hash : sale.name}</strong><small>{sale.costs.length ? sale.costs.map((cost) => `${cost.quantity ?? '?'} ${cost.name}`).join(' · ') : t.noCost}</small></span>
-                {#if sale.account_observed}<span class="stock-account" title={t.account}>◈</span>{/if}
+                <span class="stock-meta" class:old={!observationCurrent(sale, home, now)}>{!observationCurrent(sale, home, now) ? t.stale : sale.freshness === "observed_unconfirmed" ? t.unconfirmed : origin(sale)} | {t.observed} {displayDate(sale.observed_at)}</span>
                 {#if !sale.current_cycle}<span class="stock-account old" title={t.stale}>◷</span>{/if}
               </div>
             {/each}

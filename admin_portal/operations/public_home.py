@@ -64,6 +64,7 @@ def project_public_home(observations, now: datetime, locale: str, label) -> dict
         current_cycle = row.cycle.reset_day == current_day
         origin = {"source": source, "scope": "public" if scope == "public" else "account",
                   "observed_at": observed_at, "freshness": row.freshness, "current_cycle": current_cycle,
+                  "reset_day": row.cycle.reset_day.isoformat(),
                   "manifest_capture_id": row.manifest_capture_id}
         sources.append({**origin, "status": "published" if current_cycle else "stale"})
         for activity in row.activities.all():
@@ -118,7 +119,8 @@ def project_public_home(observations, now: datetime, locale: str, label) -> dict
         sale_groups = {}
         for sale in vendor["sales"]:
             key = (sale["index"], sale["item_hash"], sale["quantity"],
-                   tuple((cost["item_hash"], cost["quantity"]) for cost in sale["costs"]))
+                   tuple((cost["item_hash"], cost["quantity"]) for cost in sale["costs"]),
+                   sale["reset_day"], sale["freshness"])
             if key not in sale_groups:
                 sale_groups[key] = sale
             else:

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextResets, selectHome } from '../src/lib/home.js';
+import { nextResets, selectHome, observationCurrent } from '../src/lib/home.js';
 
 const at = (value) => new Date(value);
 
@@ -11,6 +11,22 @@ test('daily and weekly clocks are separate before and at Tuesday reset', () => {
   assert.deepEqual(nextResets(at('2026-09-29T17:00:00Z')), {
     daily: at('2026-09-30T17:00:00Z'), weekly: at('2026-10-06T17:00:00Z')
   });
+});
+
+test('a retained payload becomes old as soon as the reset arrives', () => {
+  const home = { reset_day: '2026-09-28', vendors: [], activities: [], sources: [] };
+  const row = { current_cycle: true };
+  assert.equal(observationCurrent(row, home, at('2026-09-29T16:59:59Z')), true);
+  assert.equal(observationCurrent(row, home, at('2026-09-29T17:00:00Z')), false);
+});
+
+test('weekend Xur cannot stay featured as current across a retained reset', () => {
+  const xur = { hash: '2190858386', enabled: true, current_cycle: true,
+    sales: [{ item_hash: '1', current_cycle: true }] };
+  const banshee = { hash: '307884248', enabled: true, current_cycle: true,
+    sales: [{ item_hash: '2', current_cycle: true }] };
+  const data = { reset_day: '2026-09-24', vendors: [xur, banshee], activities: [], sources: [] };
+  assert.equal(selectHome(data, at('2026-09-25T17:00:00Z')).featuredVendor.hash, '307884248');
 });
 
 test('Friday boundary opens the weekend window only at 17 UTC', () => {

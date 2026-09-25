@@ -62,6 +62,9 @@
 .stock-main{min-width:0;display:flex;flex-direction:column;gap:5px}
 .stock-main strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stock-main small{font-size:10px;color:#9caeaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stock-row{flex-wrap:wrap}
+.stock-meta{flex-basis:100%;margin-left:49px;font-size:10px;line-height:1.35;color:#a8b8b3}
+.stock-meta.old{color:#dda16f}
 .stock-account{margin-left:auto;color:#d8b876}
 .stock-account.old{color:#dda16f}
 .featured-stock+.home-provenance{margin-top:12px}

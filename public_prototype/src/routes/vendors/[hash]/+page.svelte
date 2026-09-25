@@ -1,7 +1,14 @@
 <script>
+  import { onMount } from 'svelte';
+  import { observationCurrent } from '$lib/home.js';
   import { formatDetailDate } from '$lib/home-format.js';
   import '../../home.css';
   export let data;
+  let now = new Date();
+  onMount(() => {
+    const interval = setInterval(() => now = new Date(), 30_000);
+    return () => clearInterval(interval);
+  });
   $: locale = data.locale;
   $: vendor = data.vendor;
   $: t = locale === 'es'
@@ -28,16 +35,17 @@
       <div class="home-detail-title">{#if vendor.icon}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
       <p>{t.source}: {vendor.scope === 'public' ? t.public : t.account} · {t.observed}: {date(vendor.observed_at)}</p>
     </header>
-    {#if !vendor.current_cycle}<p class="home-notice">{t.stale}</p>{:else if vendor.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
+    {#if !observationCurrent(vendor, null, now)}<p class="home-notice">{t.stale}</p>{:else if vendor.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
     <section class="home-detail-section"><p class="section-kicker">DESTINY VENDOR / {vendor.hash}</p><h2>{t.inventory} <span>{vendor.sales.length}</span></h2>
       <div class="home-detail-sales">
         {#each vendor.sales as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
           <article class="home-detail-sale">
             <div class="home-detail-sale-head">{#if sale.icon}<img src={sale.icon} alt="" />{/if}<div><strong>{sale.name}</strong><small>{sale.item_hash}</small></div></div>
             <p>{t.cost}: {sale.costs.length ? sale.costs.map((cost) => `${cost.quantity ?? '?'} ${cost.name}`).join(' · ') : t.noCost}</p>
+            <p>{t.observed}: {date(sale.observed_at)} | {sale.scope === "public" ? t.public : t.account}</p>
             {#if sale.class_variants?.length}<p>{t.class}: {sale.class_variants.join(', ')}</p>{/if}
             {#if sale.account_observed}<span class="home-detail-origin">{t.accountSale}</span>{/if}
-            {#if !sale.current_cycle}<span class="home-detail-origin old">{t.stale}</span>{/if}
+            {#if !observationCurrent(sale, null, now)}<span class="home-detail-origin old">{t.stale}</span>{/if}
           </article>
         {/each}
       </div>
