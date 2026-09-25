@@ -4,11 +4,11 @@
 {% with live_title="Datos vivos" %}{% include "operations/_live_heading.html" %}{% endwith %}
 {% if preview %}
 <div class="live-metrics">
-  <a class="live-metric" href="/admin/live/activities/"><small>Hitos observados</small><strong>{{ preview.activities|length }}</strong><span>Algunos contienen actividades. No es el catálogo completo.</span></a>
-  <a class="live-metric" href="/admin/live/vendors/"><small>Vendedores observados</small><strong>{{ preview.vendors|length }}</strong><span>Inventario público de Xûr en la muestra.</span></a>
-  <a class="live-metric" href="/admin/live/history/"><small>{% if preview.sample %}Consultas registradas{% else %}Fuentes del día{% endif %}</small><strong>{{ preview.observations|length }}</strong><span>Una observación por fuente, alcance y día.</span></a>
+  <a class="live-metric" href="/admin/live/activities/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}"><small>Hitos observados</small><strong>{{ preview.activities|length }}</strong><span>Algunos contienen actividades. No es el catálogo completo.</span></a>
+  <a class="live-metric" href="/admin/live/vendors/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}"><small>Vendedores observados</small><strong>{{ preview.vendors|length }}</strong><span>{% if preview.sample %}Inventario público de Xûr en la muestra.{% else %}Ofertas observadas en fuentes públicas y cuenta vinculada.{% endif %}</span></a>
+  <a class="live-metric" href="/admin/live/history/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}"><small>{% if preview.sample %}Consultas registradas{% else %}Fuentes del día{% endif %}</small><strong>{{ preview.observations|length }}</strong><span>Una observación por fuente, alcance y día.</span></a>
 </div>
-<section class="panel"><div class="panel-header"><h2>Fuentes {% if preview.sample %}de esta muestra{% else %}del reset {{ preview.reset_day }}{% endif %}</h2><a href="/admin/live/history/">Ver historial</a></div>
+<section class="panel"><div class="panel-header"><h2>Fuentes {% if preview.sample %}de esta muestra{% else %}del reset {{ preview.reset_day }}{% endif %}</h2><a href="/admin/live/history/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}">Ver historial</a></div>
   <div class="live-source-grid">
     {% for key, source in preview.sources.items %}<div class="live-source"><span class="eyebrow">{{ source.scope|default:'public' }}</span><strong>{{ key }}</strong><p>{% if source.observed_at %}Recibida {{ source.observed_at }}{% else %}Pendiente{% endif %}</p><p>{% if source.status == 'pending' %}Pendiente{% elif source.freshness == 'confirmed_current' %}Reset confirmado{% elif source.freshness %}Observado sin confirmar{% endif %}</p>{% if source.last_valid_at %}<p>Último dato válido: {{ source.last_valid_at }} · {{ source.last_valid_age_days }} día(s) de antigüedad</p>{% endif %}<code>SHA-256 {{ source.sha256 }}</code></div>{% endfor %}
   </div>

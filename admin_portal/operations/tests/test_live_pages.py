@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "admin_portal.settings")
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-secret")
@@ -15,6 +16,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory, SimpleTestCase
+from django.template.loader import render_to_string
 from django.urls import resolve
 
 from admin_portal.operations.live_preview import PreviewError
@@ -92,6 +94,63 @@ class LivePageTests(SimpleTestCase):
             with patch("admin_portal.operations.views.enrich_preview", side_effect=AssertionError("unneeded Manifest lookup")):
                 response = resolve(path).func(request_for(path, SimpleNamespace(is_authenticated=True, is_staff=True)))
             self.assertEqual(response.status_code, 200)
+
+    def test_live_tabs_preserve_selected_reset_day(self):
+        from admin_portal.operations.live_preview import load_preview
+
+        preview = load_preview()
+        preview["sample"] = False
+        preview["reset_day"] = date(2026, 9, 24)
+        request = RequestFactory().get("/admin/live/?day=2026-09-24")
+        request.user = SimpleNamespace(is_authenticated=True, is_staff=True)
+        request.resolver_match = resolve("/admin/live/")
+        html = render_to_string("operations/_live_heading.html", {
+            "preview": preview, "request": request, "live_title": "Datos vivos",
+            "schedule": SimpleNamespace(enabled=True),
+        })
+        for path in ROUTES:
+            self.assertIn(f'href="{path}?day=2026-09-24"', html)
+
+    def test_live_tabs_preserve_day_without_a_capture(self):
+        request = RequestFactory().get("/admin/live/?day=2026-09-23")
+        request.user = SimpleNamespace(is_authenticated=True, is_staff=True)
+        request.resolver_match = resolve("/admin/live/")
+        html = render_to_string("operations/_live_heading.html", {
+            "request": request, "live_title": "Datos vivos", "live_missing": date(2026, 9, 23),
+        })
+        for path in ROUTES:
+            self.assertIn(f'href="{path}?day=2026-09-23"', html)
+
+    def test_real_capture_summary_does_not_describe_old_xur_sample(self):
+        from admin_portal.operations.live_preview import load_preview
+
+        preview = load_preview()
+        preview["sample"] = False
+        preview["reset_day"] = date(2026, 9, 24)
+        request = request_for("/admin/live/", SimpleNamespace(is_authenticated=True, is_staff=True))
+        html = render_to_string("operations/live_overview.html", {
+            "preview": preview, "request": request, "live_title": "Datos vivos",
+            "schedule": SimpleNamespace(enabled=True),
+        })
+        self.assertNotIn("Inventario público de Xûr en la muestra", html)
+        self.assertIn("Ofertas observadas", html)
+
+    def test_overview_links_preserve_selected_reset_day(self):
+        from admin_portal.operations.live_preview import load_preview
+
+        preview = load_preview()
+        preview["sample"] = False
+        preview["reset_day"] = date(2026, 9, 24)
+        request = RequestFactory().get("/admin/live/?day=2026-09-24")
+        request.user = SimpleNamespace(is_authenticated=True, is_staff=True)
+        request.resolver_match = resolve("/admin/live/")
+        html = render_to_string("operations/live_overview.html", {
+            "preview": preview, "request": request, "live_title": "Datos vivos",
+            "schedule": SimpleNamespace(enabled=True),
+        })
+        for path, count in (("/admin/live/activities/", 2), ("/admin/live/vendors/", 2),
+                            ("/admin/live/history/", 3)):
+            self.assertEqual(html.count(f'href="{path}?day=2026-09-24"'), count)
 
 
 class ManifestLabelTests(SimpleTestCase):
