@@ -11,7 +11,7 @@ from .models import LiveCaptureRequest, LiveCaptureSchedule
 def tick(instant: datetime | None = None) -> None:
     instant = instant or datetime.now(timezone.utc)
     with transaction.atomic():
-        request = LiveCaptureRequest.objects.select_for_update(skip_locked=True).filter(status="queued").order_by("requested_at").first()
+        request = LiveCaptureRequest.objects.select_for_update(skip_locked=True).filter(status__in=("queued", "running")).order_by("requested_at").first()
         if request:
             request.status = "running"
             request.save(update_fields=["status"])

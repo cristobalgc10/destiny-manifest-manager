@@ -51,6 +51,7 @@ services:
       PGPASSWORD: ${PORTAL_DB_PASSWORD:?Set PORTAL_DB_PASSWORD in .env}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
       TELEGRAM_ENCRYPTION_KEY: ${TELEGRAM_ENCRYPTION_KEY:?Set TELEGRAM_ENCRYPTION_KEY in .env}
+      BUNGIE_OAUTH_ENCRYPTION_KEY: ${BUNGIE_OAUTH_ENCRYPTION_KEY:?Set BUNGIE_OAUTH_ENCRYPTION_KEY in .env}
       BUNGIE_API_KEY: ${BUNGIE_API_KEY:?Set BUNGIE_API_KEY in .env}
       BUNGIE_OAUTH_CLIENT_ID: "50182"
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
@@ -74,3 +75,25 @@ services:
       interval: 30s
       timeout: 8s
       retries: 3
+
+  live-worker:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: manifest
+      PGUSER: manifest
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      BUNGIE_API_KEY: ${BUNGIE_API_KEY:?Set BUNGIE_API_KEY in .env}
+      BUNGIE_OAUTH_CLIENT_ID: "50182"
+      BUNGIE_OAUTH_ENCRYPTION_KEY: ${BUNGIE_OAUTH_ENCRYPTION_KEY:?Set BUNGIE_OAUTH_ENCRYPTION_KEY in .env}
+      DATA_DIR: /data
+    volumes:
+      - ${MANIFEST_DATA_DIR:?Set MANIFEST_DATA_DIR to an absolute path on the mini PC}:/data
+    entrypoint: ["python"]
+    command: ["manage.py", "capture_live"]
