@@ -33,7 +33,7 @@
         <a href="/admin/live/activities/" {% if request.resolver_match.url_name == 'portal_live_activities' %}aria-current="page"{% endif %}>Actividades</a>
         <a href="/admin/live/vendors/" {% if request.resolver_match.url_name == 'portal_live_vendors' %}aria-current="page"{% endif %}>Vendedores</a>
         <a href="/admin/live/history/" {% if request.resolver_match.url_name == 'portal_live_history' %}aria-current="page"{% endif %}>Historial</a>
-        {% if request.user.is_superuser %}<a href="/admin/bungie/connect/" {% if request.resolver_match.url_name == 'portal_bungie_connect' or request.resolver_match.url_name == 'portal_bungie_report' %}aria-current="page"{% endif %}>Diagnóstico Bungie</a>{% endif %}
+        {% if request.user.is_superuser %}<a href="/admin/bungie/account/" {% if request.resolver_match.url_name == 'portal_bungie_account' %}aria-current="page"{% endif %}>Cuenta Bungie</a><a href="/admin/bungie/connect/" {% if request.resolver_match.url_name == 'portal_bungie_connect' or request.resolver_match.url_name == 'portal_bungie_report' %}aria-current="page"{% endif %}>Diagnóstico Bungie</a>{% endif %}
         <span class="admin-nav-label">Configuración</span>
         <a href="/admin/schedule/" {% if request.resolver_match.url_name == 'portal_schedule' %}aria-current="page"{% endif %}>Horario</a>
         <a href="/admin/telegram/" {% if request.resolver_match.url_name == 'portal_telegram' %}aria-current="page"{% endif %}>Telegram</a>

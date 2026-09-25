@@ -1,0 +1,23 @@
+{% extends "operations/base.html" %}
+{% block title %}Cuenta Bungie · Universo Destiny{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="page-kicker">Datos vivos / Origen</p><h1>Cuenta Bungie</h1></div></div>
+<section class="panel">
+  {% if account and account.status == "connected" %}
+    <h2>{{ account.display_name|default:"Cuenta vinculada" }}</h2>
+    <p>Estado: conectada · Plataforma: {{ account.membership_type }} · Clases: {{ account.characters|length }}</p>
+    <p>Última renovación: {{ account.refreshed_at|date:"Y-m-d H:i T" }} · Caduca: {{ account.refresh_expires_at|date:"Y-m-d H:i T" }}</p>
+  {% elif account and account.status == "requires_reconnect" %}
+    <p class="notice notice--error">La cuenta requiere reconexión.</p>
+  {% else %}
+    <p>Cuenta desvinculada.</p>
+  {% endif %}
+  {% if account and account.last_error %}<p>Último error: {{ account.last_error }}</p>{% endif %}
+  <form method="post" autocomplete="off">{% csrf_token %}
+    <input type="hidden" name="action" value="connect">
+    <p>{{ form.client_secret.label_tag }} {{ form.client_secret }} {{ form.client_secret.errors }}</p>
+    <button type="submit">{% if account and account.status == "connected" %}Reconectar{% else %}Vincular{% endif %}</button>
+  </form>
+  {% if account and account.status != "disconnected" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="disconnect"><button type="submit">Desvincular</button></form>{% endif %}
+</section>
+{% endblock %}

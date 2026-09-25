@@ -21,6 +21,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .bungie_diagnostic import BungieDiagnosticError, run_diagnostic
+from .bungie_account import link_account
 from .explorer import capture_context
 from .forms import BungieDiagnosticConnectForm
 from .models import BungieDiagnosticRun
@@ -31,6 +32,7 @@ AUTHORIZE_URL = "https://www.bungie.net/en/oauth/authorize"
 TOKEN_URL = "https://www.bungie.net/platform/app/oauth/token/"
 STATE_KEY = "bungie_probe_state"
 SECRET_KEY = "bungie_probe_secret"
+PURPOSE_KEY = "bungie_oauth_purpose"
 ERRORS = {
     "denied": "Se requiere una sesión administrativa.",
     "expired": "La autorización ha caducado o no coincide con esta sesión.",
@@ -56,24 +58,43 @@ def _error_redirect(reason: str):
     return redirect(reverse("portal_bungie_connect") + "?error=" + reason)
 
 
-def _consume_pending(session) -> tuple[str | None, str | None]:
+def _consume_pending_with_purpose(session) -> tuple[str | None, str | None, str | None]:
     """Consume state and encrypted secret under a row lock before any API call."""
     if not session.session_key:
-        return None, None
+        return None, None, None
     with transaction.atomic():
         saved = Session.objects.select_for_update().filter(session_key=session.session_key).first()
         if saved is None:
-            return None, None
+            return None, None, None
         data = saved.get_decoded()
         expected = data.pop(STATE_KEY, None)
         encrypted = data.pop(SECRET_KEY, None)
-        if expected is not None or encrypted is not None:
+        purpose = data.pop(PURPOSE_KEY, None)
+        if expected is not None or encrypted is not None or purpose is not None:
             saved.session_data = session.encode(data)
             saved.save(update_fields=["session_data"])
     session.pop(STATE_KEY, None)
     session.pop(SECRET_KEY, None)
+    session.pop(PURPOSE_KEY, None)
     session.modified = False  # The locked row already contains the consumed state.
+    return expected, encrypted, purpose
+
+
+def _consume_pending(session) -> tuple[str | None, str | None]:
+    expected, encrypted, _ = _consume_pending_with_purpose(session)
     return expected, encrypted
+
+
+def _start_connect(request, client_secret: str, purpose: str):
+    encrypted = _fernet().encrypt(client_secret.encode("utf-8"))
+    state = secrets.token_urlsafe(32)
+    request.session[STATE_KEY] = state
+    request.session[SECRET_KEY] = encrypted.decode("ascii")
+    request.session[PURPOSE_KEY] = purpose
+    request.session.set_expiry(600)
+    return redirect(AUTHORIZE_URL + "?" + urlencode({
+        "response_type": "code", "client_id": settings.BUNGIE_OAUTH_CLIENT_ID, "state": state,
+    }))
 
 
 def exchange_code(code: str, client_secret: str) -> dict:
@@ -117,18 +138,7 @@ def connect_page(request):
         if not settings.BUNGIE_API_KEY or not settings.BUNGIE_OAUTH_CLIENT_ID:
             return render(request, "operations/bungie_connect.html",
                           {"form": form, "error": "La conexión Bungie no está configurada."}, status=503)
-        try:
-            encrypted = _fernet().encrypt(form.cleaned_data["client_secret"].encode("utf-8"))
-        except (ValueError, TypeError) as exc:
-            raise BungieDiagnosticError("encryption_unavailable") from exc
-        state = secrets.token_urlsafe(32)
-        request.session[STATE_KEY] = state
-        request.session[SECRET_KEY] = encrypted.decode("ascii")
-        request.session.set_expiry(600)
-        return redirect(AUTHORIZE_URL + "?" + urlencode({
-            "response_type": "code", "client_id": settings.BUNGIE_OAUTH_CLIENT_ID,
-            "state": state,
-        }))
+        return _start_connect(request, form.cleaned_data["client_secret"], "diagnostic")
     return render(request, "operations/bungie_connect.html", {
         "form": form, "error": ERRORS.get(request.GET.get("error")),
     })
@@ -144,7 +154,7 @@ def callback_page(request):
     if denied is not None:
         return _error_redirect("denied")
     try:
-        expected, encrypted = _consume_pending(request.session)
+        expected, encrypted, purpose = _consume_pending_with_purpose(request.session)
     except Exception:
         return _error_redirect("failed")
     supplied = request.GET.get("state", "")
@@ -158,6 +168,11 @@ def callback_page(request):
     try:
         client_secret = _fernet().decrypt(encrypted.encode("ascii")).decode("utf-8")
         token = exchange_code(code, client_secret)
+        if purpose == "link":
+            link_account(settings.BUNGIE_API_KEY, client_secret, token)
+            return redirect("portal_bungie_account")
+        if purpose not in (None, "diagnostic"):
+            return _error_redirect("failed")
         report = run_diagnostic(settings.BUNGIE_API_KEY, token["access_token"])
         current = capture_context()
         capture = current.get("capture") if current else None
@@ -171,6 +186,33 @@ def callback_page(request):
         client_secret = None
         token = None
     return redirect(reverse("portal_bungie_report", args=[saved.pk]))
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def account_page(request):
+    denied = _administrator(request)
+    if denied is not None:
+        return denied
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "disconnect":
+            from .models import BungieAccount
+            BungieAccount.objects.filter(pk=1).update(
+                status="disconnected", client_secret_ciphertext="", access_ciphertext="",
+                refresh_ciphertext="", membership_id="", characters={}, display_name="",
+            )
+            return redirect("portal_bungie_account")
+        if action == "connect":
+            form = BungieDiagnosticConnectForm(request.POST)
+            if form.is_valid():
+                return _start_connect(request, form.cleaned_data["client_secret"], "link")
+    else:
+        form = BungieDiagnosticConnectForm()
+    from .models import BungieAccount
+    return render(request, "operations/bungie_account.html", {
+        "account": BungieAccount.objects.filter(pk=1).first(), "form": form,
+    })
 
 
 @never_cache
