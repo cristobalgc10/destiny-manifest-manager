@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -48,3 +48,30 @@ class DetailEndpointTests(TestCase):
         route = resolve(request.path)
         response = route.func(request, **route.kwargs)
         self.assertEqual(response.status_code, 400)
+
+    @patch("admin_portal.operations.public_detail_view.build_public_detail")
+    def test_historical_activity_day_is_forwarded_and_validated(self, build):
+        build.return_value = {"schema_version": 1, "hash": "12", "reset_day": "2026-09-24"}
+        request = RequestFactory().get("/api/public/activities/12/?day=2026-09-24")
+        route = resolve(request.path)
+        response = route.func(request, **route.kwargs)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(build.call_args.kwargs["day"], date(2026, 9, 24))
+        for path in ("/api/public/activities/12/?day=2026-9-24",
+                     "/api/public/vendors/12/?day=2026-09-24"):
+            request = RequestFactory().get(path)
+            route = resolve(request.path)
+            self.assertEqual(route.func(request, **route.kwargs).status_code, 400)
+
+    @patch("admin_portal.operations.public_detail._project")
+    @patch("admin_portal.operations.public_detail.LiveObservation")
+    def test_historical_detail_reads_published_milestone_from_requested_day(self, observation_model, project):
+        from admin_portal.operations.public_detail import build_public_detail
+        row = SimpleNamespace()
+        observation_model.objects.filter.return_value.order_by.return_value.first.return_value = row
+        project.return_value = {"activities": [{"hash": "12", "reset_day": "2026-09-24"}]}
+        result = build_public_detail("activities", "12", datetime(2026, 9, 26, tzinfo=timezone.utc),
+                                     "es", day=date(2026, 9, 24))
+        self.assertEqual(result["reset_day"], "2026-09-24")
+        self.assertEqual(observation_model.objects.filter.call_args.kwargs["cycle__reset_day"], date(2026, 9, 24))
+        self.assertEqual(project.call_args.args[0], [row])

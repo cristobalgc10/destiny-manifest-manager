@@ -17,3 +17,12 @@ test('all reads stay on configured public API base', async () => {
 test('missing API configuration never returns sample data', async () => {
   assert.equal(await readPublic(async () => { throw Error('should not call'); }, '', 'calendar/', 'es'), null);
 });
+
+test('historical activity read includes the observed reset day', async () => {
+  let requested;
+  await readPublic(async (url) => {
+    requested = url;
+    return { ok: true, json: async () => ({ hash: '12' }) };
+  }, 'http://127.0.0.1:18097/api/public/home/', 'activities/12/', 'es', { day: '2026-09-24' });
+  assert.equal(requested, 'http://127.0.0.1:18097/api/public/activities/12/?lang=es&day=2026-09-24');
+});

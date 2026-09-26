@@ -190,6 +190,10 @@ def project_public_home(observations, now: datetime, locale: str, label, counts=
             vendor_groups[key] = vendor
             continue
         group = vendor_groups[key]
+        if vendor["reset_day"] != group["reset_day"]:
+            if vendor["reset_day"] > group["reset_day"]:
+                vendor_groups[key] = vendor
+            continue
         if vendor["scope"] == "public" or (vendor["current_cycle"] and not group["current_cycle"]):
             vendor["sales"] = group["sales"] + vendor["sales"]
             if not vendor["location"] and group["location"] and vendor["reset_day"] == group["reset_day"]:

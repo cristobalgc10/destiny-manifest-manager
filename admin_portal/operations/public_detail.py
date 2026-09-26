@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from manifest_manager.store import Store
 
 from .catalog import _database_url
-from .models import LiveVendor
+from .models import LiveObservation, LiveVendor
 from .public_home import _latest_observations, _manifest_label, project_public_home
 
 
@@ -24,8 +24,14 @@ def _project(rows, now, locale, sale_limit=8, row_limit=24):
         return project_public_home(rows, now, locale, label, sale_limit=sale_limit, row_limit=row_limit)
 
 
-def build_public_detail(kind: str, hash: str, now: datetime, locale: str) -> dict | None:
-    rows = _latest_observations(vendor_hashes={hash} if kind == "vendors" else set())
+def build_public_detail(kind: str, hash: str, now: datetime, locale: str, day: date | None = None) -> dict | None:
+    if day is not None:
+        observation = (LiveObservation.objects.filter(source="milestones", scope_key="public",
+                                                       status="published", cycle__reset_day=day)
+                       .order_by("-published_at").first())
+        rows = [observation] if observation else []
+    else:
+        rows = _latest_observations(vendor_hashes={hash} if kind == "vendors" else set())
     projected = _project(rows, now, locale, sale_limit=None, row_limit=None)
     found = next((row for row in projected[kind] if row["hash"] == hash), None)
     return {"schema_version": 1, **found} if found else None

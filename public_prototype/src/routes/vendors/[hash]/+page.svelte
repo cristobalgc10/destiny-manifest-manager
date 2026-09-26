@@ -12,6 +12,7 @@
   });
   $: locale = data.locale;
   $: vendor = data.vendor;
+  $: isDefinition = vendor?.scope === 'definition';
   $: t = locale === 'es'
     ? { back: 'Volver a vendedores', eyebrow: 'Vendedor observado', unavailable: 'Los datos observados no están disponibles ahora.',
         source: 'Origen', public: 'Fuente pública', account: 'Cuenta vinculada', observed: 'Observado',
@@ -32,13 +33,15 @@
   {#if data.unavailable}<p class="home-notice">{t.unavailable}</p>
   {:else if vendor}
     <header class="home-detail-hero rich-vendor-hero" style:background-image={vendor.background || vendor.image ? `linear-gradient(90deg, #07171ff2 5%, #07171fa6 47%, #07171f33), url('${vendor.background || vendor.image}')` : ''}>
-      <p class="section-kicker">{t.eyebrow} / {vendor.hash}</p>
+      <p class="section-kicker">{isDefinition ? (locale === 'es' ? 'Definición del Manifest' : 'Manifest definition') : t.eyebrow} / {vendor.hash}</p>
       <div class="home-detail-title">{#if vendor.icon && !vendor.background}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
       {#if vendor.subtitle}<p>{vendor.subtitle}</p>{/if}
       {#if vendor.location}<p class="rich-vendor-location">{locale === 'es' ? 'Ubicación observada' : 'Observed location'} · {vendor.location} · {vendor.location_scope === 'account' ? t.account : t.public}</p>{/if}
-      <p>{t.source}: {vendor.scope === 'public' ? t.public : t.account} · {t.observed}: {date(vendor.observed_at)}</p>
+      {#if isDefinition}<p>Manifest #{vendor.manifest_capture_id} · {locale === 'es' ? 'Disponibilidad no comprobada' : 'Availability unverified'}</p>
+      {:else}<p>{t.source}: {vendor.scope === 'public' ? t.public : t.account} · {t.observed}: {date(vendor.observed_at)}</p>{/if}
     </header>
-    {#if !observationCurrent(vendor, null, now)}<p class="home-notice">{t.stale}</p>{:else if vendor.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
+    {#if !isDefinition && !observationCurrent(vendor, null, now)}<p class="home-notice">{t.stale}</p>{:else if !isDefinition && vendor.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
+    {#if !isDefinition}
     <section class="home-detail-section"><p class="section-kicker">DESTINY VENDOR / {vendor.hash}</p><h2>{t.inventory} <span>{vendor.sales?.length ?? 0}</span></h2>
       <div class="home-detail-sales">
         {#each vendor.sales ?? [] as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
@@ -53,5 +56,6 @@
         {/each}
       </div>
     </section>
+    {/if}
   {/if}
 </main>

@@ -64,7 +64,7 @@ class PublicHomeTests(TestCase):
         self.assertEqual(result["vendors"][0]["sales"][0]["class_variants"], [0, 1])
         self.assertTrue(result["vendors"][0]["sales"][0]["account_observed"])
 
-    def test_old_class_variant_keeps_its_own_date_and_status(self):
+    def test_old_class_variant_is_not_mixed_into_current_inventory(self):
         rows = []
         for class_number, day in ((0, date(2026, 9, 25)), (1, date(2026, 9, 24))):
             row = observation("character_vendors", f"class_{class_number}", day)
@@ -74,11 +74,22 @@ class PublicHomeTests(TestCase):
             rows.append(row)
         result = project_public_home(rows, datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
         sales = result["vendors"][0]["sales"]
-        self.assertEqual(len(sales), 2)
+        self.assertEqual(len(sales), 1)
         self.assertEqual([(sale["class_variants"], sale["current_cycle"], sale["observed_at"])
                           for sale in sales],
-                         [([0], True, "2026-09-25T17:03:00+00:00"),
-                          ([1], False, "2026-09-24T17:03:00+00:00")])
+                         [([0], True, "2026-09-25T17:03:00+00:00")])
+
+    def test_old_account_sale_does_not_join_current_public_vendor(self):
+        old = observation("character_vendors", "class_1", date(2026, 9, 24))
+        old.vendors = related(SimpleNamespace(vendor_hash="55", enabled=True, location_index=None,
+                                              sales=related(SimpleNamespace(item_hash="11", quantity=1,
+                                                                          costs=[], vendor_sale_index=0))))
+        current = observation("vendors", "public", date(2026, 9, 25))
+        current.vendors = related(SimpleNamespace(vendor_hash="55", enabled=True, location_index=None,
+                                                  sales=related(SimpleNamespace(item_hash="22", quantity=1,
+                                                                              costs=[], vendor_sale_index=1))))
+        result = project_public_home([old, current], datetime(2026, 9, 25, 18, tzinfo=UTC), "es", label)
+        self.assertEqual([sale["item_hash"] for sale in result["vendors"][0]["sales"]], ["22"])
 
     def test_public_sale_keeps_public_origin_when_character_also_observes_it(self):
         rows = []
