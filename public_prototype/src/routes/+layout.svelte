@@ -2,8 +2,10 @@
   import '../app.css';
   import './home.css';
   import { page } from '$app/stores';
+  import { browser } from '$app/environment';
   export let data;
   $: locale = data.locale;
+  $: if (browser) document.documentElement.lang = locale;
   $: path = $page.url.pathname;
   $: labels = locale === 'es'
     ? { now: 'Ahora', activities: 'Actividades', vendors: 'Vendedores', calendar: 'Calendario', items: 'Objetos', search: 'Buscar actividad, arma, armadura…', language: 'Idioma', navigation: 'Navegación principal' }
