@@ -1,5 +1,6 @@
 <script>
-  import { vendorHref } from './vendor-detail.js';
+  import { vendorHref, vendorSourceSummary } from './vendor-detail.js';
+  import VendorGlyph from './VendorGlyph.svelte';
   export let history = null;
   export let hash;
   export let locale = 'es';
@@ -18,8 +19,8 @@
   <div class="vendor-history-list">
     {#each history.results as entry (entry.reset_day)}
       <a class:selected={entry.reset_day === selectedDay} href={vendorHref(hash, {locale, day: entry.reset_day})}>
-        <strong>{entry.reset_day}</strong><span>{entry.sale_count} {es ? 'ofertas' : 'offers'} · {entry.location || (es ? 'Ubicación no registrada' : 'Location not recorded')}</span>
-        <small>{entry.sources?.join(' · ') || (es ? 'Fuente no registrada' : 'Source not recorded')}{entry.coverage?.some(source => !source.published) ? ` · ${es ? 'Cobertura parcial' : 'Partial coverage'}` : ''}</small>
+        <span class="vendor-recent-meta"><strong class="vendor-date-icon"><VendorGlyph kind="history" />{entry.reset_day}</strong>{#if entry.location}<span class="vendor-recent-place"><VendorGlyph kind="pin" />{entry.location}</span>{/if}</span><span>{entry.sale_count} {es ? 'ofertas observadas' : 'observed offers'}{entry.location ? '' : ` · ${es ? 'Ubicación no registrada' : 'Location not recorded'}`}</span>
+        <small>{vendorSourceSummary(entry.sources, locale)}{entry.coverage?.some(source => !source.published) ? ` · ${es ? 'Cobertura parcial' : 'Partial coverage'}` : ''}</small>
       </a>
     {/each}
   </div>

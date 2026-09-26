@@ -71,6 +71,8 @@ def definition_reader(store, rows, locale, vendor_hash):
         destination_keys = set()
         body = cache.get((capture, locale, 'DestinyVendorDefinition', vendor_hash), {}).get('body', {})
         locations = body.get('locations') or []
+        if isinstance(body.get('factionHash'), int) and body['factionHash'] > 0:
+            fetch(capture, 'DestinyFactionDefinition', [body['factionHash']])
         for row in group:
             for vendor in row.vendors.all():
                 if vendor.vendor_hash != vendor_hash:
@@ -137,6 +139,12 @@ def project_vendor_snapshot(rows: list, vendor_hash: str, now: datetime, locale:
     capture_id = primary_row.manifest_capture_id
     vendor_body = _body(get_definition, capture_id, locale, 'DestinyVendorDefinition', vendor_hash)
     vendor_label = _manifest_label_from_definition(vendor_body, vendor_hash)
+    faction_body = _body(get_definition, capture_id, locale, 'DestinyFactionDefinition',
+                         vendor_body.get('factionHash')) if vendor_body.get('factionHash') else {}
+    faction_display = faction_body.get('displayProperties') or {}
+    faction = ({'name': faction_display.get('name') or '',
+                'description': faction_display.get('description') or '',
+                'icon': safe_media(faction_display.get('icon'))} if faction_display.get('name') else None)
     location = ''
     background = ''
     location_scope = ''
@@ -203,6 +211,7 @@ def project_vendor_snapshot(rows: list, vendor_hash: str, now: datetime, locale:
     ordered = sorted(sales.values(), key=lambda sale: (sale['index'] is None, sale['index'] or 0, sale['item_hash']))
     return {'schema_version': 2, 'hash': vendor_hash, **vendor_label,
             'description': (vendor_body.get('displayProperties') or {}).get('description') or '',
+            'faction': faction,
             'enabled': primary_vendor.enabled, 'location_index': primary_vendor.location_index,
             'location': location, 'background': background, 'location_scope': location_scope,
             'sale_count': len(ordered), 'sales': ordered, 'source': primary_row.source,

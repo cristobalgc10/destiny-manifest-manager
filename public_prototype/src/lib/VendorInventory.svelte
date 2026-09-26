@@ -24,7 +24,7 @@
             <div class="vendor-offer-costs" aria-label={es ? 'Costes' : 'Costs'}>
               {#if sale.costs?.length}
                 {#each sale.costs as cost, costIndex (`${cost.item_hash}-${costIndex}`)}
-                  <span class="vendor-cost">{#if cost.icon}<img src={cost.icon} alt="" loading="lazy" />{/if}<span><strong>{cost.quantity ?? (es ? 'No registrado' : 'Not recorded')}</strong><small>{cost.name}</small></span></span>
+                  <span class="vendor-cost" title={`${cost.quantity ?? (es ? 'No registrado' : 'Not recorded')} ${cost.name}`} aria-label={`${cost.quantity ?? (es ? 'No registrado' : 'Not recorded')} ${cost.name}`}><strong>{cost.quantity ?? (es ? 'No registrado' : 'Not recorded')}</strong>{#if cost.icon}<img src={cost.icon} alt="" loading="lazy" />{:else}<small>{cost.name}</small>{/if}</span>
                 {/each}
               {:else}<span class="vendor-cost-unknown">{es ? 'Coste no registrado' : 'Cost not recorded'}</span>{/if}
             </div>

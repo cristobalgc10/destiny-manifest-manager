@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vendorHref, vendorTimeState, groupVendorSales } from '../src/lib/vendor-detail.js';
+import { vendorHref, vendorTimeState, groupVendorSales, vendorSourceSummary } from '../src/lib/vendor-detail.js';
 
 test('vendor links preserve day across tabs and language', () => {
   assert.equal(vendorHref('12', { locale: 'en', day: '2026-09-25', tab: 'details' }),
@@ -35,4 +35,32 @@ test('official visual category wins over item fallback', () => {
     category: {key: '2:8', name: 'Ofertas extrañas', order: 8}, costs: []}], 'es');
   assert.equal(result[0].key, 'official-2:8');
   assert.equal(result[0].name, 'Ofertas extrañas');
+});
+
+test('class-specific exotic class items use their item class even when itemType is zero', () => {
+  const category = {key: '2:0', name: 'Ofertas extrañas', order: 0};
+  const sales = [
+    {item_hash: 'stoicism', item_type_id: 0, item_class_type: 0, category},
+    {item_hash: 'relativism', item_type_id: 0, item_class_type: 1, category},
+    {item_hash: 'solipsism', item_type_id: 0, item_class_type: 2, category},
+    {item_hash: 'unrestricted', item_type_id: 0, item_class_type: null, category}
+  ];
+  const groups = groupVendorSales(sales, 'es')[0].groups;
+  assert.deepEqual(groups.map(group => group.name), ['Titán', 'Cazador', 'Hechicero', 'Clase sin registrar']);
+  assert.deepEqual(groups.map(group => group.sales[0].item_hash),
+    ['stoicism', 'relativism', 'solipsism', 'unrestricted']);
+});
+
+test('universal materials omit redundant class heading unless mixed with restricted offers', () => {
+  const category = {key: '2:4', name: 'Recompensas de nivel', order: 4};
+  const universal = {item_hash: 'engram', item_type_id: 0, item_class_type: 3, category};
+  assert.equal(groupVendorSales([universal], 'es')[0].groups[0].name, '');
+  const mixed = groupVendorSales([universal, {...universal, item_hash: 'titan', item_class_type: 0}], 'es')[0];
+  assert.deepEqual(mixed.groups.map(group => group.name), ['Titán', 'Todas las clases']);
+});
+
+test('history sources use readable labels for only observed classes', () => {
+  assert.equal(vendorSourceSummary(['vendors/public', 'character_vendors/class_0', 'character_vendors/class_2'], 'es'),
+    'Fuente pública · Cuenta vinculada: Titán y Hechicero');
+  assert.equal(vendorSourceSummary(['character_vendors/class_1'], 'en'), 'Linked account: Hunter');
 });

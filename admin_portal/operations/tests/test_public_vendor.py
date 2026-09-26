@@ -31,10 +31,15 @@ def row(capture, source='character_vendors', scope='class_0', item='44', price=N
 def definition(capture, locale, table, key):
     if table == 'DestinyVendorDefinition':
         return {'body': {'displayProperties': {'name': 'Vendor', 'description': 'Known description'},
+                         'factionHash': 77,
                          'itemList': [{'itemHash': 99, 'vendorItemIndex': 0},
                                       {'itemHash': 44, 'vendorItemIndex': 7, 'displayCategoryIndex': 2}],
                          'displayCategories': [{'displayProperties': {'name': 'First'}},
                                                {}, {'displayProperties': {'name': f'Category {capture}'}}]}}
+    if table == 'DestinyFactionDefinition':
+        return {'body': {'displayProperties': {'name': f'Faction {capture}',
+                                              'description': 'Recorded faction text',
+                                              'icon': '/common/faction.png'}}}
     if table == 'DestinyInventoryItemDefinition':
         return {'body': {'displayProperties': {'name': f'Item {key}'}, 'itemType': 2,
                          'itemTypeDisplayName': 'Armor', 'classType': 1,
@@ -49,6 +54,8 @@ class VendorProjectionTests(TestCase):
         self.assertEqual(len(result['sales']), 2)
         self.assertEqual({sale['category']['name'] for sale in result['sales']}, {'Category 1', 'Category 2'})
         self.assertEqual(result['sales'][0]['item_class_type'], 1)
+        self.assertEqual(result['faction']['name'], 'Faction 1')
+        self.assertEqual(result['faction']['description'], 'Recorded faction text')
         self.assertEqual(result['sales'][0]['origins'][0]['class_type'], 0)
         self.assertIsNone(result['sales'][0]['costs'][0]['quantity'])
         self.assertEqual(len(result['sales'][0]['costs']), 2)

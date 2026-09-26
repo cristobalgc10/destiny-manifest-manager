@@ -8,6 +8,16 @@ export function vendorHref(hash, { locale = 'es', day = null, tab = 'inventory',
   return `/vendors/${hash}?${params}`;
 }
 
+export function vendorSourceSummary(sources = [], locale = 'es') {
+  const es = locale === 'es';
+  const labels = [];
+  if (sources.includes('vendors/public')) labels.push(es ? 'Fuente pública' : 'Public source');
+  const classNames = es ? ['Titán', 'Cazador', 'Hechicero'] : ['Titan', 'Hunter', 'Warlock'];
+  const classes = classNames.filter((_, index) => sources.includes(`character_vendors/class_${index}`));
+  if (classes.length) labels.push(`${es ? 'Cuenta vinculada' : 'Linked account'}: ${new Intl.ListFormat(locale, {type: 'conjunction'}).format(classes)}`);
+  return labels.join(' · ') || (es ? 'Origen no registrado' : 'Source not recorded');
+}
+
 export function vendorTimeState(vendor, nowMs, historical) {
   if (historical) return { mode: 'absolute', seconds: null };
   const at = vendor?.next_refresh_at;
@@ -36,18 +46,24 @@ export function groupVendorSales(sales = [], locale = 'es') {
       'weapons': es ? 'Armas' : 'Weapons', other: es ? 'Otros objetos' : 'Other items'})[key];
     if (!groups.has(key)) groups.set(key, { key, name, order: sale.category?.order ?? 100, groups: new Map() });
     const category = groups.get(key);
-    const classType = armor ? sale.item_class_type : null;
-    const classKey = armor ? String(classType) : 'all';
+    const classType = sale.item_class_type;
+    const classKey = Number.isInteger(classType) && classType >= 0 && classType <= 3 ? String(classType) : 'unknown';
     const classNames = es ? ['Titán', 'Cazador', 'Hechicero'] : ['Titan', 'Hunter', 'Warlock'];
-    const className = armor ? classType === 3 ? (es ? 'Todas las clases' : 'All classes')
+    const className = classType === 3 ? (es ? 'Todas las clases' : 'All classes')
       : Number.isInteger(classType) && classType >= 0 && classType <= 2 ? classNames[classType]
-      : (es ? 'Clase sin registrar' : 'Class not recorded') : '';
-    if (!category.groups.has(classKey)) category.groups.set(classKey, { classType, name: className, sales: [] });
+      : (es ? 'Clase sin registrar' : 'Class not recorded');
+    if (!category.groups.has(classKey)) category.groups.set(classKey, { classType, name: className, sales: [], armor: false });
+    category.groups.get(classKey).armor ||= armor;
     category.groups.get(classKey).sales.push(sale);
   }
   return [...groups.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
-    .map(({groups: byClass, ...group}) => ({...group, groups: [...byClass.values()].sort((a, b) =>
-      (Number.isInteger(a.classType) ? a.classType : 4) - (Number.isInteger(b.classType) ? b.classType : 4))}));
+    .map(({groups: byClass, ...group}) => {
+      const classGroups = [...byClass.values()].sort((a, b) =>
+        (Number.isInteger(a.classType) ? a.classType : 4) - (Number.isInteger(b.classType) ? b.classType : 4));
+      const hasSpecificClass = classGroups.some(entry => Number.isInteger(entry.classType) && entry.classType <= 2);
+      return {...group, groups: classGroups.map(({armor, ...entry}) => ({...entry,
+        name: !armor && !hasSpecificClass && (entry.classType == null || entry.classType === 3) ? '' : entry.name}))};
+    });
 }
 
 export async function loadVendorPage(fetcher, homeApiUrl, hash, url) {
