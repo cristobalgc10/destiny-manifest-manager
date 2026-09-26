@@ -22,8 +22,8 @@ flowchart LR
 | `manifest_manager/cli.py` | Comandos de consulta, importación manual y sondeo; `run` horario heredado permanece para compatibilidad. |
 | `manifest_manager/worker.py` | Cola persistida, horario editable, bloqueo único, reintentos y avisos posteriores al resultado. Compose ejecuta `work`. |
 | `admin_portal/operations/` | Sesión, horario, estado, acciones, explorador, auditoría, Telegram y búsqueda histórica. Las peticiones HTTP no importan Manifest. |
-| `admin_portal/operations/live_*`, `public_home.py` | Capturas diarias, proyecciones históricas y respuesta pública con campos permitidos por fuente. Los originales autenticados siguen privados. |
-| `public_prototype/` | Portada SvelteKit, directorios y fichas ligeras de actividad y vendedor observado. La portada obtiene datos mediante el endpoint Django; los directorios existentes siguen siendo muestras estáticas del Manifest. |
+| `admin_portal/operations/live_*`, `public_home.py`, `public_vendor.py`, `public_vendor_history.py` | Capturas diarias y respuestas públicas con campos permitidos. La ficha de vendedor conserva categorías, procedencia y fecha exacta; el histórico pagina días. Los originales autenticados siguen privados. |
+| `public_prototype/` | Portada SvelteKit, directorios, fichas de actividad y fichas de vendedor con inventario e histórico. La portada obtiene datos mediante Django; los directorios existentes siguen siendo muestras estáticas del Manifest. |
 | PostgreSQL | Catálogo actual e histórico del gestor y tablas versionadas del portal. |
 
 ## Capturas y publicación
