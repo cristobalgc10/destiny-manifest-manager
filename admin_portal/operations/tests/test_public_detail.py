@@ -33,7 +33,7 @@ class DetailProjectionTests(TestCase):
 
 
 class DetailEndpointTests(TestCase):
-    @patch("admin_portal.operations.public_detail_view.build_public_detail")
+    @patch("admin_portal.operations.public_detail_view.build_public_vendor")
     def test_vendor_detail_is_public_and_cached(self, build):
         build.return_value = {"schema_version": 1, "hash": "2190858386", "sales": []}
         request = RequestFactory().get("/api/public/vendors/2190858386/?lang=es")
@@ -58,7 +58,7 @@ class DetailEndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(build.call_args.kwargs["day"], date(2026, 9, 24))
         for path in ("/api/public/activities/12/?day=2026-9-24",
-                     "/api/public/vendors/12/?day=2026-09-24"):
+                     "/api/public/vendors/12/?day=2026-9-24"):
             request = RequestFactory().get(path)
             route = resolve(request.path)
             self.assertEqual(route.func(request, **route.kwargs).status_code, 400)
