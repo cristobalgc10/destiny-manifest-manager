@@ -52,6 +52,10 @@ class PublicVendorDatabaseTests(TestCase):
         LiveVendor.objects.create(observation=row, vendor_hash='12')
         LiveObservation.objects.create(cycle=cycle, source='vendors', scope_key='public',
                                        status='published', published_at=datetime(2026, 9, 25, tzinfo=timezone.utc))
+        unpublished = LiveCycle.objects.create(reset_day=date(2026, 9, 24))
+        pending = LiveObservation.objects.create(cycle=unpublished, source='vendors', scope_key='public',
+                                                 status='pending')
+        LiveVendor.objects.create(observation=pending, vendor_hash='12')
         result = build_public_vendor_history('12', 1, datetime(2026, 9, 26, tzinfo=timezone.utc), 'es')
         self.assertEqual(result['total'], 0)
 

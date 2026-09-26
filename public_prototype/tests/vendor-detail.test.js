@@ -29,3 +29,10 @@ test('unknown class stays unknown and classes have stable order', () => {
     {...sale, item_class_type: 0}], 'es');
   assert.deepEqual(groups[0].groups.map(group => group.name), ['Titán', 'Hechicero', 'Clase sin registrar']);
 });
+
+test('official visual category wins over item fallback', () => {
+  const result = groupVendorSales([{item_hash: '44', item_type_id: 3, tier_type: 6,
+    category: {key: '2:8', name: 'Ofertas extrañas', order: 8}, costs: []}], 'es');
+  assert.equal(result[0].key, 'official-2:8');
+  assert.equal(result[0].name, 'Ofertas extrañas');
+});
