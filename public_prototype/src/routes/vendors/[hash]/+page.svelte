@@ -33,8 +33,8 @@
 <svelte:head><title>{vendor?.name ?? (es ? 'Vendedor' : 'Vendor')} | Universo Destiny</title></svelte:head>
 <main class="vendor-page">
   <nav class="vendor-breadcrumb" aria-label={es ? 'Ruta' : 'Breadcrumb'}><a href={`/?lang=${locale}`}>{es ? 'Inicio' : 'Home'}</a><span>/</span><a href={`/vendors?lang=${locale}`}>{es ? 'Vendedores' : 'Vendors'}</a><span>/</span><span>{vendor.name}</span></nav>
-  <header class="vendor-hero">
-    {#if vendor.image || vendor.background}<div class="vendor-hero-art" style:background-image={`url('${vendor.image || vendor.background}')`} role="img" aria-label={vendor.name}></div>{/if}
+  <header class="vendor-hero" class:vendor-hero-background={!!vendor.background}>
+    {#if vendor.image || vendor.background}<div class="vendor-hero-art" style:background-image={`url('${vendor.background || vendor.image}')`} role="img" aria-label={vendor.name}></div>{/if}
     <div class="vendor-hero-copy"><p class="vendor-kicker">DESTINY 2 · {es ? 'VENDEDOR' : 'VENDOR'} / {vendor.hash}</p>
       <div class="vendor-title" class:vendor-title-long={vendor.name?.length > 12}>{#if vendor.icon}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
       {#if vendor.subtitle}<p class="vendor-subtitle">{vendor.subtitle}</p>{/if}
