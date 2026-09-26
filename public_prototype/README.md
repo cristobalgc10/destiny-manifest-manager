@@ -2,7 +2,7 @@
 
 `https://db.universodestiny.com/` sirve SvelteKit desde el VPS web. La portada, los directorios, las fichas de actividad y vendedor, la búsqueda, la ficha genérica de objeto y Calendario leen proyecciones públicas de Django. Cada vista distingue definiciones del Manifest de observaciones del ciclo y muestra fecha y origen. La web no consulta Bungie durante una visita.
 
-La portada usa `/api/public/home/`. Las rutas `/api/public/activities/`, `/api/public/vendors/`, `/api/public/search/`, `/api/public/items/<hash>/` y `/api/public/calendar/` completan la navegación. Los originales autenticados y tokens permanecen fuera de estas respuestas. El histórico de vendedores no se expone al público; Calendario muestra únicamente resets, fechas futuras declaradas y actividades pasadas observadas.
+La portada usa `/api/public/home/`. Las rutas `/api/public/activities/`, `/api/public/vendors/`, `/api/public/search/`, `/api/public/items/<hash>/` y `/api/public/calendar/` completan la navegación. Los originales autenticados y tokens permanecen fuera de estas respuestas. La ficha de cada vendedor ofrece inventario actual e historial público de ofertas observadas por fecha; Calendario muestra únicamente resets, fechas futuras declaradas y actividades pasadas observadas.
 
 ## Desarrollo y verificación
 

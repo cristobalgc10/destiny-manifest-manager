@@ -2,7 +2,7 @@
 
 **Despliegue operativo:** PostgreSQL, trabajador y portal Docker corren en el VPS separado `<data-vps>`. PostgreSQL no publica puerto; el portal escucha en `127.0.0.1:8097`. Plesk en el VPS web sirve HTTPS para `/admin/` a través de un túnel SSH restringido. El mini PC ya no conserva recursos de este proyecto; el respaldo del corte está en el portátil. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md), el [informe del cambio](operations/2026-09-24-vps-cutover.md) y la [medición final](performance/2026-09-24-vps-13-locale-benchmark.md).
 
-**IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal privado Django 5.2 consulta y administra el gestor; trabajadores separados procesan el Manifest y capturan datos vivos tras cada reset. Esta rama incorpora un endpoint público de solo lectura y una portada SvelteKit; ninguno de los dos está desplegado todavía en la web pública.
+**IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal Django 5.2 consulta y administra el gestor y ofrece una API pública de solo lectura; trabajadores separados procesan el Manifest y capturan datos vivos tras cada reset. La web pública SvelteKit consume esa API desde el VPS web. Las fichas de vendedores muestran inventario e historial de ofertas observadas.
 
 ```mermaid
 flowchart LR
