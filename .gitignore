@@ -4,6 +4,7 @@ data/
 .uv-cache/
 __pycache__/
 *.pyc
+*.egg-info/
 .pytest_cache/
 # Local VS Code workspace settings can contain per-user identifiers.
 .vscode/
@@ -11,6 +12,12 @@ __pycache__/
 .codex/hooks.json
 .worktrees/
 .superpowers/
+public_prototype/node_modules/
+public_prototype/.svelte-kit/
+public_prototype/build/
+public_prototype/.npm-cache/
 # Graphify's cache and root marker are machine-local; commit the graph and report.
 graphify-out/cache/
 graphify-out/.graphify_root
+# Graphify keeps dated local snapshots when updating the tracked graph.
+graphify-out/20[0-9][0-9]-*/
