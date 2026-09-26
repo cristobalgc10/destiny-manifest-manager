@@ -3,6 +3,7 @@
   import { observationCurrent } from '$lib/home.js';
   import { formatDetailDate } from '$lib/home-format.js';
   import '../../home.css';
+  import '../../detail.css';
   export let data;
   let now = new Date();
   onMount(() => {
@@ -30,9 +31,11 @@
   <a class="home-detail-back" href={`/vendors?lang=${locale}`}>← {t.back}</a>
   {#if data.unavailable}<p class="home-notice">{t.unavailable}</p>
   {:else if vendor}
-    <header class="home-detail-hero">
+    <header class="home-detail-hero rich-vendor-hero" style:background-image={vendor.background || vendor.image ? `linear-gradient(90deg, #07171ff2 5%, #07171fa6 47%, #07171f33), url('${vendor.background || vendor.image}')` : ''}>
       <p class="section-kicker">{t.eyebrow} / {vendor.hash}</p>
-      <div class="home-detail-title">{#if vendor.icon}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
+      <div class="home-detail-title">{#if vendor.icon && !vendor.background}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
+      {#if vendor.subtitle}<p>{vendor.subtitle}</p>{/if}
+      {#if vendor.location}<p class="rich-vendor-location">{locale === 'es' ? 'Ubicación observada' : 'Observed location'} · {vendor.location} · {vendor.location_scope === 'account' ? t.account : t.public}</p>{/if}
       <p>{t.source}: {vendor.scope === 'public' ? t.public : t.account} · {t.observed}: {date(vendor.observed_at)}</p>
     </header>
     {#if !observationCurrent(vendor, null, now)}<p class="home-notice">{t.stale}</p>{:else if vendor.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
@@ -40,7 +43,7 @@
       <div class="home-detail-sales">
         {#each vendor.sales ?? [] as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
           <article class="home-detail-sale">
-            <div class="home-detail-sale-head">{#if sale.icon}<img src={sale.icon} alt="" />{/if}<div><strong>{sale.name}</strong><small>{sale.item_hash}</small></div></div>
+            <a class="home-detail-sale-head" href={`/items/${sale.item_hash}?lang=${locale}`}>{#if sale.icon}<img src={sale.icon} alt="" />{/if}<div><strong>{sale.name}</strong><small>{sale.item_hash}</small></div><span aria-hidden="true">↗</span></a>
             <p>{t.cost}: {sale.costs.length ? sale.costs.map((cost) => `${cost.quantity ?? '?'} ${cost.name}`).join(' · ') : t.noCost}</p>
             <p>{t.observed}: {date(sale.observed_at)} | {sale.scope === "public" ? t.public : t.account}</p>
             {#if sale.class_variants?.length}<p>{t.class}: {sale.class_variants.join(', ')}</p>{/if}

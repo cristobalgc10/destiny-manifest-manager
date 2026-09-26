@@ -14,6 +14,7 @@
   $: selection = selectHome(home, now, { period, mode });
   $: resets = nextResets(now);
   $: currentSources = (home?.sources ?? []).filter((row) => row.status === 'published' && observationCurrent(row, home, now)).length;
+  $: confirmedSources = (home?.sources ?? []).filter((row) => row.status === 'published' && observationCurrent(row, home, now) && row.freshness === 'confirmed_current').length;
   $: lastObserved = (home?.sources ?? []).map((row) => row.observed_at).filter(Boolean).sort().at(-1);
   $: copy = locale === 'es'
     ? { cycle: 'Ciclo actual', daily: 'Reinicio diario', weekly: 'Reinicio semanal', pending: 'Esperando nueva captura', observed: 'Última observación',
@@ -23,7 +24,8 @@
         current: 'Observado este ciclo', old: 'Captura anterior', account: 'Observado con cuenta vinculada', public: 'Fuente pública',
         reward: 'Visible para la clase observada', location: 'Ubicación observada', noData: 'Todavía no hay una captura publicada.',
         editorial: 'Rotación semanal', activity: 'Actividad', vendor: 'Vendedor', xur: 'Xûr está aquí', stock: 'Ofertas observadas',
-        emptyActivities: 'No hay actividades verificadas para este filtro.', emptyVendors: 'Aún no hay vendedores con ofertas observadas.' }
+        emptyActivities: 'No hay actividades verificadas para este filtro.', emptyVendors: 'Aún no hay vendedores con ofertas observadas.',
+        unconfirmed: 'rotación sin confirmar', weeklyHeadline: 'Hitos de esta semana', weeklySummary: 'Hitos observados desde el último reset', browseWeekly: 'Explorar rotación' }
     : { cycle: 'Current cycle', daily: 'Daily reset', weekly: 'Weekly reset', pending: 'Waiting for new capture', observed: 'Last observed',
         search: 'What are you looking for?', all: 'All', pve: 'PvE', pvp: 'PvP', activities: 'Observed activities', vendors: 'Vendors with offers', sources: 'Sources this cycle',
         rotation: 'This week in rotation', tower: 'Visit the Tower', allActivities: 'All activities', allVendors: 'All vendors',
@@ -31,7 +33,8 @@
         current: 'Observed this cycle', old: 'Older capture', account: 'Observed with linked account', public: 'Public source',
         reward: 'Visible for observed class', location: 'Observed location', noData: 'No published capture yet.',
         editorial: 'Weekly rotation', activity: 'Activity', vendor: 'Vendor', xur: 'Xûr is here', stock: 'Observed offers',
-        emptyActivities: 'No verified activities for this filter.', emptyVendors: 'No vendors with observed offers yet.' };
+        emptyActivities: 'No verified activities for this filter.', emptyVendors: 'No vendors with observed offers yet.',
+        unconfirmed: 'rotation unconfirmed', weeklyHeadline: 'This week’s milestones', weeklySummary: 'Milestones observed since the last reset', browseWeekly: 'Explore rotation' };
 
   onMount(() => {
     let daily = nextResets(new Date()).daily.toISOString();
@@ -53,7 +56,7 @@
 
 <main class="live-home">
   <section class="live-cycle-bar" aria-label={copy.cycle}>
-    <div class="cycle-state"><span class:amber={currentSources === 0} class="live-dot" aria-hidden="true"></span><strong>{copy.cycle}</strong><small>{currentSources ? `${currentSources}/6 ${copy.sources.toLowerCase()}` : copy.pending}</small></div>
+    <div class="cycle-state"><span class:amber={confirmedSources === 0} class="live-dot" aria-hidden="true"></span><strong>{copy.cycle}</strong><small>{currentSources ? `${currentSources}/6 ${copy.sources.toLowerCase()} · ${confirmedSources ? copy.current : copy.unconfirmed}` : copy.pending}</small></div>
     <div class="cycle-countdown"><span>{copy.daily}</span><strong aria-live="off">{formatCountdown(resets.daily, now)}</strong></div>
     <div class="cycle-countdown"><span>{copy.weekly}</span><strong aria-live="off">{formatCountdown(resets.weekly, now)}</strong></div>
     <p>{copy.observed}: {date(lastObserved)}</p>
@@ -72,9 +75,9 @@
     {#if selection.editorial}{@const activity = selection.editorial}
       <article class="feature-card feature-editorial" style:background-image={activity.image ? `linear-gradient(90deg, #06161fe8 4%, #06161f99 48%, #06161f22 100%), url('${activity.image}')` : ''}>
         <div class="feature-top"><span>✦ &nbsp;{copy.editorial}</span><span>{isCurrent(activity) ? copy.current : copy.old}</span></div>
-        <div class="feature-copy">{#if activity.icon}<img class="feature-emblem" src={activity.icon} alt="" />{/if}<h1>{activity.name}</h1><p>{locale === 'es' ? 'Explora la actividad, sus recompensas observadas y la fecha declarada.' : 'Explore activity, observed rewards and declared date.'}</p>
-          {#if itemIcons(activity).length}<div class="item-icons" aria-label={copy.reward}>{#each itemIcons(activity) as item}<a href={`/items/${item.item_hash}?lang=${locale}`} title={item.name}><img src={item.icon} alt={item.name} /></a>{/each}</div><small>{copy.reward}</small>{/if}</div>
-        <div class="feature-bottom"><a class="gold-action" href={`/activities/${activity.hash}?lang=${locale}`}>{copy.viewActivity} &nbsp;↗</a><small>{date(activity.observed_at)} · {activity.scope === 'public' ? copy.public : copy.account}</small></div>
+        <div class="feature-copy"><h1>{copy.weeklyHeadline}</h1><p>{home?.counts?.activities ?? 0} {copy.weeklySummary.toLowerCase()}.</p>
+          <div class="feature-quick-links">{#each selection.featuredActivities as milestone}<a href={`/activities/${milestone.hash}?lang=${locale}`}>{milestone.name} ↗</a>{/each}</div></div>
+        <div class="feature-bottom"><a class="gold-action" href={`/activities?lang=${locale}`}>{copy.browseWeekly} &nbsp;↗</a><small>{date(activity.observed_at)} · {activity.scope === 'public' ? copy.public : copy.account}</small></div>
       </article>
     {:else}<article class="feature-card feature-empty"><span>{copy.editorial}</span><p>{copy.emptyActivities}</p></article>{/if}
 

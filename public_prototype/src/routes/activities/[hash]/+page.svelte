@@ -3,6 +3,7 @@
   import { observationCurrent } from '$lib/home.js';
   import { formatDetailDate } from '$lib/home-format.js';
   import '../../home.css';
+  import '../../detail.css';
   export let data;
   let now = new Date();
   onMount(() => {
@@ -30,7 +31,7 @@
   <a class="home-detail-back" href={`/activities?lang=${locale}`}>← {t.back}</a>
   {#if data.unavailable}<p class="home-notice">{t.unavailable}</p>
   {:else if activity}
-    <header class="home-detail-hero">
+    <header class="home-detail-hero rich-activity-hero" style:background-image={activity.image ? `linear-gradient(90deg, #07171ff2 5%, #07171fc2 55%, #07171f55), url('${activity.image}')` : ''}>
       <p class="section-kicker">{t.eyebrow} / {activity.hash}</p>
       <div class="home-detail-title">{#if activity.icon}<img src={activity.icon} alt="" />{/if}<h1>{activity.name}</h1></div>
       <p>{t.source}: {activity.scope === 'public' ? t.public : t.account} · {t.observed}: {date(activity.observed_at)}</p>
@@ -42,5 +43,7 @@
       <section><span>{t.variants}</span><strong>{activity.class_variants?.length ? activity.class_variants.join(', ') : t.unknown}</strong></section>
     </div>
     {#if activity.activity_hashes?.length}<section class="home-detail-section"><p class="section-kicker">DESTINY ACTIVITY DEFINITION</p><h2>{t.references}</h2><p>{activity.activity_hashes.join(' · ')}</p></section>{/if}
+    {#if activity.visible_rewards?.length}<section class="home-detail-section"><p class="section-kicker">{locale === 'es' ? 'RECOMPENSAS VISIBLES / CUENTA VINCULADA' : 'VISIBLE REWARDS / LINKED ACCOUNT'}</p><h2>{locale === 'es' ? 'Recompensas observadas' : 'Observed rewards'}</h2><div class="rich-rewards">{#each activity.visible_rewards as reward}<a href={`/items/${reward.item_hash}?lang=${locale}`}>{#if reward.icon}<img src={reward.icon} alt="" />{/if}<span>{reward.name}</span></a>{/each}</div></section>{/if}
+    {#if activity.modifiers?.length}<section class="home-detail-section"><p class="section-kicker">DESTINY ACTIVITY MODIFIERS</p><h2>{locale === 'es' ? 'Modificadores observados' : 'Observed modifiers'}</h2><div class="rich-modifiers">{#each activity.modifiers as modifier}<span>{#if modifier.icon}<img src={modifier.icon} alt="" />{/if}{modifier.name}</span>{/each}</div></section>{/if}
   {/if}
 </main>

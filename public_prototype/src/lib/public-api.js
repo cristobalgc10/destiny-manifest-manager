@@ -6,7 +6,11 @@ export async function readPublic(fetcher, homeApiUrl, path, locale, params = {})
     const url = new URL(path, new URL('../', base));
     url.searchParams.set('lang', locale);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
-    const response = await fetcher(url.toString(), { signal: AbortSignal.timeout(5000) });
+    const internal = base.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(base.hostname);
+    const response = await fetcher(url.toString(), {
+      signal: AbortSignal.timeout(5000),
+      ...(internal ? { headers: { 'X-Forwarded-Proto': 'https' } } : {})
+    });
     return response.ok ? await response.json() : null;
   } catch {
     return null;

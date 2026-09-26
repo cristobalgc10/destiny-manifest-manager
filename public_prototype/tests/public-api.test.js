@@ -4,8 +4,9 @@ import { readPublic } from '../src/lib/public-api.js';
 
 test('all reads stay on configured public API base', async () => {
   const calls = [];
-  const fetcher = async (url) => {
+  const fetcher = async (url, options) => {
     calls.push(url);
+    assert.equal(options.headers['X-Forwarded-Proto'], 'https');
     return { ok: true, json: async () => ({ schema_version: 1, results: [] }) };
   };
   const result = await readPublic(fetcher, 'http://127.0.0.1:18097/api/public/home/', 'search/', 'es', { q: 'Espina' });
