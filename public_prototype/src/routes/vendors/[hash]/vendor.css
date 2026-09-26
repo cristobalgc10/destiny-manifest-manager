@@ -17,7 +17,7 @@
 .vendor-subtitle{font-size:17px;color:#dfd6bc;margin:14px 0 0}
 .vendor-hero-location{display:flex;align-items:center;gap:7px;font-size:13px;color:#a6dce2;margin:28px 0 0}
 .vendor-hero-background{border:0;background:#03171d}
-.vendor-hero-background .vendor-hero-art{inset:0;background-position:left 15%;background-size:auto 150%;background-repeat:no-repeat;mask-image:linear-gradient(90deg,#000 0%,#000 38%,transparent 66%)}
+.vendor-hero-background .vendor-hero-art{inset:0;background-position:left 15%;background-size:auto 480px;background-repeat:no-repeat;mask-image:linear-gradient(90deg,#000 0%,#000 38%,transparent 66%)}
 .vendor-hero-background:after{z-index:1;background:linear-gradient(90deg,#03171d 0%,transparent 8%,transparent 34%,#03171db8 65%,#03171d 96%),linear-gradient(180deg,#03171d 0%,transparent 14%,transparent 72%,#03171d 100%)}
 .vendor-hero-background .vendor-hero-copy{z-index:2;width:50%;margin-left:auto;padding-left:clamp(24px,3vw,48px)}
 .vendor-day-banner,.vendor-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 17px;border:1px solid #89754d;background:#312918;color:#f0d99d;font-size:13px}
@@ -117,6 +117,7 @@
   .vendor-title h1{font-size:clamp(33px,10vw,52px)}
   .vendor-title-long h1{font-size:clamp(26px,8vw,34px)}
   .vendor-hero-location{margin-top:12px}
+  .vendor-hero-background .vendor-hero-copy{min-height:174px}
   .vendor-status{grid-template-columns:1fr}
   .vendor-status>span{border-right:0;border-bottom:1px solid #345b62;padding:7px 12px;gap:2px}
   .vendor-status>span:last-child{border:0}
@@ -131,6 +132,7 @@
 }
 @media(max-width:480px){
   .vendor-hero-background{--vendor-art-height:155px}
+  .vendor-hero-background .vendor-hero-copy{min-height:160px}
   .vendor-title{gap:12px}
   .vendor-title img{width:40px;height:40px}
   .vendor-title-long h1{font-size:clamp(22px,6.5vw,30px)}

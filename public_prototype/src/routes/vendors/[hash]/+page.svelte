@@ -36,7 +36,7 @@
   <header class="vendor-hero" class:vendor-hero-background={!!vendor.background}>
     {#if vendor.image || vendor.background}<div class="vendor-hero-art" style:background-image={`url('${vendor.background || vendor.image}')`} role="img" aria-label={vendor.name}></div>{/if}
     <div class="vendor-hero-copy"><p class="vendor-kicker">DESTINY 2 · {es ? 'VENDEDOR' : 'VENDOR'} / {vendor.hash}</p>
-      <div class="vendor-title" class:vendor-title-long={vendor.name?.length > 12}>{#if vendor.icon}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
+      <div class="vendor-title" class:vendor-title-long={vendor.name?.length > 8}>{#if vendor.icon}<img src={vendor.icon} alt="" />{/if}<h1>{vendor.name}</h1></div>
       {#if vendor.subtitle}<p class="vendor-subtitle">{vendor.subtitle}</p>{/if}
       {#if vendor.location}<p class="vendor-hero-location"><VendorGlyph kind="pin" />{vendor.location}</p>{/if}
     </div>
