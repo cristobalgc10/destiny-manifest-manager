@@ -1,0 +1,31 @@
+{% extends "operations/base.html" %}
+{% block title %}Tareas del portal{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="page-kicker">Operación / Historial</p><h1>Tareas del portal</h1></div><span class="context-line">Sondeos y verificaciones, más recientes primero</span></div>
+{% for job in page %}
+<article class="panel job-card" id="job-{{ job.id }}">
+  <div class="panel-header"><h2>{% if job.kind == "poll" %}Sondeo del Manifest{% else %}Verificación de originales{% endif %}</h2>{% include "operations/_job_status.html" %}</div>
+  <dl class="job-facts">
+    <div><dt>Solicitada</dt><dd>{{ job.requested_at|date:"Y-m-d H:i:s T" }}</dd></div>
+    <div><dt>Programada</dt><dd>{{ job.due_at|date:"Y-m-d H:i:s T" }}</dd></div>
+    <div><dt>Inicio</dt><dd>{% if job.started_at %}{{ job.started_at|date:"Y-m-d H:i:s T" }}{% else %}Pendiente{% endif %}</dd></div>
+    <div><dt>Fin</dt><dd>{% if job.finished_at %}{{ job.finished_at|date:"Y-m-d H:i:s T" }}{% else %}Pendiente{% endif %}</dd></div>
+    <div><dt>Duración del último intento</dt><dd>{% if job.duration != None %}{{ job.duration }}{% else %}Pendiente{% endif %}</dd></div>
+    <div><dt>Intentos</dt><dd>{{ job.attempts }}</dd></div>
+    <div><dt>Solicitante</dt><dd>{% if job.requested_by %}{{ job.requested_by.username }}{% else %}Automatización{% endif %}</dd></div>
+  </dl>
+  {% if job.error %}<section class="notice notice--error" aria-label="Último error"><strong>Último error</strong><pre>{{ job.error }}</pre></section>{% endif %}
+  <h3>Resultado</h3>
+  {% if job.kind == "poll" and job.status == "succeeded" %}<p>{% if job.result.new_capture %}Captura {{ job.result.new_capture }} publicada.{% else %}Sondeo completado sin cambios en el Manifest.{% endif %}</p>
+  {% elif job.kind == "verify" and job.result.checked != None %}<p>{{ job.result.checked }} originales revisados · {{ job.result.failures|length }} fallos.</p>
+    {% if job.result.failures %}<ul class="plain-list">{% for failure in job.result.failures %}<li>Captura {{ failure.capture }} · {{ failure.locale }}</li>{% endfor %}</ul>{% endif %}
+  {% else %}<p class="muted">Sin resultado registrado.</p>{% endif %}
+  <details class="job-technical"><summary>Datos técnicos</summary><p>ID: {{ job.id }}</p><p>Clave de solicitud: {{ job.request_key }}</p><pre>{{ job.result|pprint }}</pre></details>
+</article>
+{% empty %}<p class="empty-state">No hay tareas.</p>{% endfor %}
+{% if page.has_other_pages %}<nav class="pagination" aria-label="Páginas de tareas">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Siguiente</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

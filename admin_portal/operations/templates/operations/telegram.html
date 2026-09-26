@@ -1,8 +1,32 @@
 {% extends "operations/base.html" %}
-{% block title %}Avisos Telegram{% endblock %}
+{% block title %}Telegram · Universo Destiny{% endblock %}
 {% block content %}
-<h1>Avisos Telegram</h1>
-<p>Token: {% if configured %}Configurado{% else %}Sin configurar{% endif %}. El token guardado no se muestra.</p>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Guardar</button></form>
-{% if configured %}<form method="post" action="/admin/telegram/test/">{% csrf_token %}<button type="submit">Enviar mensaje de prueba</button></form>{% endif %}
+<div class="page-heading"><div><p class="page-kicker">Configuración / Telegram</p><h1>Telegram</h1></div><span class="context-line">Avisos de operación del portal</span></div>
+<section class="panel settings-status" aria-labelledby="telegram-status-title">
+  <div class="panel-header"><h2 id="telegram-status-title">Estado de los avisos</h2><span class="status-pill{% if not notifications_enabled %} status-pill--muted{% endif %}">{% if notifications_enabled %}Activos{% else %}Desactivados{% endif %}</span></div>
+  <p class="settings-status-value">{% if configured %}Configurado{% else %}Sin configurar{% endif %}</p>
+  <p class="context-line">Destino: <strong>{{ destination|default:"Pendiente" }}</strong></p>
+  <p class="muted">El token del bot permanece oculto. Los avisos de fallos pendientes cubren también la captura de datos vivos.</p>
+</section>
+<section class="panel settings-form" aria-labelledby="telegram-form-title">
+  <div class="settings-section-heading"><p class="eyebrow">Entrega</p><h2 id="telegram-form-title">Configurar avisos</h2><p class="muted">Elige destino y qué eventos quieres recibir. Los avisos se registran y los envíos fallidos se reintentan.</p></div>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="settings-switch">{{ form.enabled }} {{ form.enabled.label_tag }} {{ form.enabled.errors }}</div>
+    <div class="settings-telegram-grid"><div class="settings-telegram-connection">
+      <div class="settings-field settings-destination">{{ form.chat_id.label_tag }}{{ form.chat_id }}{{ form.chat_id.errors }}<small>Identificador de chat o nombre de canal, por ejemplo @universo_destiny.</small></div>
+      <details class="settings-advanced"{% if not configured or form.errors %} open{% endif %}><summary>{% if configured %}Cambiar token del bot{% else %}Añadir token del bot{% endif %}</summary><div class="settings-field">{{ form.token.label_tag }}{{ form.token }}{{ form.token.errors }}<small>{% if configured %}Deja el campo vacío para conservar el token actual.{% else %}Necesario para enviar avisos.{% endif %}</small></div></details>
+    </div><fieldset class="settings-alerts"><legend>Tipos de aviso</legend>
+      <div class="settings-alert">{{ form.alert_failure }} {{ form.alert_failure.label_tag }} {{ form.alert_failure.errors }}<small>Fallos del Manifest y capturas de datos vivos pendientes más de una hora.</small></div>
+      <div class="settings-alert">{{ form.alert_interruption }} {{ form.alert_interruption.label_tag }} {{ form.alert_interruption.errors }}<small>Tareas del Manifest interrumpidas.</small></div>
+      <div class="settings-alert">{{ form.alert_low_space }} {{ form.alert_low_space.label_tag }} {{ form.alert_low_space.errors }}<small>Incidencias por espacio insuficiente.</small></div>
+      <div class="settings-alert">{{ form.alert_success }} {{ form.alert_success.label_tag }} {{ form.alert_success.errors }}<small>Nuevas capturas del Manifest publicadas.</small></div>
+    </fieldset></div>
+    <button type="submit">Guardar avisos</button>
+  </form>
+</section>
+{% if configured %}<section class="panel panel--quiet settings-secondary" aria-labelledby="telegram-test-title">
+  <div><p class="eyebrow">Comprobación</p><h2 id="telegram-test-title">Mensaje de prueba</h2><p class="muted">Envía un mensaje al destino configurado, aunque los avisos automáticos estén desactivados.</p></div>
+  <form method="post" action="/admin/telegram/test/">{% csrf_token %}<button class="secondary" type="submit">Enviar mensaje de prueba</button></form>
+</section>{% endif %}
 {% endblock %}

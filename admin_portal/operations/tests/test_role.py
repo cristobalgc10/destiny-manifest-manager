@@ -25,6 +25,15 @@ class PortalDatabaseRoleTests(TransactionTestCase):
             with psycopg.connect(url) as portal:
                 portal.execute("SELECT count(*) FROM capture").fetchone()
                 portal.execute("INSERT INTO operations_loginattempt(key, failures, first_at) VALUES ('probe', 1, now())")
+                portal.execute(
+                    "INSERT INTO operations_bungiediagnosticrun(id, actor_id, created_at, report) "
+                    "VALUES ('00000000-0000-0000-0000-000000000001', NULL, now(), '{}'::jsonb)"
+                )
+                self.assertEqual(portal.execute("SELECT count(*) FROM operations_bungiediagnosticrun").fetchone()[0], 1)
+                portal.execute("SELECT count(*) FROM operations_liveobservation").fetchone()
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    portal.execute("INSERT INTO operations_livecycle(reset_day, created_at) VALUES ('2026-09-25', now())")
+                portal.rollback()
                 portal.commit()
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     portal.execute("UPDATE catalog_pointer SET capture_id=1 WHERE id=1")

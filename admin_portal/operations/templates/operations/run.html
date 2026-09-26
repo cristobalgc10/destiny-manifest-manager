@@ -1,8 +1,10 @@
 {% extends "operations/base.html" %}
 {% block title %}Intento {{ run.id }}{% endblock %}
 {% block content %}
-<h1>Intento {{ run.id }}</h1>
-<p>Versión {{ run.version }} · {{ run.status }}</p>
-{% if run.error %}<p>Error: {{ run.error }}</p>{% endif %}
-<ul>{% for phase in phases %}<li>{{ phase.locale|default:"global" }} · {{ phase.phase }} · {{ phase.status }} · {{ phase.duration_seconds|default:"—" }} s</li>{% endfor %}</ul>
+<div class="page-heading"><div><p class="page-kicker">Manifest / Intentos</p><h1>Detalle de importación</h1></div><a href="/admin/runs/">Volver a intentos</a></div>
+<p class="context-line">Intento {{ run.id }} · Versión {{ run.version }} · <span class="status-pill">{{ run.status }}</span></p>
+{% if run.error %}<p class="notice notice--error">Error: {{ run.error }}</p>{% endif %}
+<section class="panel"><h2>Fases registradas</h2>
+{% if phases %}<div class="table-scroll"><table><thead><tr><th scope="col">Idioma</th><th scope="col">Fase</th><th scope="col">Estado</th><th scope="col">Duración</th></tr></thead><tbody>{% for phase in phases %}<tr><td>{{ phase.locale|default:"global" }}</td><td>{{ phase.phase }}</td><td>{{ phase.status }}</td><td>{{ phase.duration_seconds|default:"—" }} s</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">No hay fases registradas.</p>{% endif %}
+</section>
 {% endblock %}

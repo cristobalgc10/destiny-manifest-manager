@@ -1,12 +1,36 @@
 {% extends "operations/base.html" %}
-{% block title %}Horario del Manifest{% endblock %}
+{% block title %}Horario · Universo Destiny{% endblock %}
 {% block content %}
-<h1>Horario del Manifest</h1>
-<p>Próxima comprobación: {% if next_run %}{{ next_run|date:"Y-m-d H:i T" }}{% else %}Pausada{% endif %}</p>
-<p>Al volver tras una parada se hará una sola comprobación si se perdió alguna hora programada.</p>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Guardar horario</button>
-</form>
+<div class="page-heading"><div><p class="page-kicker">Configuración / Horario</p><h1>Horario</h1></div><span class="context-line">Dos procesos, un estado claro</span></div>
+<div class="settings-status-grid" aria-label="Procesos programados">
+  <section class="panel settings-status" aria-labelledby="manifest-status-title">
+    <div class="panel-header"><h2 id="manifest-status-title">Manifest</h2><span class="status-pill{% if not schedule_enabled %} status-pill--muted{% endif %}">{% if schedule_enabled %}Activo{% else %}Pausado{% endif %}</span></div>
+    <p class="settings-status-value">{% if next_run %}{{ next_run|date:"d M · H:i" }}{% else %}Sin próxima comprobación{% endif %}</p>
+    <p class="context-line">{% if next_run %}Próxima comprobación · {{ next_run|date:"Y-m-d H:i T" }}{% else %}La programación está pausada{% endif %}</p>
+    <p class="muted">Tras una parada, se recupera una comprobación pendiente.</p>
+  </section>
+  <section class="panel settings-status" aria-labelledby="live-status-title">
+    <div class="panel-header"><h2 id="live-status-title">Datos vivos</h2><span class="status-pill{% if not live_schedule.enabled %} status-pill--muted{% endif %}">{% if live_schedule.enabled %}Activo{% else %}Pausado{% endif %}</span></div>
+    <p class="settings-status-value">17:01 UTC</p>
+    <p class="context-line">{% if live_next %}Próxima captura · {{ live_next|date:"Y-m-d H:i T" }}{% else %}Captura automática pausada{% endif %}</p>
+    <p class="muted">Última captura: {% if live_latest %}{{ live_latest.published_at|date:"Y-m-d H:i T" }}{% else %}pendiente{% endif %}. Las fuentes pendientes se reintentan.</p>
+    <a href="/admin/live/">Ver capturas y estado</a>
+  </section>
+</div>
+<section class="panel settings-form" aria-labelledby="schedule-form-title">
+  <div class="settings-section-heading"><p class="eyebrow">Programación editable</p><h2 id="schedule-form-title">Comprobación del Manifest</h2><p class="muted">Bungie solo genera una nueva captura si cambia su versión. El reset de datos vivos conserva la hora fija de las 17:01 UTC.</p></div>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="settings-switch">{{ form.enabled }} {{ form.enabled.label_tag }} {{ form.enabled.errors }}</div>
+    <div class="settings-fields">
+      <div class="settings-field settings-field--mode">{{ form.mode.label_tag }}{{ form.mode }}{{ form.mode.errors }}</div>
+      <div class="settings-field settings-field--zone">{{ form.timezone.label_tag }}{{ form.timezone }}{{ form.timezone.errors }}</div>
+      <div class="settings-field settings-field--interval">{{ form.interval_hours.label_tag }}{{ form.interval_hours }}{{ form.interval_hours.errors }}<small>Frecuencia por horas.</small></div>
+      <div class="settings-field settings-field--minute">{{ form.minute.label_tag }}{{ form.minute }}{{ form.minute.errors }}<small>Minuto de ejecución.</small></div>
+      <div class="settings-field settings-field--times">{{ form.times.label_tag }}{{ form.times }}{{ form.times.errors }}<small>Para frecuencia diaria o semanal. Ejemplo: 09:00, 21:00.</small></div>
+      <fieldset class="settings-field settings-field--weekdays"><legend>Días de la semana</legend>{{ form.weekdays }}{{ form.weekdays.errors }}<small>Solo para frecuencia semanal.</small></fieldset>
+    </div>
+    <button type="submit">Guardar horario</button>
+  </form>
+</section>
 {% endblock %}

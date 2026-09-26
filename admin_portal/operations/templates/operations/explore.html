@@ -1,18 +1,18 @@
 {% extends "operations/base.html" %}
 {% block title %}Explorador del Manifest{% endblock %}
 {% block content %}
-<h1>Explorador de definiciones</h1>
+<div class="page-heading"><div><p class="page-kicker">Manifest / Consulta</p><h1>Explorador de definiciones</h1></div></div>
 {% if capture %}
-<p>Captura {{ capture.id }} · versión {{ capture.version }} · idioma {{ locale }}</p>
-<form method="get">
+<p class="context-line">Captura <strong>{{ capture.id }}</strong> · versión {{ capture.version }} · idioma {{ locale }}</p>
+<section class="panel panel--quiet"><h2>Buscar en el Manifest</h2><form class="filter-form" method="get">
   <label>Captura <select name="capture">{% for item in captures %}<option value="{{ item.id }}" {% if item.id == capture.id %}selected{% endif %}>{{ item.id }} · {{ item.version }}</option>{% endfor %}</select></label>
   <label>Idioma <select name="locale">{% for item in locales %}<option value="{{ item }}" {% if item == locale %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
-  <label>Nombre o identificador <input name="q" value="{{ query }}"></label>
+  <label class="wide">Nombre o identificador <input name="q" value="{{ query }}"></label>
   <label>Tipo <input name="type" value="{{ type_filter }}"></label>
   <button type="submit">Buscar</button>
-</form>
-<ul>{% for row in rows %}<li><a href="/admin/definition/?capture={{ capture.id }}&amp;locale={{ row.locale|urlencode }}&amp;type={{ row.type|urlencode }}&amp;key={{ row.key|urlencode }}">{{ row.name|default:"Sin nombre" }}</a> · {{ row.type }} · {{ row.key }} · {{ row.locale }}</li>{% empty %}<li>Sin resultados.</li>{% endfor %}</ul>
-{% if next_cursor %}<a href="?capture={{ capture.id }}&amp;locale={{ locale|urlencode }}&amp;type={{ type_filter|urlencode }}&amp;q={{ query|urlencode }}&amp;cursor_type={{ next_cursor.0|urlencode }}&amp;cursor_key={{ next_cursor.1|urlencode }}">Siguiente</a>{% endif %}
-<p><a href="/admin/changes/?capture={{ capture.id }}">Cambios de esta captura</a></p>
-{% else %}<p>Todavía no hay captura publicada.</p>{% endif %}
+</form></section>
+<div class="panel-header"><h2>Resultados</h2><a href="/admin/changes/?capture={{ capture.id }}">Cambios de esta captura</a></div>
+{% if rows %}<div class="table-scroll"><table><thead><tr><th scope="col">Definición</th><th scope="col">Tipo</th><th scope="col">Clave</th><th scope="col">Idioma</th></tr></thead><tbody>{% for row in rows %}<tr><td><a href="/admin/definition/?capture={{ capture.id }}&amp;locale={{ row.locale|urlencode }}&amp;type={{ row.type|urlencode }}&amp;key={{ row.key|urlencode }}">{{ row.name|default:"Sin nombre" }}</a></td><td>{{ row.type }}</td><td>{{ row.key }}</td><td>{{ row.locale }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">Sin resultados.</p>{% endif %}
+{% if next_cursor %}<nav class="pagination" aria-label="Páginas de resultados"><a href="?capture={{ capture.id }}&amp;locale={{ locale|urlencode }}&amp;type={{ type_filter|urlencode }}&amp;q={{ query|urlencode }}&amp;cursor_type={{ next_cursor.0|urlencode }}&amp;cursor_key={{ next_cursor.1|urlencode }}">Siguiente</a></nav>{% endif %}
+{% else %}<p class="empty-state">Todavía no hay captura publicada.</p>{% endif %}
 {% endblock %}

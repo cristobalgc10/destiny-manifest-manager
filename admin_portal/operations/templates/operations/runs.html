@@ -1,8 +1,9 @@
 {% extends "operations/base.html" %}
 {% block title %}Intentos del Manifest{% endblock %}
 {% block content %}
-<h1>Intentos de importación</h1>
-<ul>{% for run in runs %}<li><a href="/admin/runs/{{ run.id }}/">{{ run.version }} · {{ run.status }} · {{ run.started_at|date:"Y-m-d H:i T" }}</a></li>{% empty %}<li>No hay intentos.</li>{% endfor %}</ul>
-{% if previous_page %}<a href="?page={{ previous_page }}">Anterior</a>{% endif %}
-{% if has_next %}<a href="?page={{ next_page }}">Siguiente</a>{% endif %}
+<div class="page-heading"><div><p class="page-kicker">Manifest / Ejecuciones</p><h1>Intentos de importación</h1></div><span class="context-line">Página {{ page }}</span></div>
+{% if runs %}<div class="table-scroll"><table><thead><tr><th scope="col">Versión</th><th scope="col">Estado</th><th scope="col">Inicio</th><th scope="col">Detalle</th></tr></thead><tbody>
+{% for run in runs %}<tr><td>{{ run.version }}</td><td><span class="status-pill">{{ run.status }}</span></td><td>{{ run.started_at|date:"Y-m-d H:i T" }}</td><td><a href="/admin/runs/{{ run.id }}/">Ver intento</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty-state">No hay intentos.</p>{% endif %}
+<nav class="pagination" aria-label="Páginas de intentos">{% if previous_page %}<a href="?page={{ previous_page }}">Anterior</a>{% endif %}{% if has_next %}<a href="?page={{ next_page }}">Siguiente</a>{% endif %}</nav>
 {% endblock %}

@@ -1,9 +1,10 @@
 {% extends "operations/base.html" %}
 {% block title %}Comparar {{ key }}{% endblock %}
 {% block content %}
-<h1>Comparación por campo</h1>
-<p>{{ locale }} · {{ type_name }} · {{ key }} · captura {{ old_capture.id }} → {{ new_capture.id }}</p>
-<table><thead><tr><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr></thead><tbody>
-{% for field in fields %}<tr><td>{{ field.path }}</td><td>{% if field.old_missing %}No existía{% else %}{{ field.old }}{% endif %}</td><td>{% if field.new_missing %}Desapareció{% else %}{{ field.new }}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">Sin cambios.</td></tr>{% endfor %}
-</tbody></table>
+<div class="page-heading"><div><p class="page-kicker">Explorador / Comparación</p><h1>Comparación por campo</h1></div></div>
+<p class="context-line">{{ locale }} · {{ type_name }} · {{ key }} · Captura {{ old_capture.id }} → {{ new_capture.id }}</p>
+<div class="table-scroll"><table>
+  <thead><tr><th scope="col">Campo</th><th scope="col">Anterior</th><th scope="col">Nuevo</th></tr></thead>
+  <tbody>{% for field in fields %}<tr><th scope="row">{{ field.path }}</th><td class="value-cell">{% if field.old_missing %}No existía{% else %}{{ field.old }}{% endif %}</td><td class="value-cell">{% if field.new_missing %}Desapareció{% else %}{{ field.new }}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">Sin cambios.</td></tr>{% endfor %}</tbody>
+</table></div>
 {% endblock %}

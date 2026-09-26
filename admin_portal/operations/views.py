@@ -3,20 +3,36 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
 from django.shortcuts import redirect
-from django.http import Http404
+from django.http import FileResponse, Http404, HttpResponse
+from django.core.paginator import Paginator
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from pathlib import Path
 from uuid import uuid4
 import json
+import os
+import re
+from datetime import date, datetime, time, timedelta, timezone as utc_timezone
 
 from .catalog import capture_list, dashboard_data, run_detail, run_history
 from .explorer import capture_context, capture_changes, comparison, definition
 from .search import search_definitions
 from .forms import ScheduleForm, TelegramForm
 from .jobs import enqueue
-from .models import AuditEvent, JobRequest, ManifestSchedule, TelegramSettings
+from .live_labels import enrich_preview
+from .live_preview import PreviewError, load_preview
+from .live_read import live_day
+from .live_archive import read_original
+from .models import AuditEvent, JobRequest, LiveCaptureRequest, LiveCaptureSchedule, LiveObservation, ManifestSchedule, TelegramSettings
 from .notifications import save_telegram_settings, send_test_message
 from .scheduling import next_occurrence
+
+
+def brand_image(request):
+    image = Path(__file__).resolve().parent / "assets" / "universo-destiny-ivory-gold.png"
+    response = FileResponse(image.open("rb"), content_type="image/png")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @login_required
@@ -27,8 +43,120 @@ def dashboard(request):
     schedule = ManifestSchedule.objects.get(pk="manifest")
     data["next_run"] = next_occurrence(schedule.as_spec(), timezone.now())
     data["last_checked_at"] = schedule.last_checked_at
-    data["jobs"] = JobRequest.objects.order_by("-requested_at")[:10]
+    data["jobs"] = JobRequest.objects.select_related("requested_by").order_by("-requested_at")[:5]
     return render(request, "operations/dashboard.html", data)
+
+
+@login_required
+def jobs_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    jobs = JobRequest.objects.select_related("requested_by").order_by("-requested_at")
+    page = Paginator(jobs, 20).get_page(request.GET.get("page"))
+    return render(request, "operations/jobs.html", {"page": page})
+
+
+def _live_page(request, template, with_labels=False):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    day = None
+    if request.GET.get("day"):
+        try:
+            day = date.fromisoformat(request.GET["day"])
+        except ValueError:
+            raise Http404
+    preview = live_day(day)
+    if preview is None and day is not None:
+        return render(request, template, {"live_missing": day, "schedule": LiveCaptureSchedule.objects.filter(pk="live").first()})
+    listing_page = None
+    vendor_filter = ""
+    try:
+        preview = preview or load_preview()
+        if not preview["sample"]:
+            if template.endswith("live_vendors.html"):
+                vendor_filter = request.GET.get("vendor", "").strip()
+                if vendor_filter and not re.fullmatch(r"[0-9]{1,20}", vendor_filter):
+                    raise Http404
+                preview["vendors_total"] = len(preview["vendors"])
+                rows = [row for row in preview["vendors"] if row["hash"] == vendor_filter] if vendor_filter else preview["vendors"]
+                listing_page = Paginator(rows, 5).get_page(request.GET.get("page"))
+                preview["vendors"] = list(listing_page.object_list)
+            elif template.endswith("live_activities.html"):
+                preview["activities_total"] = len(preview["activities"])
+                listing_page = Paginator(preview["activities"], 40).get_page(request.GET.get("page"))
+                preview["activities"] = list(listing_page.object_list)
+        if with_labels:
+            preview = enrich_preview(preview)
+    except PreviewError as exc:
+        return render(request, template, {"preview_error": str(exc)})
+    if preview["sample"]:
+        seen = {}
+        for observation in reversed(preview["observations"]):
+            source = observation["source"]
+            observation["content_changed"] = (seen[source] != observation["sha256"]) if source in seen else None
+            seen[source] = observation["sha256"]
+    return render(request, template, {"preview": preview, "listing_page": listing_page, "vendor_filter": vendor_filter,
+                                      "schedule": LiveCaptureSchedule.objects.filter(pk="live").first() if not preview["sample"] else None})
+
+
+@login_required
+@require_POST
+def live_capture_request(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    capture = LiveCaptureRequest.objects.create(requested_by=request.user)
+    AuditEvent.objects.create(actor=request.user, action="live.capture.requested", details={"id": str(capture.id)})
+    return redirect("portal_live")
+
+
+@login_required
+@require_POST
+def live_schedule_update(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    schedule, _ = LiveCaptureSchedule.objects.get_or_create(pk="live")
+    schedule.enabled = request.POST.get("enabled") == "1"
+    schedule.save(update_fields=["enabled", "updated_at"])
+    AuditEvent.objects.create(actor=request.user, action="live.schedule.updated", details={"enabled": schedule.enabled})
+    return redirect("portal_live")
+
+
+@login_required
+def live_original(request, observation_id):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    observation = LiveObservation.objects.filter(pk=observation_id, status="published").first()
+    if observation is None or not observation.original_sha256:
+        raise Http404
+    root = Path(os.getenv("DATA_DIR", "/data")) / "live-originals"
+    try:
+        body = read_original(root, observation.source, observation.scope_key, observation.original_sha256)
+    except (OSError, ValueError):
+        raise Http404
+    response = HttpResponse(body, content_type="application/json; charset=utf-8")
+    response["Cache-Control"] = "no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@login_required
+def live_overview_page(request):
+    return _live_page(request, "operations/live_overview.html")
+
+
+@login_required
+def live_activities_page(request):
+    return _live_page(request, "operations/live_activities.html", with_labels=True)
+
+
+@login_required
+def live_vendors_page(request):
+    return _live_page(request, "operations/live_vendors.html", with_labels=True)
+
+
+@login_required
+def live_history_page(request):
+    return _live_page(request, "operations/live_history.html")
 
 
 @login_required
@@ -228,8 +356,16 @@ def schedule_page(request):
             "interval_hours": schedule.interval_hours, "minute": schedule.minute,
             "times": ",".join(schedule.local_times), "weekdays": [str(day) for day in schedule.weekdays],
         })
+    live_schedule = LiveCaptureSchedule.objects.filter(pk="live").first()
+    now = timezone.now().astimezone(utc_timezone.utc)
+    live_next = datetime.combine(now.date(), time(17, 1), utc_timezone.utc)
+    if live_next <= now:
+        live_next += timedelta(days=1)
     return render(request, "operations/schedule.html", {
-        "form": form, "next_run": next_occurrence(schedule.as_spec(), timezone.now()),
+        "form": form, "next_run": next_occurrence(schedule.as_spec(), now),
+        "schedule_enabled": schedule.enabled, "live_schedule": live_schedule,
+        "live_next": live_next if live_schedule and live_schedule.enabled else None,
+        "live_latest": LiveObservation.objects.filter(status="published").order_by("-published_at").first(),
     })
 
 
@@ -264,7 +400,11 @@ def telegram_page(request):
             "alert_low_space": config.alert_low_space if config else True,
             "alert_success": config.alert_success if config else False,
         })
-    return render(request, "operations/telegram.html", {"form": form, "configured": bool(config and config.token_ciphertext)})
+    return render(request, "operations/telegram.html", {
+        "form": form, "configured": bool(config and config.token_ciphertext),
+        "notifications_enabled": bool(config and config.enabled),
+        "destination": config.chat_id if config else "",
+    })
 
 
 @login_required

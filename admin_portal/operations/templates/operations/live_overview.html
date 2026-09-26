@@ -1,0 +1,18 @@
+{% extends "operations/base.html" %}
+{% block title %}Datos vivos · Administración{% endblock %}
+{% block content %}
+{% with live_title="Datos vivos" %}{% include "operations/_live_heading.html" %}{% endwith %}
+{% if preview %}
+<div class="live-metrics">
+  <a class="live-metric" href="/admin/live/activities/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}"><small>Hitos observados</small><strong>{{ preview.activities|length }}</strong><span>Algunos contienen actividades. No es el catálogo completo.</span></a>
+  <a class="live-metric" href="/admin/live/vendors/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}"><small>Vendedores observados</small><strong>{{ preview.vendors|length }}</strong><span>{% if preview.sample %}Inventario público de Xûr en la muestra.{% else %}Ofertas observadas en fuentes públicas y cuenta vinculada.{% endif %}</span></a>
+  <a class="live-metric" href="/admin/live/history/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}"><small>{% if preview.sample %}Consultas registradas{% else %}Fuentes del día{% endif %}</small><strong>{{ preview.observations|length }}</strong><span>Una observación por fuente, alcance y día.</span></a>
+</div>
+<section class="panel"><div class="panel-header"><h2>Fuentes {% if preview.sample %}de esta muestra{% else %}del reset {{ preview.reset_day }}{% endif %}</h2><a href="/admin/live/history/{% if request.GET.day and not preview.sample %}?day={{ preview.reset_day|date:'Y-m-d' }}{% endif %}">Ver historial</a></div>
+  <div class="live-source-grid">
+    {% for key, source in preview.sources.items %}<div class="live-source"><span class="eyebrow">{{ source.scope|default:'public' }}</span><strong>{{ key }}</strong><p>{% if source.observed_at %}Recibida {{ source.observed_at }}{% else %}Pendiente{% endif %}</p><p>{% if source.status == 'pending' %}Pendiente{% elif source.freshness == 'confirmed_current' %}Reset confirmado{% elif source.freshness %}Observado sin confirmar{% endif %}</p>{% if source.last_valid_at %}<p>Último dato válido: {{ source.last_valid_at }} · {{ source.last_valid_age_days }} día(s) de antigüedad</p>{% endif %}<code>SHA-256 {{ source.sha256 }}</code></div>{% endfor %}
+  </div>
+</section>
+<section class="panel panel--quiet"><h2>Qué podemos afirmar</h2><ul class="live-facts"><li>Los hitos y artículos de estas respuestas estaban presentes cuando Bungie respondió.</li><li>El Manifest aporta nombres e iconos desde la captura #{{ preview.manifest_capture_id }} en español.</li><li>La ubicación y las recompensas solo se muestran cuando una fuente las confirma.</li></ul></section>
+{% endif %}
+{% endblock %}

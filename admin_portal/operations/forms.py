@@ -46,3 +46,10 @@ class TelegramForm(forms.Form):
     alert_interruption = forms.BooleanField(label="Ejecuciones interrumpidas", required=False)
     alert_low_space = forms.BooleanField(label="Espacio insuficiente", required=False)
     alert_success = forms.BooleanField(label="Publicaciones correctas", required=False)
+
+
+class BungieDiagnosticConnectForm(forms.Form):
+    client_secret = forms.CharField(
+        label="Client secret renovado", max_length=512, strip=False,
+        widget=forms.PasswordInput(render_value=False),
+    )
