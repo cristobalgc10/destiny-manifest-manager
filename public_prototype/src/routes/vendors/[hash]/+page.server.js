@@ -1,12 +1,15 @@
 import { env } from '$env/dynamic/private';
 import { error } from '@sveltejs/kit';
-import { findHomeEntity, readHome } from '$lib/home-data.js';
+import { readPublic } from '$lib/public-api.js';
 
 export async function load({ url, params, fetch }) {
   const locale = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
-  const result = await readHome(fetch, env.HOME_API_URL, locale);
-  if (result.unavailable) return { locale, unavailable: true, vendor: null };
-  const vendor = findHomeEntity(result.home, 'vendors', params.hash);
-  if (!vendor) error(404, 'Vendor not in the observed capture');
+  let vendor = await readPublic(fetch, env.HOME_API_URL, `vendors/${params.hash}/`, locale);
+  if (!vendor) {
+    const found = await readPublic(fetch, env.HOME_API_URL, 'search/', locale, { q: params.hash, kind: 'vendor' });
+    const definition = found?.results?.find((row) => row.hash === params.hash);
+    if (definition) vendor = { ...definition, scope: 'definition', sales: [] };
+  }
+  if (!vendor) error(404, 'Vendor unavailable');
   return { locale, unavailable: false, vendor };
 }

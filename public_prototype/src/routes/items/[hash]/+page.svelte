@@ -10,7 +10,7 @@
 
   $: item = data.item;
   $: locale = data.locale;
-  $: detail = item.localized[locale];
+  $: detail = item.localized?.[locale] ?? { name: item.name, type: item.item_type, tier: item.tier };
   $: bars = (item.stats ?? []).filter((stat) => stat.scale === 'bar');
   $: extra = (item.stats ?? []).filter((stat) => stat.scale === 'number' && ![4284893193, 3871231066].includes(stat.hash));
 
@@ -51,7 +51,21 @@
   <meta name="description" content={`${detail.name} · ${detail.type} · ${item.modSlots ? (locale === 'es' ? 'Vista previa de componentes y estadísticas' : 'Component and stat preview') : `${t.baseStats} · ${t.active}`}`} />
 </svelte:head>
 
-{#if item.modSlots}
+{#if data.generic}
+  <main class="generic-item-page">
+    <a href={`/search?kind=item&lang=${locale}`}>← {locale === 'es' ? 'Objetos' : 'Items'}</a>
+    <section class="generic-item-hero" style:background-image={item.image ? `linear-gradient(90deg, #08171b 12%, #08171b99 65%), url('${item.image}')` : ''}>
+      <p class="section-kicker">MANIFEST / #{item.manifest_capture_id}</p>
+      <div class="generic-item-title">{#if item.icon}<img src={item.icon} alt="" />{/if}<div><span>{item.tier} · {item.item_type}</span><h1>{item.name}</h1></div></div>
+      <p>{item.description}</p>
+    </section>
+    <section class="generic-item-offers"><p class="section-kicker">{locale === 'es' ? 'DISPONIBILIDAD OBSERVADA' : 'OBSERVED AVAILABILITY'}</p>
+      {#if item.offers?.length}
+        {#each item.offers as offer}<a href={`/vendors/${offer.vendor_hash}?lang=${locale}`}>{offer.vendor_name} · {offer.scope === 'account' ? (locale === 'es' ? 'cuenta vinculada' : 'linked account') : (locale === 'es' ? 'fuente pública' : 'public source')} ↗</a>{/each}
+      {:else}<p>{locale === 'es' ? 'Disponibilidad no comprobada' : 'Availability unverified'}</p>{/if}
+    </section>
+  </main>
+{:else if item.modSlots}
   <WeaponSimulator {item} {locale} />
 {:else}
 <main class="weapon-page">

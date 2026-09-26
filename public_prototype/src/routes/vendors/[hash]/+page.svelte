@@ -36,9 +36,9 @@
       <p>{t.source}: {vendor.scope === 'public' ? t.public : t.account} · {t.observed}: {date(vendor.observed_at)}</p>
     </header>
     {#if !observationCurrent(vendor, null, now)}<p class="home-notice">{t.stale}</p>{:else if vendor.freshness === 'observed_unconfirmed'}<p class="home-notice">{t.unconfirmed}</p>{/if}
-    <section class="home-detail-section"><p class="section-kicker">DESTINY VENDOR / {vendor.hash}</p><h2>{t.inventory} <span>{vendor.sales.length}</span></h2>
+    <section class="home-detail-section"><p class="section-kicker">DESTINY VENDOR / {vendor.hash}</p><h2>{t.inventory} <span>{vendor.sales?.length ?? 0}</span></h2>
       <div class="home-detail-sales">
-        {#each vendor.sales as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
+        {#each vendor.sales ?? [] as sale, index (`${sale.index}-${sale.item_hash}-${index}`)}
           <article class="home-detail-sale">
             <div class="home-detail-sale-head">{#if sale.icon}<img src={sale.icon} alt="" />{/if}<div><strong>{sale.name}</strong><small>{sale.item_hash}</small></div></div>
             <p>{t.cost}: {sale.costs.length ? sale.costs.map((cost) => `${cost.quantity ?? '?'} ${cost.name}`).join(' · ') : t.noCost}</p>

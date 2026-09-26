@@ -18,3 +18,4 @@
 | [ADR-0012](0012-one-shot-bungie-oauth-diagnostic.md) | Accepted | Diagnóstico OAuth administrativo de un solo uso; informe derivado, sin tokens persistentes. |
 | [ADR-0013](0013-live-history-linked-account.md) | Accepted | Captura diaria pública y autenticada, originales privados y cuenta renovable. |
 | [ADR-0014](0014-public-home-read-contract.md) | Accepted | Endpoint de portada con proyección pública y campos permitidos; SvelteKit separado de PostgreSQL. |
+| [ADR-0015](0015-public-discovery-contract.md) | Accepted | Proyecciones públicas acotadas para portada, búsqueda, fichas y Calendario. |

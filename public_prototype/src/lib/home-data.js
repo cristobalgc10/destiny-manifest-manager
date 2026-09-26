@@ -7,7 +7,7 @@ export async function readHome(fetcher, apiUrl, locale) {
     const response = await fetcher(url.toString(), { signal: AbortSignal.timeout(4000) });
     if (!response.ok) return { unavailable: true, home: null };
     const home = await response.json();
-    if (home?.schema_version !== 1 || !Array.isArray(home.activities) ||
+    if (![1, 2].includes(home?.schema_version) || !Array.isArray(home.activities) ||
         !Array.isArray(home.vendors) || !Array.isArray(home.sources)) {
       return { unavailable: true, home: null };
     }
