@@ -83,8 +83,8 @@
 
     {#if selection.heroActivity}{@const activity = selection.heroActivity}
       <article class="feature-card feature-activity" style:background-image={activity.image ? `linear-gradient(0deg, #06161ff5 2%, #06161f77 68%, #06161f33), url('${activity.image}')` : ''}>
-        <div class="feature-top"><span>♜ &nbsp;{copy.activity}{activity.mode ? ` · ${activity.mode.toUpperCase()}` : ''}</span></div>
-        <div class="feature-copy">{#if activity.icon}<img class="feature-emblem" src={activity.icon} alt="" />{/if}<h2>{activity.name}</h2><p>{activity.end_date ? `${locale === 'es' ? 'Fin declarado' : 'Declared end'} · ${date(activity.end_date)}` : copy.current}</p>
+        <div class="feature-top"><span>♜ &nbsp;{copy.activity}{activity.mode ? ` · ${activity.mode.toUpperCase()}` : ''}</span>{#if activity.icon}<img class="feature-emblem" src={activity.icon} alt="" />{/if}</div>
+        <div class="feature-copy"><h2>{activity.name}</h2><p>{activity.end_date ? `${locale === 'es' ? 'Fin declarado' : 'Declared end'} · ${date(activity.end_date)}` : copy.current}</p>
           {#if itemIcons(activity).length}<div class="item-icons" aria-label={copy.reward}>{#each itemIcons(activity) as item}<a href={`/items/${item.item_hash}?lang=${locale}`} title={item.name}><img src={item.icon} alt={item.name} /></a>{/each}</div><small>{copy.reward}</small>{/if}</div>
         <div class="feature-bottom"><a class="gold-action" href={`/activities/${activity.hash}?lang=${locale}`}>{copy.viewActivity} &nbsp;↗</a><small>{date(activity.observed_at)}</small></div>
       </article>
