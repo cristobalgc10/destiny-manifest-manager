@@ -18,4 +18,6 @@ Los originales autenticados, tokens, identificadores de cuenta/personaje, JSON a
 
 ## Consecuencias
 
+La cronología pagina 20 capturas y conserva las que no contienen cambios. `change_event` marca los cambios directos y las definiciones referenciadas permiten señalar cambios indirectos. La comparación sigue stats, ventajas, sockets y sus plug sets, coleccionable, lore y daño referenciados por el objeto. Una referencia sin definición en un extremo queda «sin resolver». Un objeto retirado abre su última definición conservada con estado histórico y sin ofertas actuales. La comparación técnica entrega rutas JSON solo con `technical=1`; no se crean tablas adicionales.
+
 La ficha puede servir armas, armaduras, mods y materiales con bloques opcionales. Un objeto sin arte o referencia relacionada sigue siendo legible. La ausencia de una fuente comprobada no significa que el objeto sea imposible de conseguir. El contenido histórico comienza en la primera captura conservada y no reconstruye parches previos.

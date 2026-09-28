@@ -151,14 +151,29 @@ def build_public_item(hash: str, locale: str) -> dict | None:
         if capture_id is None:
             return None
         row = store.get(locale, "DestinyInventoryItemDefinition", hash, capture_id)
+        is_current = row is not None
         if row is None:
-            return None
+            prior = store.connection.execute(
+                """SELECT from_capture FROM presence
+                   WHERE locale=%s AND type='DestinyInventoryItemDefinition' AND key=%s
+                     AND from_capture<=%s
+                   ORDER BY from_capture DESC LIMIT 1""",
+                (locale, hash, capture_id),
+            ).fetchone()
+            if prior is None:
+                return None
+            capture_id = prior["from_capture"]
+            row = store.get(locale, "DestinyInventoryItemDefinition", hash, capture_id)
+            if row is None:
+                return None
         related = load_related(store, locale, capture_id, row.get("body") or {})
         def resolve(kind, key):
             return related.get((kind, str(key)))
         item = project_item_definition(hash, capture_id, row, resolve)
-        item["sources"] = item_sources(store, hash, locale, capture_id, timezone.now(),
-                                       item["context"]["collectible_source"])
+        item["is_current"] = is_current
+        item["sources"] = (item_sources(store, hash, locale, capture_id, timezone.now(),
+                                        item["context"]["collectible_source"])
+                           if is_current else [])
         return item
 
 

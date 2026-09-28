@@ -50,6 +50,19 @@ class PublicItemTests(TestCase):
         self.assertEqual(result["sources"], [{"type": "collectible_hint", "text": "Fuente: Pase"}])
         self.assertNotIn("offers", result)
 
+    @patch("admin_portal.operations.public_item.item_sources")
+    @patch("admin_portal.operations.public_item.Store")
+    def test_retired_item_uses_last_presence_without_claiming_current_sources(self, store_class, sources):
+        store = store_class.return_value.__enter__.return_value
+        store.current_capture_id.return_value = 5
+        store.get.side_effect = [None, {"body": {"displayProperties": {"name": "Antiguo"}}}]
+        store.connection.execute.return_value.fetchone.return_value = {"from_capture": 3}
+        result = build_public_item("77", "es")
+        self.assertEqual(result["manifest_capture_id"], 3)
+        self.assertFalse(result["is_current"])
+        self.assertEqual(result["sources"], [])
+        sources.assert_not_called()
+
     def test_weapon_projection_resolves_stats_and_preserves_socket_order(self):
         definitions = {
             ("DestinyStatDefinition", "11"): {"displayProperties": {"name": "Impacto"}},
@@ -113,13 +126,13 @@ class PublicItemTests(TestCase):
 
     @patch("admin_portal.operations.public_item_view.build_public_item")
     def test_item_endpoint_returns_generic_page(self, build):
-        build.return_value = {"schema_version": 1, "hash": "77", "name": "Espina", "offers": []}
+        build.return_value = {"schema_version": 2, "hash": "77", "name": "Espina", "sources": []}
         request = RequestFactory().get("/api/public/items/77/?lang=es")
         route = resolve(request.path)
         response = route.func(request, **route.kwargs)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Cache-Control"], "public, max-age=60")
-        self.assertEqual(json.loads(response.content)["offers"], [])
+        self.assertEqual(json.loads(response.content)["sources"], [])
 
     @patch("admin_portal.operations.public_item_view.read_raw_item")
     def test_raw_endpoint_returns_only_selected_body_and_download(self, read_raw):
