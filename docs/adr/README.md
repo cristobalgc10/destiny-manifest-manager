@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [ADR-0001](0001-independent-locales.md) | Accepted | Datasets completos e independientes por idioma. |
 | [ADR-0002](0002-no-cross-locale-deduplication.md) | Accepted | Deduplicación entre idiomas descartada. |
-| [ADR-0003](0003-storage-constraints.md) | Accepted | PostgreSQL y gestor en Docker en mini PC; medir capacidad y mantener coste externo obligatorio de 0 €. |
+| [ADR-0003](0003-storage-constraints.md) | Superseded by ADR-0011 | Ubicación histórica en mini PC; siguen vigentes las consideraciones de capacidad y conservación. |
 | [ADR-0004](0004-version-model-open.md) | Proposed | Vocabulario y seguimiento de versiones pendientes. |
 | [ADR-0005](0005-atomic-publication.md) | Accepted | Publicación completa y transaccional. |
 | [ADR-0006](0006-manifest-import-performance.md) | Accepted | Reutilización por idioma y comparación por conjuntos implementadas; dos workers descartados tras ensayo. |

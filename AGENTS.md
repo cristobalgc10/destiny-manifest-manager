@@ -1,12 +1,13 @@
 # Contrato para agentes
 
-Universo Destiny usa Destiny Manifest Manager para capturar, conservar y consultar definiciones del Manifest de Destiny 2. Este repositorio contiene un gestor CLI y PostgreSQL; no contiene API pública. Para operación y recuperación, consulta [README.md](README.md).
+Universo Destiny conserva el Manifest de Destiny 2 y captura datos vivos de actividades y vendedores. Este repositorio contiene el gestor CLI, el portal Django con API pública de solo lectura, el capturador diario y la web pública SvelteKit. Para operación y recuperación, consulta [README.md](README.md), [arquitectura](docs/architecture.md) y el [release público](docs/operations/2026-09-26-public-site-release.md).
 
 ## Entorno operativo
 
-- **IMPLEMENTADO:** PostgreSQL, trabajador y portal activos en el VPS `<data-vps>`. Para consultas usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...`. Para cambios Compose, entra por SSH al VPS y trabaja desde `/opt/destiny-manifest-manager`. No hay `.env` en la raíz local para impedir Compose accidental; los secretos de recuperación están en `data/backups/2026-09-24/runtime.env`, ignorado por Git.
+- **IMPLEMENTADO:** PostgreSQL, trabajadores y portal activos en el VPS `<data-vps>`. Para consultas usa `docker --context docker-vps exec db-universo-destiny-manager-1 manifest-manager ...`. Para cambios Compose, entra por SSH al VPS y trabaja desde `/opt/destiny-manifest-manager` con `-p db-universo-destiny`. No hay `.env` en la raíz local para impedir Compose accidental; la copia local más reciente del entorno con la clave de la cuenta vinculada está en `data/backups/2026-09-25/runtime.env`, ignorada por Git.
 - **INCIDENTE CONOCIDO:** Compose local 2.40.3 y Compose del VPS 5.5.1 generan huellas distintas para PostgreSQL aun con configuración efectiva equivalente. `docker --context docker-vps compose run` recreó PostgreSQL el 24 de septiembre; no uses Compose local contra producción. Consulta el [informe](docs/operations/2026-09-24-vps-cutover.md).
-- **RESPALDO:** el mini PC ya no contiene contenedores, datos ni imágenes etiquetadas de este proyecto. Volcado, originales y secretos del instante del cambio están en `data/backups/2026-09-24/` del portátil, fuera de Git. Aún no hay copias externas periódicas de nuevas capturas.
+- **RESPALDO:** el mini PC ya no contiene contenedores, datos ni imágenes etiquetadas de este proyecto. El respaldo del corte está en `data/backups/2026-09-24/` y la copia posterior de secretos en `data/backups/2026-09-25/runtime.env`, fuera de Git. Copias diarias de PostgreSQL y originales se envían al VPS web y se verifican allí; consulta el [despliegue del capturador](docs/operations/2026-09-25-live-capture-rollout.md). El respaldo remoto no incluye secretos.
+- **WEB PÚBLICA:** SvelteKit sirve `https://db.universodestiny.com/` en el VPS web `<web-vps>`. El proxy dirige `/api/public/` y `/admin/` al portal del VPS de datos mediante túnel SSH. El [release](docs/operations/2026-09-26-public-site-release.md) documenta versión y reversión.
 - Consulta el [informe del cambio](docs/operations/2026-09-24-vps-cutover.md) antes de restaurar o limpiar respaldos. No ejecutes pruebas PostgreSQL contra la base operativa.
 
 ## Antes de cambiar el proyecto
@@ -30,7 +31,7 @@ El código es fuente de verdad del estado implementado. Los ADR registran decisi
 
 ## Verificación y Git
 
-- Ejecuta verificaciones aplicables antes de afirmar que terminaste. Comando existente: `python -m unittest discover -s tests -v`. Cinco pruebas PostgreSQL requieren `TEST_DATABASE_URL` en base exclusiva; **vacían sus tablas**. Consulta [calidad](docs/quality.md). No hay comandos de lint, tipos ni build de aplicación definidos como gates.
+- Ejecuta verificaciones aplicables antes de afirmar que terminaste: `python -m unittest discover -s tests -v`, pruebas Django según el componente y `npm test`, `npm run check`, `npm run build` en `public_prototype/`. Las pruebas PostgreSQL requieren una base exclusiva (`TEST_DATABASE_URL` para el gestor); **vacían sus tablas**. Consulta [calidad](docs/quality.md). No hay CI general configurada.
 - Mantén cambios relacionados en tarea aislada. No reescribas historia sin petición explícita. El historial no muestra convención uniforme de commits.
 
 ## graphify

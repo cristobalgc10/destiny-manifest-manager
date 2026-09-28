@@ -8,7 +8,7 @@
 | Idiomas independientes, fallo de idioma y captura con misma versión | [`test_runner.py`](../tests/test_runner.py) con almacén simulado | Mismo comando, sin red ni PostgreSQL |
 | Publicación e histórico, recuentos, idioma incompleto, reconstrucción, cambios de idiomas, reutilización, ZIP reempaquetado, rollback y falta de espacio | [`test_store.py`](../tests/test_store.py) | Requiere `TEST_DATABASE_URL` hacia PostgreSQL **exclusivo de pruebas**. Cada prueba ejecuta `TRUNCATE ... RESTART IDENTITY CASCADE`. Nunca usar base con datos que deban conservarse. |
 
-[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 33 pruebas en `docker-minipc` contra el proyecto desechable `manifestperf_test` (0 fallos). No hay CI, lint, comprobación de tipos ni gate de build configurados.
+[`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 33 pruebas en `docker-minipc` contra el proyecto desechable `manifestperf_test` (0 fallos). No hay CI general. La web pública sí define `npm test`, `npm run check` y `npm run build` como verificaciones locales.
 
 Ese mismo día se repitió la suite completa sobre el código vigente en el proyecto desechable `manifeststagefinal`: **41 pruebas, 0 fallos**, con PostgreSQL exclusivo. La base y los contenedores del ensayo se eliminaron después.
 
@@ -28,8 +28,8 @@ Antes del despliegue se añadió una regresión: `progress` consulta una base an
 
 - Prueba de extremo a extremo contra nueva versión real Bungie, incluida caída durante importación y recuperación.
 - Comprobación independiente de consistencia de versión/idiomas y consultas históricas tras fallo parcial.
-- Ensayo periódico de backup en otro equipo y restauración; medir crecimiento y duración con dos versiones reales.
-- CI, lint y type checking, si se aprueban como gates.
+- Ensayo periódico de restauración de copias nuevas; el [primer respaldo externo y su restauración](operations/2026-09-25-live-capture-rollout.md) ya se verificaron. Medir crecimiento y duración con dos versiones reales.
+- CI general y comprobaciones automáticas del gestor; la web ya tiene pruebas, comprobación Svelte y build locales.
 
 El código valida `quick_check`, esquema, JSON, recuentos, SHA-256 y publicación transaccional. La suite sin PostgreSQL no prueba commit ni consultas reales. La suite PostgreSQL usa datos sintéticos y no demuestra capacidad ni tiempos de producción.
 
@@ -37,12 +37,12 @@ El código valida `quick_check`, esquema, JSON, recuentos, SHA-256 y publicació
 
 **IMPLEMENTADO:** `python manage.py test admin_portal.operations` en PostgreSQL exclusivo de pruebas cubre acceso, horario y cambios de hora, cola/trabajador, panel, búsqueda histórica, explorador, cifrado y avisos Telegram, limitación de intentos, bootstrap del administrador y rol restringido. `python manage.py makemigrations --check --dry-run` comprueba migraciones. Los tests de integración Django crean `test_manifest` y las tablas del gestor mediante `Store.initialize()`; `TransactionTestCase` y el helper de pruebas limpian las tablas **solo en esa base desechable**. No apuntes `DATABASE_URL` de Compose de pruebas a producción.
 
-El ensayo en un clon de datos reales debe medir tamaño de `definition_search`, backfill y latencia de búsqueda antes del despliegue operativo. `python manage.py check --deploy` debe ejecutarse con secretos fuertes y ajustes de HTTPS de un entorno de prueba. Las advertencias de HSTS para subdominios y preload se evaluarán al definir el dominio y proxy públicos; no se activan por defecto para el acceso local.
+El ensayo inicial en un clon midió `definition_search`, backfill y latencia antes del despliegue; consulta las [medidas del portal](operations/2026-09-24-admin-portal-rollout.md). `python manage.py check --deploy` requiere secretos fuertes y ajustes HTTPS de un entorno de prueba. HSTS para subdominios y preload siguen desactivados deliberadamente; consulta el resultado de la comprobación del 24 de septiembre más abajo.
 
 **Verificado el 24 de septiembre de 2026 en el VPS:** 52 pruebas Django y 43 del gestor sin fallos en Compose aislado; migraciones sincronizadas; acceso público con inicio de sesión real y `verify` de 15 originales sin fallos. `check --deploy` mostró solo `security.W005` y `security.W021`: HSTS para todos los subdominios y preload siguen desactivados deliberadamente. Dos [ensayos completos de 13 idiomas](performance/2026-09-24-vps-13-locale-benchmark.md) publicaron en clones sin cambiar producción. Telegram real y una actualización posterior de Bungie con revisiones nuevas siguen sin ensayo.
 
-## Portada pública de esta rama
+## Web pública
 
-`python manage.py test admin_portal.operations.tests.test_public_home` cubre la proyección permitida sin conectar PostgreSQL: fuente antigua, variantes por clase, agrupación de hitos, nombres ausentes y contrato HTTP. `public_prototype/` usa `npm test`, `npm run check` y `npm run build` para reglas de destacados, resets, lectura de API y compilación. Se revisaron la portada a ancho de escritorio y 390 px y las fichas de actividad y vendedor con un servidor de datos **sintéticos**. Estas verificaciones no prueban el endpoint contra filas reales; antes de desplegar, repetir la suite Django completa y probar la consulta en PostgreSQL **aislado**, además de medir tiempo y tamaño de respuesta con un clon de las capturas.
+Las pruebas de `admin_portal.operations.tests.test_public_*` cubren proyecciones permitidas, búsqueda, fichas, historial y contratos HTTP. `test_public_vendor_db.py` crea y destruye `test_<database>` y exige `DATABASE_URL` de una base desechable; nunca apuntarla a producción. En `public_prototype/`, ejecuta `npm test`, `npm run check` y `npm run build` para reglas de presentación, carga de API y compilación.
 
-La ficha e histórico de vendedores añaden `test_public_vendor.py`, `test_public_vendor_history.py` y `test_public_vendor_db.py`; esta última crea y destruye `test_<database>` y exige `DATABASE_URL` de una base desechable. El cliente añade `vendor-detail.test.js` y `vendor-load.test.js`. `npm test`, `npm run check` y `npm run build` cubren carga, grupos, estados temporales y compilación. Antes de publicar, medir con observaciones reales aisladas y revisar diseño a varios anchos.
+Antes del [release público](operations/2026-09-26-public-site-release.md), se midieron endpoints con observaciones reales en una base aislada y se probaron Xûr, Zavala y Tess en escritorio y móvil. La [validación de vendedores](operations/2026-09-26-vendor-detail-history-validation.md) registra 36 pruebas unitarias públicas, tres de integración con PostgreSQL aislado, 43 del cliente, comprobación Svelte y build. El despliegue comprobó las rutas reales y las cabeceras a 1440, 700, 390 y 320 px. Esas medidas corresponden a ese release; repetir las verificaciones aplicables ante cambios nuevos.

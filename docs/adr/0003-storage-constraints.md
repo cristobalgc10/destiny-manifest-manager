@@ -1,6 +1,6 @@
 # ADR-0003: Restricciones de almacenamiento y hosting
 
-**Status:** Accepted. PostgreSQL en Docker en el mini PC para esta fase; implementación vigente.
+**Status:** Superseded by [ADR-0011](0011-separate-vps-for-manifest.md) para la ubicación operativa. Esta decisión describe la fase original en el mini PC.
 **Date:** Origen de requisitos no determinado; registrado 2026-09-23.
 
 **Context:** Histórico y datasets por idioma consumen espacio. Supabase Free resultó insuficiente en escenarios evaluados; no hay medidas de esa comparación en repositorio. El usuario descartó Luceris y eligió ejecutar todo en Docker en el mini PC para facilitar migración. README documenta la instalación real.
