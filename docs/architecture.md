@@ -1,18 +1,23 @@
 # Arquitectura actual
 
-**Despliegue operativo:** PostgreSQL, trabajador y portal Docker corren en el VPS separado `<data-vps>`. PostgreSQL no publica puerto; el portal escucha en `127.0.0.1:8097`. Plesk en el VPS web sirve HTTPS para `/admin/` a través de un túnel SSH restringido. El mini PC ya no conserva recursos de este proyecto; el respaldo del corte está en el portátil. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md), el [informe del cambio](operations/2026-09-24-vps-cutover.md) y la [medición final](performance/2026-09-24-vps-13-locale-benchmark.md).
+**Despliegue operativo:** PostgreSQL, trabajador del Manifest, capturador diario y portal Django corren en el VPS de datos `<data-vps>`. PostgreSQL no publica puerto; el portal escucha en `127.0.0.1:8097`. SvelteKit corre en el VPS web `<web-vps>`; Plesk sirve HTTPS y reenvía `/admin/` y `/api/public/` al portal por un túnel SSH restringido. Hay copia diaria externa de base y originales con verificación en el VPS web; el respaldo histórico del corte está en el portátil. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md), [cambio de VPS](operations/2026-09-24-vps-cutover.md), [capturador y respaldo](operations/2026-09-25-live-capture-rollout.md) y [release público](operations/2026-09-26-public-site-release.md).
 
 **IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal Django 5.2 consulta y administra el gestor y ofrece una API pública de solo lectura; trabajadores separados procesan el Manifest y capturan datos vivos tras cada reset. La web pública SvelteKit consume esa API desde el VPS web. Las fichas de vendedores muestran inventario e historial de ofertas observadas.
 
 ```mermaid
 flowchart LR
-  B[Bungie Manifest API] --> W[Trabajador del Manifest]
+  B[Bungie] --> M[Trabajador del Manifest]
+  B --> L[Capturador diario]
   A[Administrador] --> P[Portal Django]
-  P --> D[(PostgreSQL)]
-  W --> D
-  W --> F[(Originales por idioma)]
-  W --> T[Telegram]
-  P --> T
+  V[Visitante] --> S[Web SvelteKit]
+  S --> P
+  M --> D[(PostgreSQL)]
+  L --> D
+  P --> D
+  M --> F[(Originales por fuente e idioma)]
+  L --> F
+  D --> C[Copia externa verificada]
+  F --> C
 ```
 
 | Componente | Responsabilidad implementada |
@@ -23,7 +28,7 @@ flowchart LR
 | `manifest_manager/worker.py` | Cola persistida, horario editable, bloqueo único, reintentos y avisos posteriores al resultado. Compose ejecuta `work`. |
 | `admin_portal/operations/` | Sesión, horario, estado, acciones, explorador, auditoría, Telegram y búsqueda histórica. Las peticiones HTTP no importan Manifest. |
 | `admin_portal/operations/live_*`, `public_home.py`, `public_vendor.py`, `public_vendor_history.py` | Capturas diarias y respuestas públicas con campos permitidos. La ficha de vendedor conserva categorías, procedencia y fecha exacta; el histórico pagina días. Los originales autenticados siguen privados. |
-| `public_prototype/` | Portada SvelteKit, directorios, fichas de actividad y fichas de vendedor con inventario e histórico. La portada obtiene datos mediante Django; los directorios existentes siguen siendo muestras estáticas del Manifest. |
+| `public_prototype/` | Web SvelteKit con portada, directorios, búsqueda, Calendario y fichas de actividades, objetos y vendedores. Consulta las proyecciones públicas de Django; conserva dos definiciones estáticas de objeto como recursos del prototipo. |
 | PostgreSQL | Catálogo actual e histórico del gestor y tablas versionadas del portal. |
 
 ## Capturas y publicación
@@ -42,4 +47,4 @@ El portal usa plantillas renderizadas en servidor, sesión Django y CSRF. Su rol
 
 ## Infraestructura y límites
 
-Compose monta el mismo directorio del VPS nuevo para PostgreSQL y originales; el portal solo lee los originales del Manifest. Una avería de ese disco puede afectar a ambos. El acceso administrativo usa HTTPS, proxy con cabeceras sobrescritas, host y origen CSRF explícitos. PostgreSQL no está expuesto públicamente. El endpoint `/api/public/home/` existe en código, pero requiere configurar el proxy web y desplegar SvelteKit antes de estar disponible para jugadores. ADR-0014 fija su frontera de lectura. El segundo factor sigue diferido por decisión del usuario.
+Compose monta el mismo directorio del VPS de datos para PostgreSQL y originales; el portal solo lee los originales del Manifest. Una avería de ese disco puede afectar a ambos, por lo que el respaldo diario se guarda y verifica en el VPS web. El acceso administrativo usa HTTPS, proxy con cabeceras sobrescritas, host y origen CSRF explícitos. PostgreSQL no está expuesto públicamente. `/api/public/` y SvelteKit están desplegados; las listas de campos públicos se rigen por [ADR-0014](adr/0014-public-home-read-contract.md), [ADR-0015](adr/0015-public-discovery-contract.md) y [ADR-0016](adr/0016-public-vendor-history.md). El segundo factor sigue diferido por decisión del usuario.
