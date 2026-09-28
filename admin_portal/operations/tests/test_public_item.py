@@ -11,10 +11,21 @@ django.setup()
 
 from django.test import RequestFactory
 from django.urls import resolve
-from admin_portal.operations.public_item import project_item_definition
+from admin_portal.operations.public_item import project_item_definition, build_public_item
 
 
 class PublicItemTests(TestCase):
+    @patch("admin_portal.operations.public_item.item_sources", return_value=[{"type": "collectible_hint", "text": "Fuente: Pase"}])
+    @patch("admin_portal.operations.public_item.Store")
+    def test_build_item_uses_published_manifest_and_sources(self, store_class, _):
+        store = store_class.return_value.__enter__.return_value
+        store.current_capture_id.return_value = 2
+        store.get.return_value = {"body": {"displayProperties": {"name": "Arma"}}}
+        result = build_public_item("77", "es")
+        self.assertEqual(result["schema_version"], 2)
+        self.assertEqual(result["sources"], [{"type": "collectible_hint", "text": "Fuente: Pase"}])
+        self.assertNotIn("offers", result)
+
     def test_weapon_projection_resolves_stats_and_preserves_socket_order(self):
         definitions = {
             ("DestinyStatDefinition", "11"): {"displayProperties": {"name": "Impacto"}},
