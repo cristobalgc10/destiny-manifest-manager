@@ -4,6 +4,11 @@ export function rawItemUrl(hash, locale, capture, download = false) {
   return `/api/public/items/${hash}/raw/?lang=${locale}&capture=${capture}${download ? '&download=1' : ''}`;
 }
 
+export function sourceHref(source, locale) {
+  if (!source.url) return '';
+  return `${source.url}${source.url.includes('?') ? '&' : '?'}lang=${locale}`;
+}
+
 export async function loadItemPage(fetcher, apiUrl, hash, locale) {
   if (!/^[0-9]{1,10}$/.test(hash) || Number(hash) > 4294967295 || !['es', 'en'].includes(locale)) {
     return { status: 400, item: null, locale };

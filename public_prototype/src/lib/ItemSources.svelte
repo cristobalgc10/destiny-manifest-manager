@@ -1,5 +1,5 @@
 <script>
-  import { sourcePresentation } from './item-detail.js';
+  import { sourcePresentation, sourceHref } from './item-detail.js';
 
   export let sources = [];
   export let locale = 'es';
@@ -11,15 +11,14 @@
   const copy = {
     es: { title: 'Dónde conseguirlo', kicker: 'MANIFEST + OBSERVACIONES', vendors: 'Vendedores', activities: 'Actividades', hints: 'Otras pistas',
       empty: 'No tenemos una fuente comprobada para este objeto.', observed: 'Observado',
-      account: 'Cuenta vinculada', public: 'Fuente pública', classes: ['Titán', 'Cazador', 'Hechicero'] },
+      account: 'Cuenta vinculada', public: 'Fuente pública', classes: ['Titán', 'Cazador', 'Hechicero'],
+      quantity: 'Cantidad', offer: 'Oferta', catalog: 'Índice de catálogo' },
     en: { title: 'Where to get it', kicker: 'MANIFEST + OBSERVATIONS', vendors: 'Vendors', activities: 'Activities', hints: 'Other hints',
       empty: 'No verified source for this item yet.', observed: 'Observed',
-      account: 'Linked account', public: 'Public source', classes: ['Titan', 'Hunter', 'Warlock'] }
+      account: 'Linked account', public: 'Public source', classes: ['Titan', 'Hunter', 'Warlock'],
+      quantity: 'Quantity', offer: 'Offer', catalog: 'Catalog index' }
   };
   $: t = copy[locale] ?? copy.es;
-  function href(source) {
-    return source.url ? `${source.url}?lang=${locale}` : '';
-  }
 </script>
 
 <section id="sources" class="item-sources item-panel" aria-labelledby="sources-title">
@@ -36,13 +35,18 @@
               {#each group as source}
                 <article class="item-source-card" class:observed={source.type.startsWith('observed_')}>
                   <span class="item-source-certainty">{sourcePresentation(source, locale)}</span>
-                  {#if source.url}<a href={href(source)}>{source.name} ↗</a>
+                  {#if source.url}<a href={sourceHref(source, locale)}>{source.name} ↗</a>
                   {:else}<strong>{source.name || source.text}</strong>{/if}
                   {#if source.type === 'observed_vendor' || source.type === 'observed_activity_reward'}
                     <div class="item-source-meta">
                       {#if source.observed_at}<span>{t.observed}: <time datetime={source.observed_at}>{new Date(source.observed_at).toLocaleString(locale === 'es' ? 'es-ES' : 'en-US', { timeZone: 'Europe/Madrid', dateStyle: 'medium', timeStyle: 'short' })}</time></span>{/if}
                       {#if source.source_scope}<span>{source.source_scope === 'account' ? t.account : t.public}</span>{/if}
                       {#if source.class_variants?.length}<span>{source.class_variants.map((value) => t.classes[value] ?? value).join(' · ')}</span>{/if}
+                      {#if source.type === 'observed_vendor'}
+                        {#if source.quantity != null}<span>{t.quantity}: {source.quantity}</span>{/if}
+                        {#if source.index != null}<span>{t.offer} #{source.index}</span>{/if}
+                        {#if source.vendor_item_index != null}<span>{t.catalog}: {source.vendor_item_index}</span>{/if}
+                      {/if}
                     </div>
                   {/if}
                   {#if source.costs?.length}

@@ -36,12 +36,22 @@ def visible_reward_item(activity: dict, item_hash: str) -> bool:
     return False
 
 
+def activity_reward_is_public(activity: dict, activity_hash: str,
+                              public_hashes: set[str], item_hash: str) -> bool:
+    return activity_hash in public_hashes and activity.get("isVisible") is not False and visible_reward_item(activity, item_hash)
+
+
+def vendor_offer_url(vendor_hash: str, day: date) -> str:
+    return f"/vendors/{vendor_hash}?day={day.isoformat()}"
+
+
 def latest_vendor_sales(sales: list[dict]) -> list[dict]:
     latest = {}
     for sale in sales:
-        key = (sale["vendor_hash"], sale["scope"])
+        key = (sale["vendor_hash"], sale["scope"], tuple(sale.get("class_variants") or []))
         latest[key] = max(latest.get(key, ""), sale["reset_day"])
-    return [sale for sale in sales if sale["reset_day"] == latest[(sale["vendor_hash"], sale["scope"])]]
+    return [sale for sale in sales if sale["reset_day"] ==
+            latest[(sale["vendor_hash"], sale["scope"], tuple(sale.get("class_variants") or []))]]
 
 
 def project_item_sources(sales: list[dict], catalogs: list[dict], activities: list[dict],
@@ -99,7 +109,8 @@ def _sale_candidates(store, item_hash: str, locale: str, now: datetime) -> list[
             costs.append({"item_hash": str(cost["itemHash"]), "name": label["name"],
                           "icon": label["icon"], "quantity": cost.get("quantity")})
         candidates.append({"vendor_hash": vendor.vendor_hash, "vendor_name": vendor_art["name"],
-                           "url": f"/vendors/{vendor.vendor_hash}", "index": sale.vendor_sale_index,
+                           "url": vendor_offer_url(vendor.vendor_hash, observation.cycle.reset_day),
+                           "index": sale.vendor_sale_index,
                            "vendor_item_index": sale.vendor_item_index, "quantity": sale.quantity,
                            "costs": costs, "class_variants": ([int(observation.scope_key.removeprefix("class_"))]
                                                          if observation.scope_key.startswith("class_") else []),
@@ -142,16 +153,21 @@ def _activity_candidates(store, item_hash: str, locale: str, capture_id: int) ->
                                              observation__status="published",
                                              observation__cycle__reset_day=profile.cycle.reset_day)
         public_hashes = {row.activity_hash: row.milestone_hash or row.activity_hash for row in public}
+        public_activity_hashes = set(public_hashes)
         grouped = {}
         for activity in LiveActivity.objects.filter(observation=profile).exclude(activity_hash=""):
-            if not isinstance(activity.data, dict) or not visible_reward_item(activity.data, item_hash):
+            if (not isinstance(activity.data, dict) or
+                    not activity_reward_is_public(activity.data, activity.activity_hash,
+                                                  public_activity_hashes, item_hash)):
                 continue
             key = activity.activity_hash
             if key not in grouped:
                 art = _manifest_label(store, profile.manifest_capture_id, locale,
                                       "DestinyActivityDefinition", key)
                 grouped[key] = {"type": "observed_activity_reward", "activity_hash": key,
-                                "name": art["name"], "url": f"/activities/{public_hashes[key]}" if key in public_hashes else "",
+                                "name": art["name"],
+                                "url": (f"/activities/{public_hashes[key]}?day={profile.cycle.reset_day.isoformat()}"
+                                        if key in public_hashes else ""),
                                 "class_variants": [], "observed_at": profile.published_at.isoformat(),
                                 "reset_day": profile.cycle.reset_day.isoformat(),
                                 "manifest_capture_id": profile.manifest_capture_id}

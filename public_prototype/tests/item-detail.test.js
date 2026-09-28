@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadItemPage, itemSections, sourcePresentation } from '../src/lib/item-detail.js';
+import { loadItemPage, itemSections, sourcePresentation, sourceHref } from '../src/lib/item-detail.js';
 
 const api = 'http://127.0.0.1:18097/api/public/home/';
 
@@ -43,4 +43,10 @@ test('source labels keep observation distinct from possibility', () => {
   assert.equal(sourcePresentation({ type: 'observed_vendor', current_cycle: false }, 'es'), 'Oferta observada anteriormente');
   assert.equal(sourcePresentation({ type: 'manifest_vendor_catalog' }, 'es'), 'Figura en el catálogo del Manifest');
   assert.equal(sourcePresentation({ type: 'manifest_activity_reward' }, 'es'), 'Recompensa posible según el Manifest');
+});
+
+test('observed vendor links retain their historical day and language', () => {
+  assert.equal(sourceHref({ url: '/vendors/7?day=2026-09-27' }, 'es'),
+    '/vendors/7?day=2026-09-27&lang=es');
+  assert.equal(sourceHref({ url: '/activities/8' }, 'en'), '/activities/8?lang=en');
 });

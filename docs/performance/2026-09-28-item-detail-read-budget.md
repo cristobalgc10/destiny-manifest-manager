@@ -1,0 +1,9 @@
+# Presupuesto inicial de lectura de objetos
+
+**Fecha:** 2026-09-28. **Ámbito:** consultas de definiciones públicas del Manifest en la captura 2. No se consultaron originales autenticados ni observaciones privadas del perfil.
+
+Antes de elegir un índice derivado se fijó un presupuesto provisional de **300 ms para las dos búsquedas inversas del Manifest** por objeto, medido en caliente. Para Paradoja Perfecta (`1298672084`) la búsqueda exacta en catálogos de vendedores tardó **111,38 ms** y devolvió dos definiciones; la búsqueda de recompensas en actividades tardó **79,86 ms** y devolvió cero. La suma observada, **191,24 ms**, queda bajo ese presupuesto. La lectura de la definición principal de Chaquetero tardó **11,15 ms** y la de Paradoja Perfecta **5,97 ms** en una sonda posterior; esta medida no incluye proyección, red ni fuentes vivas.
+
+El Manifest contiene aproximadamente 2170 vendedores y 4069 actividades en el muestreo. Las búsquedas JSONB actuales recorren candidatos de esos tipos porque no existe índice inverso por `itemHash`. La API usa caché HTTP pública de 60 segundos. Si la latencia completa o el p95 de producción supera el presupuesto acordado al validar el endpoint, crear un índice derivado reconstruible con migración y ADR antes de publicar ampliamente. Esta medición puntual no demuestra latencia bajo concurrencia.
+
+La cronología pública de Chaquetero contiene dos capturas: alta en la primera y ninguna modificación directa en la segunda, aunque ambas deben conservar su propio `capture.id`. Una sonda de conexión más consulta tardó 1061,57 ms; no se atribuye ese tiempo solo al SQL. La interfaz con cambios se inspeccionó con datos sintéticos identificados en 1440, 700, 390 y 320 píxeles. No había PostgreSQL local aislado disponible para ejecutar las pruebas de integración destructivas; esas pruebas siguen pendientes antes de un despliegue.

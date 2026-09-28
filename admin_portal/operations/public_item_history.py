@@ -12,6 +12,13 @@ ITEM_TYPE = "DestinyInventoryItemDefinition"
 PAGE_SIZE = 20
 
 
+def plug_set_option_refs(definition: dict) -> set[tuple[str, str]]:
+    return {(ITEM_TYPE, str(item["plugItemHash"]))
+            for item in definition.get("reusablePlugItems") or []
+            if isinstance(item, dict) and isinstance(item.get("plugItemHash"), int)
+            and item["plugItemHash"] > 0}
+
+
 def timeline_rows(rows: list[dict]) -> list[dict]:
     return [{"capture_id": row["id"], "version": row["version"],
              "detected_at": row["detected_at"], "published_at": row["published_at"],
@@ -43,6 +50,20 @@ def build_item_history(hash: str, locale: str, page: int = 1) -> dict | None:
             (*params, PAGE_SIZE, (page - 1) * PAGE_SIZE),
         ).fetchall()
         refs = {row["id"]: _references(row["body"] or {}) for row in rows}
+        plug_wanted = sorted((capture, key) for capture, addresses in refs.items()
+                             for kind, key in addresses if kind == "DestinyPlugSetDefinition")
+        if plug_wanted:
+            plug_rows = store.connection.execute(
+                """WITH wanted(capture_id, key) AS (SELECT * FROM unnest(%s::bigint[], %s::text[]))
+                   SELECT w.capture_id, r.body FROM wanted w
+                   JOIN presence p ON p.locale=%s AND p.type='DestinyPlugSetDefinition' AND p.key=w.key
+                     AND p.from_capture<=w.capture_id
+                     AND (p.until_capture IS NULL OR p.until_capture>w.capture_id)
+                   JOIN revision r ON r.id=p.revision_id""",
+                ([capture for capture, _ in plug_wanted], [key for _, key in plug_wanted], locale),
+            ).fetchall()
+            for plug_row in plug_rows:
+                refs[plug_row["capture_id"]].update(plug_set_option_refs(plug_row["body"]))
         wanted = set().union(*refs.values()) if refs else set()
         if wanted:
             ordered = sorted(wanted)
@@ -136,6 +157,10 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
              for key in sorted(old_stats.keys() | new_stats.keys()) if old_stats.get(key) != new_stats.get(key)]
     old_name = ((old or {}).get("displayProperties") or {}).get("name")
     new_name = ((new or {}).get("displayProperties") or {}).get("name")
+    old_description = ((old or {}).get("displayProperties") or {}).get("description")
+    new_description = ((new or {}).get("displayProperties") or {}).get("description")
+    old_flavor = (old or {}).get("flavorText")
+    new_flavor = (new or {}).get("flavorText")
     def projected(body, capture, definitions):
         return (project_item_definition(hash, capture, {"body": body},
                                         lambda kind, key: definitions.get((kind, key)))
@@ -157,6 +182,10 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
     old_perks = [perk["name"] for perk in (old_view or {}).get("perks", [])]
     new_perks = [perk["name"] for perk in (new_view or {}).get("perks", [])]
     summary = {"name": {"old": old_name, "new": new_name} if old_name != new_name else None,
+               "description": {"old": old_description, "new": new_description}
+               if old_description != new_description else None,
+               "flavor_text": {"old": old_flavor, "new": new_flavor}
+               if old_flavor != new_flavor else None,
                "stats": stats,
                "sockets": sockets,
                "perks": {"old": old_perks, "new": new_perks} if old_perks != new_perks else None,

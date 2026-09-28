@@ -11,7 +11,7 @@
   $: t = locale === 'es' ? {
     items: 'Objetos', identity: 'Definición del Manifest', stats: 'Características', configuration: 'Ventajas y configuración',
     context: 'Contexto e historia', evolution: 'Evolución', raw: 'JSON del Manifest', base: 'Valores base de la definición. Tu copia puede variar.',
-    initial: 'Entrada inicial', possible: 'Opciones posibles del Manifest', noOptions: 'No hay opciones registradas',
+    initial: 'Entrada inicial', reusable: 'Opciones reutilizables', randomized: 'Opciones aleatorias posibles', noOptions: 'No hay opciones registradas',
     lore: 'Historia', missing: 'Dato sin resolver en esta captura',
     retired: 'Este objeto no está en la captura vigente. Se muestra su última definición conservada.',
     capture: 'Captura', class: ['Titán', 'Cazador', 'Hechicero'], energy: 'Coste de energía',
@@ -20,7 +20,7 @@
   } : {
     items: 'Items', identity: 'Manifest definition', stats: 'Properties', configuration: 'Perks and configuration',
     context: 'Context and lore', evolution: 'Evolution', raw: 'Manifest JSON', base: 'Base definition values. Your copy may differ.',
-    initial: 'Initial entry', possible: 'Possible Manifest options', noOptions: 'No options recorded',
+    initial: 'Initial entry', reusable: 'Reusable options', randomized: 'Possible random options', noOptions: 'No options recorded',
     lore: 'Lore', missing: 'Unresolved in this capture',
     retired: 'This item is absent from the current capture. Its last retained definition is shown.',
     capture: 'Capture', class: ['Titan', 'Hunter', 'Warlock'], energy: 'Energy cost',
@@ -102,7 +102,9 @@
             {#each item.sockets as socket}<article class="item-socket">
               <span class="item-socket-index">SOCKET / {String(socket.index + 1).padStart(2, '0')}</span>
               {#if socket.initial}<div class="item-socket-initial">{#if socket.initial.icon}<img src={socket.initial.icon} alt="" loading="lazy" />{/if}<div><small>{t.initial}</small><strong>{socket.initial.unresolved ? `${socket.initial.hash} · ${t.missing}` : socket.initial.name}</strong><p>{socket.initial.description}</p></div></div>{/if}
-              {#if socket.possible?.length}<details><summary>{t.possible} · {socket.possible_count}</summary><ul>{#each socket.possible as option}<li>{#if option.icon}<img src={option.icon} alt="" loading="lazy" />{/if}<span>{option.unresolved ? `${option.hash} · ${t.missing}` : option.name}</span></li>{/each}</ul></details>{/if}
+              {#each [[t.reusable, socket.reusable ?? []], [t.randomized, socket.randomized ?? []]] as [heading, options]}
+                {#if options.length}<details><summary>{heading} · {options.length}</summary><ul>{#each options as option}<li>{#if option.icon}<img src={option.icon} alt="" loading="lazy" />{/if}<span>{option.unresolved ? `${option.hash} · ${t.missing}` : option.name}</span></li>{/each}</ul></details>{/if}
+              {/each}
             </article>{/each}
           </div>
         {/if}

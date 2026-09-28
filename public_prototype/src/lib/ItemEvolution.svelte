@@ -29,7 +29,7 @@
       comparisonError: 'No se pudo comparar estas capturas.', direct: 'Cambio en el objeto',
       indirect: 'Cambio en definición relacionada', unchanged: 'Sin cambios registrados',
       removed: 'Objeto retirado', reappeared: 'Objeto reaparecido', added: 'Objeto incorporado',
-      modified: 'Objeto modificado', name: 'Nombre', stats: 'Estadísticas base',
+      modified: 'Objeto modificado', name: 'Nombre', description: 'Descripción', flavor: 'Texto de ambientación', stats: 'Estadísticas base',
       sockets: 'Sockets', perks: 'Ventajas', yes: 'Cambios registrados', missing: 'Sin definición',
       unresolved: 'Referencia sin resolver', technical: 'Ver diferencias JSON',
       technicalLoading: 'Cargando diferencias…', technicalHide: 'Ocultar diferencias JSON',
@@ -44,7 +44,7 @@
       comparisonError: 'Could not compare these captures.', direct: 'Item definition changed',
       indirect: 'Related definition changed', unchanged: 'No recorded changes',
       removed: 'Item removed', reappeared: 'Item reappeared', added: 'Item added',
-      modified: 'Item modified', name: 'Name', stats: 'Base stats', sockets: 'Sockets',
+      modified: 'Item modified', name: 'Name', description: 'Description', flavor: 'Flavor text', stats: 'Base stats', sockets: 'Sockets',
       perks: 'Perks', yes: 'Changes recorded', missing: 'No definition',
       unresolved: 'Unresolved reference', technical: 'Show JSON differences',
       technicalLoading: 'Loading differences…', technicalHide: 'Hide JSON differences',
@@ -171,6 +171,8 @@
             {#if !comparison.old_present || !comparison.new_present}<p>{!comparison.old_present ? `${t.from}: ${t.missing}` : `${t.to}: ${t.missing}`}</p>{/if}
             {#if comparison.direct_count === 0 && comparison.related_count === 0 && !comparison.unresolved_references.length}<p>{t.noChange}</p>{/if}
             {#if comparison.summary.name}<div class="item-evolution-change"><strong>{t.name}</strong><span>{comparison.summary.name.old ?? '—'}</span><span>{comparison.summary.name.new ?? '—'}</span></div>{/if}
+            {#if comparison.summary.description}<div class="item-evolution-change"><strong>{t.description}</strong><span>{comparison.summary.description.old ?? '—'}</span><span>{comparison.summary.description.new ?? '—'}</span></div>{/if}
+            {#if comparison.summary.flavor_text}<div class="item-evolution-change"><strong>{t.flavor}</strong><span>{comparison.summary.flavor_text.old ?? '—'}</span><span>{comparison.summary.flavor_text.new ?? '—'}</span></div>{/if}
             {#each comparison.summary.stats as stat}<div class="item-evolution-change"><strong>{stat.name}</strong><span>{stat.old ?? '—'}</span><span>{stat.new ?? '—'}</span></div>{/each}
             {#each comparison.summary.sockets ?? [] as socket}<div class="item-evolution-change"><strong>{t.sockets} #{socket.index + 1}</strong><span>{socket.old_initial ?? t.missing} · {socket.old_possible_count ?? 0}</span><span>{socket.new_initial ?? t.missing} · {socket.new_possible_count ?? 0}</span></div>{/each}
             {#if comparison.summary.perks}<div class="item-evolution-change"><strong>{t.perks}</strong><span>{comparison.summary.perks.old.join(', ') || '—'}</span><span>{comparison.summary.perks.new.join(', ') || '—'}</span></div>{/if}

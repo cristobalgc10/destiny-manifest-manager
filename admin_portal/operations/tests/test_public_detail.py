@@ -67,11 +67,26 @@ class DetailEndpointTests(TestCase):
     @patch("admin_portal.operations.public_detail.LiveObservation")
     def test_historical_detail_reads_published_milestone_from_requested_day(self, observation_model, project):
         from admin_portal.operations.public_detail import build_public_detail
-        row = SimpleNamespace()
-        observation_model.objects.filter.return_value.order_by.return_value.first.return_value = row
+        milestone = SimpleNamespace()
+        profile = SimpleNamespace()
+        def lookup(**kwargs):
+            query = observation_model.objects.filter.return_value
+            query.order_by.return_value.first.return_value = milestone if kwargs["source"] == "milestones" else profile
+            return query
+        observation_model.objects.filter.side_effect = lookup
         project.return_value = {"activities": [{"hash": "12", "reset_day": "2026-09-24"}]}
         result = build_public_detail("activities", "12", datetime(2026, 9, 26, tzinfo=timezone.utc),
                                      "es", day=date(2026, 9, 24))
         self.assertEqual(result["reset_day"], "2026-09-24")
+        self.assertEqual(observation_model.objects.filter.call_count, 2)
         self.assertEqual(observation_model.objects.filter.call_args.kwargs["cycle__reset_day"], date(2026, 9, 24))
-        self.assertEqual(project.call_args.args[0], [row])
+        self.assertEqual(project.call_args.args[0], [milestone, profile])
+
+    def test_historical_projection_keeps_visible_reward_from_matching_profile(self):
+        milestone = SimpleNamespace(milestone_hash="12", activity_hash="55", class_type=None, data={})
+        profile_activity = SimpleNamespace(milestone_hash="", activity_hash="55", class_type=0,
+            data={"visibleRewards": [{"rewardItems": [{"itemQuantity": {"itemHash": 77, "quantity": 1}}]}]})
+        result = project_public_home([observation("milestones", "public", activities=(milestone,)),
+                                      observation("profile", "profile", activities=(profile_activity,))],
+                                     datetime(2026, 9, 25, 18, tzinfo=timezone.utc), "es", label)
+        self.assertEqual(result["activities"][0]["visible_rewards"][0]["item_hash"], "77")

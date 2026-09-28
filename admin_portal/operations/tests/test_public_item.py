@@ -11,7 +11,7 @@ django.setup()
 
 from django.test import RequestFactory
 from django.urls import resolve
-from admin_portal.operations.public_item import project_item_definition, build_public_item, load_related
+from admin_portal.operations.public_item import project_item_definition, build_public_item, load_related, read_raw_item
 
 
 class PublicItemTests(TestCase):
@@ -56,12 +56,19 @@ class PublicItemTests(TestCase):
         store = store_class.return_value.__enter__.return_value
         store.current_capture_id.return_value = 5
         store.get.side_effect = [None, {"body": {"displayProperties": {"name": "Antiguo"}}}]
-        store.connection.execute.return_value.fetchone.return_value = {"from_capture": 3}
+        store.connection.execute.return_value.fetchone.return_value = {"id": 4}
         result = build_public_item("77", "es")
-        self.assertEqual(result["manifest_capture_id"], 3)
+        self.assertEqual(result["manifest_capture_id"], 4)
         self.assertFalse(result["is_current"])
         self.assertEqual(result["sources"], [])
         sources.assert_not_called()
+
+    @patch("admin_portal.operations.public_item.Store")
+    def test_raw_item_rejects_nonexistent_capture_before_presence_lookup(self, store_class):
+        store = store_class.return_value.__enter__.return_value
+        store.connection.execute.return_value.fetchone.return_value = None
+        self.assertIsNone(read_raw_item("77", "es", 999999))
+        store.get.assert_not_called()
 
     def test_weapon_projection_resolves_stats_and_preserves_socket_order(self):
         definitions = {
@@ -84,11 +91,25 @@ class PublicItemTests(TestCase):
         self.assertEqual(result["stats"][0]["value"], 42)
         self.assertEqual([slot["index"] for slot in result["sockets"]], [0, 1])
         self.assertEqual(result["sockets"][0]["initial"]["name"], "Ventaja")
-        self.assertEqual(result["sockets"][0]["possible"][0]["hash"], "102")
+        self.assertEqual(result["sockets"][0]["reusable"][0]["hash"], "102")
         self.assertEqual(result["context"]["note"], "No se readquiere")
         self.assertEqual(result["context"]["collectible_source"], "Fuente: Pase")
         self.assertEqual(result["context"]["lore"], "Texto")
         self.assertNotIn("sources", result)
+
+    def test_socket_keeps_reusable_and_randomized_options_distinct(self):
+        definitions = {
+            ("DestinyPlugSetDefinition", "30"): {"reusablePlugItems": [{"plugItemHash": 101}]},
+            ("DestinyPlugSetDefinition", "31"): {"reusablePlugItems": [{"plugItemHash": 101}, {"plugItemHash": 102}]},
+        }
+        body = {"sockets": {"socketEntries": [{"reusablePlugSetHash": 30,
+                                                "randomizedPlugSetHash": 31}]}}
+        item = project_item_definition("77", 2, {"body": body},
+                                       lambda kind, key: definitions.get((kind, key)))
+        socket = item["sockets"][0]
+        self.assertEqual([entry["hash"] for entry in socket["reusable"]], ["101"])
+        self.assertEqual([entry["hash"] for entry in socket["randomized"]], ["101", "102"])
+        self.assertEqual(socket["possible_count"], 2)
 
     def test_mod_and_material_without_art_keep_useful_identity(self):
         perk = {"displayProperties": {"description": "Aumenta daño solar"}}

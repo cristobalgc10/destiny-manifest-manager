@@ -26,10 +26,13 @@ def _project(rows, now, locale, sale_limit=8, row_limit=24):
 
 def build_public_detail(kind: str, hash: str, now: datetime, locale: str, day: date | None = None) -> dict | None:
     if day is not None:
-        observation = (LiveObservation.objects.filter(source="milestones", scope_key="public",
-                                                       status="published", cycle__reset_day=day)
-                       .order_by("-published_at").first())
-        rows = [observation] if observation else []
+        rows = []
+        for source, scope in (("milestones", "public"), ("profile", "profile")):
+            observation = (LiveObservation.objects.filter(source=source, scope_key=scope,
+                                                           status="published", cycle__reset_day=day)
+                           .order_by("-published_at").first())
+            if observation is not None:
+                rows.append(observation)
     else:
         rows = _latest_observations(vendor_hashes={hash} if kind == "vendors" else set())
     projected = _project(rows, now, locale, sale_limit=None, row_limit=None)

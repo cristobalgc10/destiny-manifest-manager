@@ -104,24 +104,25 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
         if not isinstance(entry, dict):
             continue
         initial_hash = entry.get("singleInitialItemHash")
-        options = []
-        seen = set()
-        for option in entry.get("reusablePlugItems") or []:
-            option_hash = option.get("plugItemHash") if isinstance(option, dict) else None
-            if isinstance(option_hash, int) and option_hash not in seen:
-                seen.add(option_hash)
-                options.append(label("DestinyInventoryItemDefinition", option_hash))
-        for set_field in ("reusablePlugSetHash", "randomizedPlugSetHash"):
-            plug_set = related("DestinyPlugSetDefinition", entry.get(set_field)) or {}
-            for option in plug_set.get("reusablePlugItems") or []:
-                option_hash = option.get("plugItemHash") if isinstance(option, dict) else None
-                if isinstance(option_hash, int) and option_hash not in seen:
-                    seen.add(option_hash)
-                    options.append(label("DestinyInventoryItemDefinition", option_hash))
+        def option_labels(groups):
+            options, seen = [], set()
+            for group in groups:
+                for option in group:
+                    option_hash = option.get("plugItemHash") if isinstance(option, dict) else None
+                    if isinstance(option_hash, int) and option_hash > 0 and option_hash not in seen:
+                        seen.add(option_hash)
+                        options.append(label("DestinyInventoryItemDefinition", option_hash))
+            return options
+        reusable_set = related("DestinyPlugSetDefinition", entry.get("reusablePlugSetHash")) or {}
+        randomized_set = related("DestinyPlugSetDefinition", entry.get("randomizedPlugSetHash")) or {}
+        reusable = option_labels((entry.get("reusablePlugItems") or [],
+                                  reusable_set.get("reusablePlugItems") or []))
+        randomized = option_labels((randomized_set.get("reusablePlugItems") or [],))
         sockets.append({"index": index, "socket_type_hash": str(entry.get("socketTypeHash") or ""),
                         "initial": label("DestinyInventoryItemDefinition", initial_hash)
                         if isinstance(initial_hash, int) and initial_hash > 0 else None,
-                        "possible": options, "possible_count": len(options)})
+                        "reusable": reusable, "randomized": randomized,
+                        "possible_count": len({option["hash"] for option in reusable + randomized})})
 
     collectible = related("DestinyCollectibleDefinition", body.get("collectibleHash")) or {}
     lore = related("DestinyLoreDefinition", body.get("loreHash")) or {}
@@ -154,15 +155,17 @@ def build_public_item(hash: str, locale: str) -> dict | None:
         is_current = row is not None
         if row is None:
             prior = store.connection.execute(
-                """SELECT from_capture FROM presence
-                   WHERE locale=%s AND type='DestinyInventoryItemDefinition' AND key=%s
-                     AND from_capture<=%s
-                   ORDER BY from_capture DESC LIMIT 1""",
+                """SELECT c.id FROM presence p JOIN capture c
+                     ON c.id>=p.from_capture AND (p.until_capture IS NULL OR c.id<p.until_capture)
+                   JOIN capture_source s ON s.capture_id=c.id AND s.locale=p.locale
+                   WHERE p.locale=%s AND p.type='DestinyInventoryItemDefinition' AND p.key=%s
+                     AND c.id<=%s
+                   ORDER BY c.id DESC LIMIT 1""",
                 (locale, hash, capture_id),
             ).fetchone()
             if prior is None:
                 return None
-            capture_id = prior["from_capture"]
+            capture_id = prior["id"]
             row = store.get(locale, "DestinyInventoryItemDefinition", hash, capture_id)
             if row is None:
                 return None
@@ -181,6 +184,12 @@ def read_raw_item(hash: str, locale: str, capture_id: int | None = None) -> tupl
     with Store(_database_url()) as store:
         selected = capture_id if capture_id is not None else store.current_capture_id()
         if selected is None:
+            return None
+        exists = store.connection.execute(
+            "SELECT 1 FROM capture_source WHERE capture_id=%s AND locale=%s",
+            (selected, locale),
+        ).fetchone()
+        if exists is None:
             return None
         record = store.get(locale, "DestinyInventoryItemDefinition", hash, selected)
         return (record["body"], selected) if record else None

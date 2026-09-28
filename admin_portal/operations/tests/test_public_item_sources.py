@@ -12,6 +12,7 @@ django.setup()
 
 from admin_portal.operations.public_item_sources import (
     project_item_sources, direct_reward_item, visible_reward_item, latest_vendor_sales, item_sources,
+    activity_reward_is_public, vendor_offer_url,
 )
 
 
@@ -33,6 +34,13 @@ class PublicItemSourceTests(TestCase):
         ]
         self.assertEqual([row["index"] for row in latest_vendor_sales(sales)], [1, 2, 4])
 
+    def test_latest_vendor_sales_keeps_each_class_even_on_different_days(self):
+        sales = [{"vendor_hash": "7", "scope": "account", "class_variants": [0],
+                  "reset_day": "2026-09-28", "index": 1},
+                 {"vendor_hash": "7", "scope": "account", "class_variants": [1],
+                  "reset_day": "2026-09-27", "index": 2}]
+        self.assertEqual([row["index"] for row in latest_vendor_sales(sales)], [1, 2])
+
     def test_direct_reward_matches_exact_hash_only(self):
         rewards = {"0": {"rewardItems": [{"itemHash": 900, "quantity": 1}]}}
         self.assertTrue(direct_reward_item(rewards, "900"))
@@ -45,6 +53,12 @@ class PublicItemSourceTests(TestCase):
             {"itemQuantity": {"itemHash": 901, "quantity": 1}}]}]}
         self.assertFalse(visible_reward_item(data, "900"))
         self.assertTrue(visible_reward_item(data, "901"))
+        self.assertFalse(activity_reward_is_public({**data, "isVisible": False}, "8", {"8"}, "901"))
+        self.assertFalse(activity_reward_is_public(data, "8", {"9"}, "901"))
+        self.assertTrue(activity_reward_is_public(data, "8", {"8"}, "901"))
+
+    def test_historical_vendor_offer_link_preserves_observed_day(self):
+        self.assertEqual(vendor_offer_url("7", date(2026, 9, 27)), "/vendors/7?day=2026-09-27")
 
     def test_sales_keep_cost_index_class_and_old_cycle_distinct(self):
         sales = [

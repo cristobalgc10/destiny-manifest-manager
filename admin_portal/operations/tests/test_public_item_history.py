@@ -11,7 +11,8 @@ django.setup()
 
 from django.test import RequestFactory
 from django.urls import resolve
-from admin_portal.operations.public_item_history import timeline_rows, compare_definitions
+from admin_portal.operations.public_item_history import (timeline_rows, compare_definitions,
+                                                          plug_set_option_refs, build_item_history)
 
 
 class ItemHistoryTests(TestCase):
@@ -41,6 +42,47 @@ class ItemHistoryTests(TestCase):
         events = timeline_rows(rows)
         self.assertEqual([e["kind"] for e in events], ["reappeared", "removed", "unchanged"])
         self.assertEqual([e["present"] for e in events], [True, False, True])
+
+    def test_plug_set_options_contribute_indirect_references(self):
+        definition = {"reusablePlugItems": [{"plugItemHash": 11}, {"plugItemHash": 12},
+                                            {"plugItemHash": 11}, {"plugItemHash": "bad"}]}
+        self.assertEqual(plug_set_option_refs(definition),
+                         {("DestinyInventoryItemDefinition", "11"),
+                          ("DestinyInventoryItemDefinition", "12")})
+
+    @patch("admin_portal.operations.public_item_history.Store")
+    def test_timeline_counts_change_in_option_of_referenced_plug_set(self, store_class):
+        now = datetime(2026, 9, 28, tzinfo=timezone.utc)
+        rows = [{"id": 2, "version": "v1", "detected_at": now, "published_at": now,
+                 "kind": None, "revision_id": 9,
+                 "body": {"sockets": {"socketEntries": [{"reusablePlugSetHash": 30}]}}},
+                {"id": 1, "version": "v1", "detected_at": now, "published_at": now,
+                 "kind": "added", "revision_id": 9,
+                 "body": {"sockets": {"socketEntries": [{"reusablePlugSetHash": 30}]}}}]
+        class Cursor:
+            def __init__(self, value):
+                self.value = value
+            def fetchone(self):
+                return self.value
+            def fetchall(self):
+                return self.value
+        class Connection:
+            def execute(self, query, params):
+                if "MIN(capture_id)" in query:
+                    return Cursor({"id": 1})
+                if "count(*)" in query:
+                    return Cursor({"n": 2})
+                if "SELECT c.id, c.version" in query:
+                    return Cursor(rows)
+                if "SELECT w.capture_id, r.body" in query:
+                    return Cursor([{"capture_id": 2, "body": {"reusablePlugItems": [{"plugItemHash": 11}]}}])
+                if "SELECT e.capture_id" in query:
+                    return Cursor([{"capture_id": 2, "type": "DestinyInventoryItemDefinition", "key": "11"}])
+                raise AssertionError(query)
+        store_class.return_value.__enter__.return_value.connection = Connection()
+        history = build_item_history("77", "es")
+        self.assertEqual(history["events"][0]["kind"], "related_modified")
+        self.assertEqual(history["events"][0]["related_count"], 1)
 
     def test_direct_and_indirect_changes_are_separate(self):
         old = {"displayProperties": {"name": "Arma"}, "stats": {"stats": {"11": {"value": 30}}},
@@ -88,6 +130,13 @@ class ItemHistoryTests(TestCase):
         self.assertFalse(result["old_present"])
         self.assertTrue(result["new_present"])
         self.assertGreater(result["direct_count"], 0)
+
+    def test_visible_text_changes_have_visual_summary(self):
+        old = {"displayProperties": {"name": "Arma", "description": "Antes"}, "flavorText": "Cita vieja"}
+        new = {"displayProperties": {"name": "Arma", "description": "Después"}, "flavorText": "Cita nueva"}
+        result = compare_definitions("77", 1, 2, old, new, {}, {})
+        self.assertEqual(result["summary"]["description"], {"old": "Antes", "new": "Después"})
+        self.assertEqual(result["summary"]["flavor_text"], {"old": "Cita vieja", "new": "Cita nueva"})
 
     def test_absent_item_endpoint_input_and_pair_validation(self):
         with patch("admin_portal.operations.public_item_view.build_item_history", return_value=None):
