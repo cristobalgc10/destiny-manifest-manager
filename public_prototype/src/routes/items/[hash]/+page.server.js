@@ -1,10 +1,10 @@
 import { env } from '$env/dynamic/private';
-import { readPublic } from '$lib/public-api.js';
-import { getItem } from '$lib/items.js';
+import { error } from '@sveltejs/kit';
+import { loadItemPage } from '$lib/item-detail.js';
 
 export async function load({ params, url, fetch }) {
   const locale = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
-  if (getItem(params.hash)) return { locale, generic: false };
-  const item = await readPublic(fetch, env.HOME_API_URL, `items/${params.hash}/`, locale);
-  return { locale, generic: true, item };
+  const result = await loadItemPage(fetch, env.HOME_API_URL, params.hash, locale);
+  if (result.status !== 200) error(result.status, result.status === 404 ? 'Item not found' : 'Item service unavailable');
+  return { locale, item: result.item };
 }

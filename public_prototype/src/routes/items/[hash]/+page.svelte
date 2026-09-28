@@ -1,178 +1,124 @@
 <script>
-  import { gameImage } from '$lib/catalog.js';
-  import WeaponSimulator from '$lib/WeaponSimulator.svelte';
+  import ItemSources from '$lib/ItemSources.svelte';
   import RawItemJson from '$lib/RawItemJson.svelte';
+  import { itemSections } from '$lib/item-detail.js';
   import './item.css';
 
   export let data;
-
-  let rawExpanded = false;
-
   $: item = data.item;
   $: locale = data.locale;
-  $: detail = item.localized?.[locale] ?? { name: item.name, type: item.item_type, tier: item.tier };
-  $: bars = (item.stats ?? []).filter((stat) => stat.scale === 'bar');
-  $: extra = (item.stats ?? []).filter((stat) => stat.scale === 'number' && ![4284893193, 3871231066].includes(stat.hash));
-
-  const copy = {
-    es: {
-      back: 'Volver a actividades', archive: 'Archivo de objetos', weapon: 'Arma / ficha de definición',
-      identity: 'Identidad', frame: 'Definición del arma', active: 'Ventajas distintivas',
-      activeNote: 'El funcionamiento descrito procede de las ventajas del Manifest.',
-      performance: 'Rendimiento', baseStats: 'Estadísticas base', baseNote: 'Valores de la definición. Una copia concreta puede variar.',
-      rpm: 'disparos/min', magazine: 'cargador', impact: 'impacto',
-      configuration: 'Configuración', initial: 'Componentes iniciales', initialNote: 'Entradas iniciales de sockets; no representan tu copia ni todas las combinaciones posibles.',
-      catalyst: 'Catalizador', catalystNote: 'Definido como opción de la ranura de catalizador. Progreso y posesión sin consultar.',
-      context: 'Contexto', obtain: 'Fuente registrada', obtainNote: 'Fuente de la definición de coleccionable. Disponibilidad actual sin verificar.',
-      lore: 'Historia del arma', readLore: 'Leer historia completa', rawJson: 'JSON del Manifest',
-      provenance: 'Procedencia', provenanceText: 'Manifest de Bungie · captura 2 · definición estática',
-      live: 'Sin datos de personaje, tiradas propias ni disponibilidad actual'
-    },
-    en: {
-      back: 'Back to activities', archive: 'Item archive', weapon: 'Weapon / definition record',
-      identity: 'Identity', frame: 'Weapon definition', active: 'Signature perks',
-      activeNote: 'Perk behavior comes from Manifest definitions.',
-      performance: 'Performance', baseStats: 'Base stats', baseNote: 'Definition values. A specific instance can differ.',
-      rpm: 'rounds/min', magazine: 'magazine', impact: 'impact',
-      configuration: 'Configuration', initial: 'Initial components', initialNote: 'Initial socket entries; neither your instance nor every possible combination.',
-      catalyst: 'Catalyst', catalystNote: 'Defined as an option in the catalyst socket. Ownership and progress are not queried.',
-      context: 'Context', obtain: 'Recorded source', obtainNote: 'Source in the collectible definition. Current availability is unverified.',
-      lore: 'Weapon lore', readLore: 'Read full lore', rawJson: 'Manifest JSON',
-      provenance: 'Provenance', provenanceText: 'Bungie Manifest · capture 2 · static definition',
-      live: 'No character data, personal rolls or current availability'
-    }
+  $: t = locale === 'es' ? {
+    items: 'Objetos', identity: 'Definición del Manifest', stats: 'Características', configuration: 'Ventajas y configuración',
+    context: 'Contexto e historia', evolution: 'Evolución', raw: 'JSON del Manifest', base: 'Valores base de la definición. Tu copia puede variar.',
+    initial: 'Entrada inicial', possible: 'Opciones posibles del Manifest', noOptions: 'No hay opciones registradas',
+    lore: 'Historia', missing: 'Dato sin resolver en esta captura',
+    pendingHistory: 'Consulta las capturas conservadas y sus cambios en esta sección.',
+    capture: 'Captura', class: ['Titán', 'Cazador', 'Hechicero'], energy: 'Coste de energía',
+    ammo: ['Sin tipo', 'Principal', 'Especial', 'Pesada']
+  } : {
+    items: 'Items', identity: 'Manifest definition', stats: 'Properties', configuration: 'Perks and configuration',
+    context: 'Context and lore', evolution: 'Evolution', raw: 'Manifest JSON', base: 'Base definition values. Your copy may differ.',
+    initial: 'Initial entry', possible: 'Possible Manifest options', noOptions: 'No options recorded',
+    lore: 'Lore', missing: 'Unresolved in this capture',
+    pendingHistory: 'View retained captures and their changes in this section.',
+    capture: 'Capture', class: ['Titan', 'Hunter', 'Warlock'], energy: 'Energy cost',
+    ammo: ['Unspecified', 'Primary', 'Special', 'Heavy']
   };
-
-  $: t = copy[locale];
+  $: sections = itemSections(item);
+  $: sectionLabels = { sources: locale === 'es' ? 'Dónde conseguirlo' : 'Where to get it', stats: t.stats,
+    configuration: t.configuration, context: t.context, evolution: t.evolution, raw: t.raw };
+  $: displayStats = (item.stats ?? []).filter((stat) => Number.isFinite(stat.value) && (stat.value !== 0 || stat.display_maximum));
+  $: hasConfiguration = (item.sockets?.length || item.perks?.length || item.context?.plug_category_hash);
+  let rawExpanded = false;
 </script>
 
 <svelte:head>
-  <title>{detail.name} | Universo Destiny</title>
-  <meta name="description" content={`${detail.name} · ${detail.type} · ${item.modSlots ? (locale === 'es' ? 'Vista previa de componentes y estadísticas' : 'Component and stat preview') : `${t.baseStats} · ${t.active}`}`} />
+  <title>{item.name} | Universo Destiny</title>
+  <meta name="description" content={`${item.name} · ${item.item_type || t.identity} · ${t.capture} ${item.manifest_capture_id}`} />
 </svelte:head>
 
-{#if data.generic}
-  <main class="generic-item-page">
-    <a href={`/search?kind=item&lang=${locale}`}>← {locale === 'es' ? 'Objetos' : 'Items'}</a>
-    <section class="generic-item-hero" style:background-image={item.image ? `linear-gradient(90deg, #08171b 12%, #08171b99 65%), url('${item.image}')` : ''}>
-      <p class="section-kicker">MANIFEST / #{item.manifest_capture_id}</p>
-      <div class="generic-item-title">{#if item.icon}<img src={item.icon} alt="" />{/if}<div><span>{item.tier} · {item.item_type}</span><h1>{item.name}</h1></div></div>
-      <p>{item.description}</p>
-    </section>
-    <section class="generic-item-offers"><p class="section-kicker">{locale === 'es' ? 'DISPONIBILIDAD OBSERVADA' : 'OBSERVED AVAILABILITY'}</p>
-      {#if item.offers?.length}
-        {#each item.offers as offer}<a href={`/vendors/${offer.vendor_hash}?lang=${locale}`}>{offer.vendor_name} · {offer.scope === 'account' ? (locale === 'es' ? 'cuenta vinculada' : 'linked account') : (locale === 'es' ? 'fuente pública' : 'public source')} ↗</a>{/each}
-      {:else}<p>{locale === 'es' ? 'Disponibilidad no comprobada' : 'Availability unverified'}</p>{/if}
-    </section>
-  </main>
-{:else if item.modSlots}
-  <WeaponSimulator {item} {locale} />
-{:else}
-<main class="weapon-page">
-  <div class="weapon-breadcrumb">
-    <a href={`/?lang=${locale}#item-title`}>← {t.back}</a>
-    <span>{t.archive} / {item.hash}</span>
-  </div>
-
-  <section class="weapon-hero" aria-labelledby="weapon-title">
-    <img class="weapon-art" src={gameImage(item.screenshot)} alt={detail.name} />
-    <div class="weapon-hero-shade" aria-hidden="true"></div>
-    <div class="weapon-hero-content">
-      <p class="weapon-kicker"><span class="weapon-rule"></span>{t.weapon} <span>/ {item.hash}</span></p>
-      <div class="weapon-heading">
-        <img src={gameImage(item.icon)} alt="" />
-        <div><p class="weapon-tier">{detail.tier} / {detail.type}</p><h1 id="weapon-title">{detail.name}</h1></div>
-      </div>
-      <p class="weapon-flavor">“{detail.flavor}”</p>
-      <div class="weapon-tags">
-        <span><img src={gameImage(item.damageIcon)} alt="" />{detail.damage}</span>
-        <span>{detail.ammo}</span>
-      </div>
-    </div>
-    <div class="weapon-hero-index" aria-hidden="true">UD / 01<br />ITEM RECORD</div>
-  </section>
-
-  <nav class="weapon-section-nav" aria-label={locale === 'es' ? 'Secciones del objeto' : 'Item sections'}>
-    <a href="#perks-title">02 / {t.active}</a>
-    <a href="#stats-title">03 / {t.baseStats}</a>
-    <a href="#config-title">04 / {t.configuration}</a>
-    <a href="#lore-title">07 / {t.lore}</a>
-    <a href="#raw-json-title" on:click={() => rawExpanded = true}>08 / {t.rawJson}</a>
+<main class="item-page">
+  <nav class="item-breadcrumb" aria-label={locale === 'es' ? 'Ruta de navegación' : 'Breadcrumb'}>
+    <a href={`/?lang=${locale}`}>{locale === 'es' ? 'Inicio' : 'Home'}</a><span>/</span>
+    <a href={`/search?kind=item&lang=${locale}`}>{t.items}</a><span>/</span><span>{item.name}</span>
   </nav>
 
-  <div class="weapon-strip" aria-label={t.performance}>
-    <div class="weapon-strip-lead"><small>01 / {t.identity}</small><strong>{t.frame}</strong></div>
-    <div class="weapon-strip-stat"><strong>140</strong><span>{t.rpm}</span></div>
-    <div class="weapon-strip-stat"><strong>13</strong><span>{t.magazine}</span></div>
-    <div class="weapon-strip-stat"><strong>84</strong><span>{t.impact}</span></div>
-  </div>
-
-  <a class="weapon-simulator-link" href={`/items/1298672084?lang=${locale}`}>
-    <span>{locale === 'es' ? 'NUEVO / LABORATORIO DE ARMAS' : 'NEW / WEAPON LAB'}</span>
-    <strong>{locale === 'es' ? 'Prueba cómo cambian las estadísticas de Paradoja Perfecta' : 'See how modifiers change Perfect Paradox stats'}</strong>
-    <span aria-hidden="true">↗</span>
-  </a>
-
-  <div class="weapon-content">
-    <div class="weapon-main-grid">
-      <section class="weapon-panel" aria-labelledby="perks-title">
-        <div class="weapon-section-title"><div><p>02 / {t.identity}</p><h2 id="perks-title">{t.active}</h2></div><span>02 / 02</span></div>
-        <p class="weapon-section-note">{t.activeNote}</p>
-        <div class="signature-perks">
-          {#each item.perks as perk, index}
-            <article class="signature-perk">
-              <div class="signature-perk-head"><img src={gameImage(perk.icon)} alt="" loading="lazy" /><div><small>0{index + 1} / EXOTIC PERK</small><h3>{perk.name[locale]}</h3></div></div>
-              <p>{perk.description[locale]}</p>
-            </article>
-          {/each}
-        </div>
-      </section>
-
-      <section class="weapon-panel stats-panel" aria-labelledby="stats-title">
-        <div class="weapon-section-title"><div><p>03 / {t.performance}</p><h2 id="stats-title">{t.baseStats}</h2></div><span>MANIFEST</span></div>
-        <p class="weapon-section-note">{t.baseNote}</p>
-        <div class="weapon-stat-list">
-          {#each bars as stat}
-            <div class="weapon-stat"><span>{stat.label[locale]}</span><div class="weapon-stat-track"><i style={`width:${stat.value}%`}></i></div><strong>{stat.value}</strong></div>
-          {/each}
-        </div>
-        <div class="weapon-extra-stats">
-          {#each extra as stat}<div><span>{stat.label[locale]}</span><strong>{stat.value}</strong></div>{/each}
-        </div>
-      </section>
-    </div>
-
-    <section class="weapon-configuration" aria-labelledby="config-title">
-      <div class="weapon-section-title"><div><p>04 / {t.configuration}</p><h2 id="config-title">{t.initial}</h2></div><span>SOCKETS / 03</span></div>
-      <p class="weapon-section-note">{t.initialNote}</p>
-      <div class="weapon-plug-grid">
-        {#each item.initialPlugs as plug, index}
-          <article class="weapon-plug"><small>0{index + 1} / {t.configuration}</small><img src={gameImage(plug.icon)} alt="" loading="lazy" /><h3>{plug.name[locale]}</h3><p>{plug.description[locale]}</p></article>
-        {/each}
+  <section class="item-hero" class:without-art={!item.image} aria-labelledby="item-title">
+    {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}
+    <div class="item-hero-copy">
+      <p class="item-kicker">DESTINY 2 · {t.identity} / {item.hash}</p>
+      <div class="item-title-row">
+        {#if item.icon}<img class="item-icon" src={item.icon} alt="" />{/if}
+        <div><p class="item-type">{[item.tier, item.item_type].filter(Boolean).join(' · ') || t.identity}</p><h1 id="item-title">{item.name}</h1></div>
       </div>
-    </section>
-
-    <div class="weapon-bottom-grid">
-      <section class="weapon-catalyst" aria-labelledby="catalyst-title">
-        <div class="weapon-section-title"><div><p>05 / {t.configuration}</p><h2 id="catalyst-title">{t.catalyst}</h2></div></div>
-        <div class="weapon-catalyst-inner"><img src={gameImage(item.catalyst.icon)} alt="" loading="lazy" /><div><h3>{item.catalyst.name[locale]}</h3><p>{item.catalyst.description[locale]}</p></div></div>
-        <p class="weapon-section-note">{t.catalystNote}</p>
-      </section>
-
-      <section class="weapon-source" aria-labelledby="source-title">
-        <div class="weapon-section-title"><div><p>06 / {t.context}</p><h2 id="source-title">{t.obtain}</h2></div></div>
-        <strong>{detail.source}</strong>
-        <p>{t.obtainNote}</p>
-        <div class="weapon-provenance"><span>{t.provenance}</span><span>{t.provenanceText}</span><span>{t.live}</span></div>
-      </section>
+      {#if item.flavor_text}<p class="item-flavor">“{item.flavor_text}”</p>{/if}
+      {#if item.description}<p class="item-description">{item.description}</p>{/if}
+      <div class="item-tags">
+        {#if item.traits?.damage && !item.traits.damage.unresolved}<span>{#if item.traits.damage.icon}<img src={item.traits.damage.icon} alt="" />{/if}{item.traits.damage.name}</span>{/if}
+        {#if item.traits?.ammo_type}<span>{t.ammo[item.traits.ammo_type] ?? item.traits.ammo_type}</span>{/if}
+        {#if item.class_type >= 0 && item.class_type <= 2}<span>{t.class[item.class_type]}</span>{/if}
+        {#if item.context?.energy_cost !== null && item.context?.energy_cost !== undefined}<span>{t.energy}: {item.context.energy_cost}</span>{/if}
+      </div>
     </div>
+    <span class="item-hero-capture">MANIFEST / {t.capture} {item.manifest_capture_id}</span>
+  </section>
 
-    <section class="weapon-lore" aria-labelledby="lore-title">
-      <div><p>07 / {t.context}</p><h2 id="lore-title">{t.lore}</h2><span>DESTINY LORE / {item.hash}</span></div>
-      <blockquote>“{detail.flavor}”</blockquote>
-      <details><summary>{t.readLore} <span aria-hidden="true">↗</span></summary><div class="weapon-lore-text">{detail.lore}</div></details>
+  <nav class="item-section-nav" aria-label={locale === 'es' ? 'Secciones del objeto' : 'Item sections'}>
+    {#each sections as section, index}<a href={`#${section}`} on:click={() => { if (section === 'raw') rawExpanded = true; }}>{String(index + 1).padStart(2, '0')} / {sectionLabels[section]}</a>{/each}
+  </nav>
+
+  <div class="item-content">
+    <ItemSources sources={item.sources ?? []} {locale} />
+
+    {#if displayStats.length}
+      <section id="stats" class="item-panel" aria-labelledby="stats-title">
+        <div class="item-panel-heading"><div><p class="item-kicker">MANIFEST / BASE</p><h2 id="stats-title">{t.stats}</h2></div><span>{displayStats.length}</span></div>
+        <p class="item-note">{t.base}</p>
+        <div class="item-stats">
+          {#each displayStats as stat}
+            <div class="item-stat"><span>{stat.unresolved ? `${stat.hash} · ${t.missing}` : stat.name}</span>
+              {#if stat.display_maximum === 100 && stat.value >= 0 && stat.value <= 100}<div class="item-stat-track" aria-hidden="true"><i style={`width:${stat.value}%`}></i></div>{/if}
+              <strong>{stat.value}</strong></div>
+          {/each}
+        </div>
+      </section>
+    {/if}
+
+    {#if hasConfiguration}
+      <section id="configuration" class="item-panel" aria-labelledby="configuration-title">
+        <div class="item-panel-heading"><div><p class="item-kicker">MANIFEST / CONFIGURACIÓN</p><h2 id="configuration-title">{t.configuration}</h2></div></div>
+        {#if item.perks?.length}
+          <div class="item-perks">
+            {#each item.perks as perk}<article class="item-perk"><div>{#if perk.icon}<img src={perk.icon} alt="" loading="lazy" />{/if}<h3>{perk.unresolved ? `${perk.hash} · ${t.missing}` : perk.name}</h3></div>{#if perk.description}<p>{perk.description}</p>{/if}</article>{/each}
+          </div>
+        {/if}
+        {#if item.sockets?.length}
+          <div class="item-socket-grid">
+            {#each item.sockets as socket}<article class="item-socket">
+              <span class="item-socket-index">SOCKET / {String(socket.index + 1).padStart(2, '0')}</span>
+              {#if socket.initial}<div class="item-socket-initial">{#if socket.initial.icon}<img src={socket.initial.icon} alt="" loading="lazy" />{/if}<div><small>{t.initial}</small><strong>{socket.initial.unresolved ? `${socket.initial.hash} · ${t.missing}` : socket.initial.name}</strong><p>{socket.initial.description}</p></div></div>{/if}
+              {#if socket.possible?.length}<details><summary>{t.possible} · {socket.possible_count}</summary><ul>{#each socket.possible as option}<li>{#if option.icon}<img src={option.icon} alt="" loading="lazy" />{/if}<span>{option.unresolved ? `${option.hash} · ${t.missing}` : option.name}</span></li>{/each}</ul></details>{/if}
+            </article>{/each}
+          </div>
+        {/if}
+        {#if item.context?.plug_category_hash}<p class="item-note">{t.energy}: {item.context.energy_cost ?? '—'} · Plug category {item.context.plug_category_hash}</p>{/if}
+      </section>
+    {/if}
+
+    {#if sections.includes('context')}
+      <section id="context" class="item-panel item-context" aria-labelledby="context-title">
+        <div class="item-panel-heading"><div><p class="item-kicker">DESTINY 2 / LORE</p><h2 id="context-title">{t.context}</h2></div></div>
+        {#if item.description}<p>{item.description}</p>{/if}
+        {#if item.context?.note}<p class="item-context-note">{item.context.note}</p>{/if}
+        {#if item.context?.lore}<details><summary>{t.lore}</summary><p class="item-lore-text">{item.context.lore}</p></details>{/if}
+      </section>
+    {/if}
+
+    <section id="evolution" class="item-panel" aria-labelledby="evolution-title">
+      <div class="item-panel-heading"><div><p class="item-kicker">MANIFEST / HISTORIAL</p><h2 id="evolution-title">{t.evolution}</h2></div></div>
+      <p class="item-note">{t.pendingHistory}</p>
     </section>
-    <RawItemJson hash={item.hash} capture={item.capture} {locale} index="08" bind:expanded={rawExpanded} />
+
+    <RawItemJson hash={item.hash} capture={item.manifest_capture_id} {locale} bind:expanded={rawExpanded} />
   </div>
 </main>
-{/if}
