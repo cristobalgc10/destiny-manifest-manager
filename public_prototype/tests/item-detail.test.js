@@ -46,6 +46,14 @@ test('overview tabs expose advantages only when the item has configuration', () 
   assert.equal(detail.itemTabFromHash('#unknown'), 'summary');
 });
 
+test('complete lore gets its own tab and direct link; items without lore do not', () => {
+  assert.deepEqual(detail.itemTabs({ context: { lore: 'Historia completa' } }),
+    ['summary', 'lore', 'versions', 'sources']);
+  assert.deepEqual(detail.itemTabs({ description: 'Texto breve', context: {} }),
+    ['summary', 'versions', 'sources']);
+  assert.equal(detail.itemTabFromHash('#lore'), 'lore');
+});
+
 test('overview keeps real nonzero stats and separates counts from percentage bars', () => {
   assert.equal(typeof detail.summaryStats, 'function');
   const stats = detail.summaryStats({ stats: [

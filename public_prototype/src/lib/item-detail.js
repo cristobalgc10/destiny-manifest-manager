@@ -24,6 +24,7 @@ export async function loadItemPage(fetcher, apiUrl, hash, locale) {
 export function itemTabs(item) {
   const tabs = ['summary'];
   if (item.sockets?.length || item.perks?.length || item.context?.plug_category_hash) tabs.push('perks');
+  if (item.context?.lore) tabs.push('lore');
   return [...tabs, 'versions', 'sources'];
 }
 
@@ -31,6 +32,7 @@ export function itemTabFromHash(hash) {
   const section = hash.replace(/^#/, '');
   if (section === 'sources') return 'sources';
   if (section === 'configuration' || section === 'perks') return 'perks';
+  if (section === 'lore' || section === 'context') return 'lore';
   if (section === 'evolution' || section === 'raw' || section === 'versions') return 'versions';
   return 'summary';
 }

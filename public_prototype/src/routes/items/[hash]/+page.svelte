@@ -31,8 +31,8 @@
   };
   $: tabs = itemTabs(item);
   $: tabLabels = locale === 'es'
-    ? { summary: 'Resumen', perks: 'Ventajas', versions: 'Versiones', sources: 'Obtención' }
-    : { summary: 'Overview', perks: 'Perks', versions: 'Versions', sources: 'Acquisition' };
+    ? { summary: 'Resumen', perks: 'Ventajas', lore: 'Lore', versions: 'Versiones', sources: 'Obtención' }
+    : { summary: 'Overview', perks: 'Perks', lore: 'Lore', versions: 'Versions', sources: 'Acquisition' };
   $: hasConfiguration = (item.sockets?.length || item.perks?.length || item.context?.plug_category_hash);
   let activeTab = 'summary';
   let rawExpanded = false;
@@ -129,6 +129,15 @@
         {/if}
         {#if item.context?.plug_category_hash}<p class="item-note">{t.energy}: {item.context.energy_cost ?? '—'} · {t.plugCategory} {item.context.plug_category_hash}</p>{/if}
       </section>
+      </div>
+    {/if}
+
+    {#if item.context?.lore}
+      <div role="region" id="item-panel-lore" aria-labelledby="item-tab-lore" hidden={activeTab !== 'lore'}>
+        <section id="lore" class="item-panel item-lore-panel" aria-labelledby="lore-title">
+          <div class="item-panel-heading"><div><p class="item-kicker">DESTINY 2 / LORE</p><h2 id="lore-title">{t.lore}</h2></div></div>
+          <div class="item-lore-body">{#each item.context.lore.split(/\n\s*\n/) as paragraph}<p>{paragraph}</p>{/each}</div>
+        </section>
       </div>
     {/if}
 
