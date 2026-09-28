@@ -82,6 +82,13 @@ $blank['image'] = '';
 $preciseHome = ['schema_version' => 2, 'sources' => [], 'activities' => [$blank, $pictured], 'vendors' => []];
 check(ud_live_select_cards($preciseHome, $now)['rotation']['hash'] === 'pictured',
     'current activity with art wins over earlier one without art');
+$newBlank = $activity('new-blank', '2026-10-02T17:00:00Z');
+$newBlank['image'] = '';
+$newBlank['observed_at'] = '2026-09-28T17:02:00Z';
+$blank['observed_at'] = '2026-09-28T17:01:00Z';
+$preciseHome['activities'] = [$blank, $newBlank];
+check(ud_live_select_cards($preciseHome, $now)['rotation']['hash'] === 'new-blank',
+    'latest observation wins when all activities lack art');
 
 $missingIcon = $reward;
 $missingIcon['icon'] = '';
@@ -114,4 +121,4 @@ check($cards['vendor']['origin'] === 'mixed', 'mixed public and account sales la
 check($cards['vendor']['observed_at'] === '2026-09-28T17:01:16Z',
     'vendor uses latest sale observation rather than aggregate timestamp');
 
-echo "selection: 20 checks passed\n";
+echo "selection: 21 checks passed\n";

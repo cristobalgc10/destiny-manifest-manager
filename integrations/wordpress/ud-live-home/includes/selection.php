@@ -63,25 +63,19 @@ function ud_live_select_cards(array $home, DateTimeImmutable $now): array {
     $activities = array_values(array_filter($home['activities'], static fn($row) =>
         is_array($row) && ($row['source'] ?? '') === 'milestones' && ud_live_text($row['name'] ?? null) !== ''));
     usort($activities, static function ($a, $b) use ($now) {
-        $active = static function ($row) use ($now) {
-            $end = strtotime((string)($row['end_date'] ?? ''));
-            return ud_live_current($row, $now) && $end !== false && $end > $now->getTimestamp();
-        };
-        if ($active($a) !== $active($b)) return $active($a) ? -1 : 1;
-        if ($active($a)) {
-            $aImage = ud_live_image($a['image'] ?? null) !== '';
-            $bImage = ud_live_image($b['image'] ?? null) !== '';
-            if ($aImage !== $bImage) return $aImage ? -1 : 1;
-        }
-        $date = static function ($row) use ($now) {
+        $featured = static function ($row) use ($now) {
             $end = strtotime((string)($row['end_date'] ?? ''));
             return ud_live_current($row, $now) && $end !== false && $end > $now->getTimestamp()
-                ? $end : PHP_INT_MAX;
+                && ud_live_image($row['image'] ?? null) !== '';
         };
-        $aEnd = $date($a);
-        $bEnd = $date($b);
-        if ($aEnd !== $bEnd) return $aEnd <=> $bEnd;
-        if ($aEnd === PHP_INT_MAX) {
+        $aFeatured = $featured($a);
+        $bFeatured = $featured($b);
+        if ($aFeatured !== $bFeatured) return $aFeatured ? -1 : 1;
+        if ($aFeatured) {
+            $aEnd = strtotime((string)$a['end_date']);
+            $bEnd = strtotime((string)$b['end_date']);
+            if ($aEnd !== $bEnd) return $aEnd <=> $bEnd;
+        } else {
             $aObserved = strtotime((string)($a['observed_at'] ?? '')) ?: 0;
             $bObserved = strtotime((string)($b['observed_at'] ?? '')) ?: 0;
             if ($aObserved !== $bObserved) return $bObserved <=> $aObserved;

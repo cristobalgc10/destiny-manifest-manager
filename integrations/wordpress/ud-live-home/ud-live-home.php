@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Universo Destiny — Ahora en juego
  * Description: Tres tarjetas observadas para la portada editorial.
- * Version: 1.0.2
+ * Version: 1.0.3
  */
 
 require_once __DIR__ . '/includes/selection.php';
@@ -68,8 +68,8 @@ function ud_live_home_shortcode(): string {
 add_shortcode('ud_live_home', 'ud_live_home_shortcode');
 add_action('wp_enqueue_scripts', static function (): void {
     if (!is_front_page()) return;
-    wp_enqueue_style('ud-live-home', plugins_url('assets/cards.css', __FILE__), [], '1.0.2');
-    wp_enqueue_script('ud-live-home', plugins_url('assets/cards.js', __FILE__), [], '1.0.2', true);
+    wp_enqueue_style('ud-live-home', plugins_url('assets/cards.css', __FILE__), [], '1.0.3');
+    wp_enqueue_script('ud-live-home', plugins_url('assets/cards.js', __FILE__), [], '1.0.3', true);
 });
 add_action('rest_api_init', static function (): void {
     register_rest_route('ud-live/v1', '/cards', [
