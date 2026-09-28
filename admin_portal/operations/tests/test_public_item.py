@@ -11,10 +11,34 @@ django.setup()
 
 from django.test import RequestFactory
 from django.urls import resolve
-from admin_portal.operations.public_item import project_item_definition, build_public_item
+from admin_portal.operations.public_item import project_item_definition, build_public_item, load_related
 
 
 class PublicItemTests(TestCase):
+    def test_related_definitions_are_loaded_in_two_batches(self):
+        class Cursor:
+            def __init__(self, rows):
+                self.rows = rows
+            def fetchall(self):
+                return self.rows
+        class Connection:
+            def __init__(self):
+                self.calls = []
+            def execute(self, query, params):
+                self.calls.append(params)
+                if len(self.calls) == 1:
+                    return Cursor([{"type": "DestinyPlugSetDefinition", "key": "30",
+                                    "body": {"reusablePlugItems": [{"plugItemHash": 101}]}}])
+                return Cursor([{"type": "DestinyInventoryItemDefinition", "key": "101",
+                                "body": {"displayProperties": {"name": "Ventaja"}}}])
+        store = type("StoreDouble", (), {})()
+        store.connection = Connection()
+        body = {"stats": {"stats": {"11": {"value": 5}}},
+                "sockets": {"socketEntries": [{"singleInitialItemHash": 100, "reusablePlugSetHash": 30}]}}
+        related = load_related(store, "es", 2, body)
+        self.assertEqual(len(store.connection.calls), 2)
+        self.assertEqual(related[("DestinyInventoryItemDefinition", "101")]["displayProperties"]["name"], "Ventaja")
+
     @patch("admin_portal.operations.public_item.item_sources", return_value=[{"type": "collectible_hint", "text": "Fuente: Pase"}])
     @patch("admin_portal.operations.public_item.Store")
     def test_build_item_uses_published_manifest_and_sources(self, store_class, _):
@@ -96,3 +120,23 @@ class PublicItemTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Cache-Control"], "public, max-age=60")
         self.assertEqual(json.loads(response.content)["offers"], [])
+
+    @patch("admin_portal.operations.public_item_view.read_raw_item")
+    def test_raw_endpoint_returns_only_selected_body_and_download(self, read_raw):
+        body = {"hash": 77, "displayProperties": {"name": "Arma"}}
+        read_raw.return_value = (body, 2)
+        request = RequestFactory().get("/api/public/items/77/raw/?lang=es&capture=2&download=1")
+        route = resolve(request.path)
+        response = route.func(request, **route.kwargs)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content), body)
+        self.assertIn("attachment", response["Content-Disposition"])
+        self.assertEqual(response["X-Manifest-Capture"], "2")
+
+    def test_item_and_raw_routes_reject_invalid_hash_and_capture(self):
+        for path in ("/api/public/items/4294967296/?lang=es", "/api/public/items/77/raw/?capture=oops",
+                     "/api/public/items/77/raw/?lang=fr"):
+            request = RequestFactory().get(path)
+            route = resolve(request.path)
+            response = route.func(request, **route.kwargs)
+            self.assertEqual(response.status_code, 400)

@@ -12,6 +12,61 @@ from .public_home import safe_media
 from .public_item_sources import item_sources
 
 
+def load_related(store: Store, locale: str, capture_id: int, body: dict) -> dict[tuple[str, str], dict]:
+    """Read direct references, then plug-set options, in two bounded batches."""
+    wanted = set()
+
+    def add(kind, key):
+        if isinstance(key, int) and key > 0:
+            wanted.add((kind, str(key)))
+
+    for key in ((body.get("stats") or {}).get("stats") or {}):
+        if str(key).isdecimal():
+            add("DestinyStatDefinition", int(key))
+    for perk in body.get("perks") or []:
+        if isinstance(perk, dict):
+            add("DestinySandboxPerkDefinition", perk.get("perkHash"))
+    for entry in (body.get("sockets") or {}).get("socketEntries") or []:
+        if not isinstance(entry, dict):
+            continue
+        add("DestinyInventoryItemDefinition", entry.get("singleInitialItemHash"))
+        for option in entry.get("reusablePlugItems") or []:
+            if isinstance(option, dict):
+                add("DestinyInventoryItemDefinition", option.get("plugItemHash"))
+        for field in ("reusablePlugSetHash", "randomizedPlugSetHash"):
+            add("DestinyPlugSetDefinition", entry.get(field))
+    add("DestinyCollectibleDefinition", body.get("collectibleHash"))
+    add("DestinyLoreDefinition", body.get("loreHash"))
+    add("DestinyDamageTypeDefinition", body.get("defaultDamageTypeHash"))
+
+    def fetch(addresses):
+        if not addresses:
+            return {}
+        ordered = sorted(addresses)
+        records = store.connection.execute(
+            """WITH wanted(type, key) AS (SELECT * FROM unnest(%s::text[], %s::text[]))
+               SELECT p.type, p.key, r.body FROM wanted w
+               JOIN presence p ON p.type=w.type AND p.key=w.key AND p.locale=%s
+               JOIN revision r ON r.id=p.revision_id
+               WHERE p.from_capture<=%s AND (p.until_capture IS NULL OR p.until_capture>%s)""",
+            ([kind for kind, _ in ordered], [key for _, key in ordered], locale, capture_id, capture_id),
+        ).fetchall()
+        return {(record["type"], record["key"]): record["body"] for record in records}
+
+    result = fetch(wanted)
+    options = set()
+    for (kind, _), plug_set in result.items():
+        if kind != "DestinyPlugSetDefinition":
+            continue
+        for item in plug_set.get("reusablePlugItems") or []:
+            if isinstance(item, dict):
+                key = item.get("plugItemHash")
+                if isinstance(key, int) and key > 0:
+                    options.add(("DestinyInventoryItemDefinition", str(key)))
+    result.update(fetch(options - result.keys()))
+    return result
+
+
 def project_item_definition(hash: str, capture_id: int, row: dict,
                             resolve: Callable[[str, str], dict | None] | None = None) -> dict:
     """Allowlisted definition view; every related row belongs to the same capture."""
@@ -98,16 +153,19 @@ def build_public_item(hash: str, locale: str) -> dict | None:
         row = store.get(locale, "DestinyInventoryItemDefinition", hash, capture_id)
         if row is None:
             return None
-        cache = {}
-
+        related = load_related(store, locale, capture_id, row.get("body") or {})
         def resolve(kind, key):
-            address = (kind, str(key))
-            if address not in cache:
-                related = store.get(locale, kind, str(key), capture_id)
-                cache[address] = (related or {}).get("body")
-            return cache[address]
-
+            return related.get((kind, str(key)))
         item = project_item_definition(hash, capture_id, row, resolve)
         item["sources"] = item_sources(store, hash, locale, capture_id, timezone.now(),
                                        item["context"]["collectible_source"])
         return item
+
+
+def read_raw_item(hash: str, locale: str, capture_id: int | None = None) -> tuple[dict, int] | None:
+    with Store(_database_url()) as store:
+        selected = capture_id if capture_id is not None else store.current_capture_id()
+        if selected is None:
+            return None
+        record = store.get(locale, "DestinyInventoryItemDefinition", hash, selected)
+        return (record["body"], selected) if record else None
