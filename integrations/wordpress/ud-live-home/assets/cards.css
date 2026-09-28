@@ -1,0 +1,59 @@
+.ud-live-home {
+  color: #f6f5f1;
+  padding: 32px 0 48px;
+}
+
+.ud-live-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+}
+
+.ud-live-card { min-width: 0; }
+.ud-live-eyebrow {
+  margin: 0 0 18px;
+  color: #a4aab5;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+.ud-live-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 15px;
+  background: #1a202b;
+}
+.ud-live-card-loot .ud-live-art {
+  object-fit: contain;
+  padding: 24px;
+}
+.ud-live-title {
+  margin: 14px 0 5px;
+  color: #f6f5f1;
+  font-size: clamp(19px, 1.6vw, 25px);
+  line-height: 1.18;
+  overflow-wrap: break-word;
+}
+.ud-live-subtitle, .ud-live-location, .ud-live-cost {
+  margin: 4px 0;
+  color: #b9c5ce;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.ud-live-items { display: flex; gap: 7px; margin-top: 10px; }
+.ud-live-item { width: 42px; height: 42px; object-fit: cover; border: 1px solid #827254; }
+.ud-live-status {
+  margin: 14px 0 0;
+  color: #d7c395;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ud-live-empty, .ud-live-loading { color: #c7cbd0; }
+
+@media (max-width: 767px) {
+  .ud-live-home { padding: 20px 0 30px; }
+  .ud-live-grid { grid-template-columns: 1fr; gap: 28px; }
+  .ud-live-title { font-size: 22px; }
+}
