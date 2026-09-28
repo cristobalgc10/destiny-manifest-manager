@@ -55,6 +55,7 @@
           const count = Number.isInteger(card.sale_count) && card.sale_count >= 0
             ? `${card.sale_count} ofertas` : '';
           const source = card.origin === 'account' ? 'Cuenta vinculada'
+            : card.origin === 'mixed' ? 'Fuente pública y cuenta vinculada'
             : card.origin === 'public' ? 'Fuente pública' : '';
           const meta = [count, source].filter(Boolean).join(' · ');
           if (meta) article.append(element(doc, 'p', 'ud-live-meta', meta));
@@ -77,7 +78,7 @@
           article.append(element(doc, 'p', 'ud-live-cost', `${cost.quantity} ${cost.name}`));
         }
         const status = card.status === 'stale' || payload.state === 'stale'
-          ? 'Último dato observado' : 'Observado';
+          ? 'Último dato observado' : 'Última observación';
         article.append(element(doc, 'p', 'ud-live-status', `${status} · ${dateLabel(card.observed_at)}`));
       }
       grid.append(article);

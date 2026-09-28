@@ -9,7 +9,8 @@ function check($condition, $message) {
 }
 
 $now = new DateTimeImmutable('2026-09-28T18:00:00Z');
-$reward = ['item_hash' => '88', 'name' => 'Recompensa', 'icon' => 'https://www.bungie.net/common/reward.png'];
+$reward = ['item_hash' => '88', 'name' => 'Recompensa', 'scope' => 'account',
+    'icon' => 'https://www.bungie.net/common/reward.png'];
 $activity = static function ($hash, $end, $current = true) use ($reward) {
     return ['hash' => $hash, 'name' => "Actividad $hash", 'source' => 'milestones',
         'scope' => 'public', 'current_cycle' => $current, 'reset_day' => '2026-09-28',
@@ -29,7 +30,10 @@ $vendor = static function ($hash, $sales, $current = true) {
         'image' => 'https://www.bungie.net/img/vendor.jpg', 'location' => 'La Última Ciudad',
         'sale_count' => count($sales), 'sales' => $sales];
 };
-$home = ['schema_version' => 2, 'reset_day' => '2026-09-28', 'sources' => [],
+$home = ['schema_version' => 2, 'reset_day' => '2026-09-28', 'sources' => [[
+    'source' => 'profile', 'scope' => 'account', 'reset_day' => '2026-09-28',
+    'observed_at' => '2026-09-28T17:01:10Z', 'current_cycle' => true,
+]],
     'activities' => [$activity('late', '2026-10-02T17:00:00Z'), $activity('soon', '2026-09-29T17:00:00Z')],
     'vendors' => [$vendor('2190858386', [$sale('11', false)]),
         $vendor('307884248', [$sale('22', false)]), $vendor('69482069', [$sale('33', true)])]];
@@ -72,4 +76,42 @@ $newer['observed_at'] = '2026-09-27T17:01:00Z';
 $home['activities'] = [$older, $newer];
 check(ud_live_select_cards($home, $now)['rotation']['hash'] === 'z', 'latest stale activity wins');
 
-echo "selection: 13 checks passed\n";
+$pictured = $activity('pictured', '2026-10-02T17:00:00Z');
+$blank = $activity('blank', '2026-09-29T17:00:00Z');
+$blank['image'] = '';
+$preciseHome = ['schema_version' => 2, 'sources' => [], 'activities' => [$blank, $pictured], 'vendors' => []];
+check(ud_live_select_cards($preciseHome, $now)['rotation']['hash'] === 'pictured',
+    'current activity with art wins over earlier one without art');
+
+$missingIcon = $reward;
+$missingIcon['icon'] = '';
+check(count(ud_live_items([$missingIcon, $missingIcon, $missingIcon, $reward])) === 1,
+    'iconless rows do not consume the icon limit');
+
+$pictured['visible_rewards'] = [$missingIcon, $reward];
+$preciseHome['activities'] = [$pictured];
+$preciseHome['sources'] = [[
+    'source' => 'profile', 'scope' => 'account', 'reset_day' => '2026-09-28',
+    'observed_at' => '2026-09-28T17:01:10Z', 'current_cycle' => true,
+]];
+$cards = ud_live_select_cards($preciseHome, $now);
+check($cards['loot']['hash'] === '88' && $cards['loot']['image'] !== '', 'loot skips missing icon');
+check($cards['loot']['observed_at'] === '2026-09-28T17:01:10Z',
+    'profile observation dates account reward');
+check(str_contains($cards['loot']['subtitle'], 'cuenta vinculada'), 'reward origin is explicit');
+
+$publicSale = $sale('22');
+$publicSale['scope'] = 'public';
+$publicSale['observed_at'] = '2026-09-28T17:01:05Z';
+$accountSale = $sale('11', true);
+$accountSale['scope'] = 'account';
+$accountSale['observed_at'] = '2026-09-28T17:01:16Z';
+$xur = $vendor('2190858386', [$publicSale, $accountSale]);
+$xur['scope'] = 'public';
+$preciseHome['vendors'] = [$xur];
+$cards = ud_live_select_cards($preciseHome, $now);
+check($cards['vendor']['origin'] === 'mixed', 'mixed public and account sales labelled');
+check($cards['vendor']['observed_at'] === '2026-09-28T17:01:16Z',
+    'vendor uses latest sale observation rather than aggregate timestamp');
+
+echo "selection: 20 checks passed\n";

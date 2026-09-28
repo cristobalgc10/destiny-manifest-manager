@@ -34,7 +34,8 @@ function ud_live_items($rows, int $limit = 3): array {
         if (!is_array($row)) continue;
         $hash = $row['item_hash'] ?? '';
         $name = ud_live_text($row['name'] ?? null);
-        if ((!is_string($hash) && !is_int($hash)) || $name === '') continue;
+        $icon = ud_live_image($row['icon'] ?? null);
+        if ((!is_string($hash) && !is_int($hash)) || $name === '' || $icon === '') continue;
         $costs = [];
         foreach (is_array($row['costs'] ?? null) ? $row['costs'] : [] as $cost) {
             if (!is_array($cost)) continue;
@@ -45,7 +46,9 @@ function ud_live_items($rows, int $limit = 3): array {
             }
         }
         $items[] = ['item_hash' => (string)$hash, 'name' => $name,
-            'icon' => ud_live_image($row['icon'] ?? null), 'costs' => array_slice($costs, 0, 2)];
+            'icon' => $icon, 'costs' => array_slice($costs, 0, 2),
+            'scope' => ($row['scope'] ?? '') === 'account' ? 'account' : 'public',
+            'observed_at' => (string)($row['observed_at'] ?? '')];
         if (count($items) >= $limit) break;
     }
     return $items;
@@ -60,6 +63,16 @@ function ud_live_select_cards(array $home, DateTimeImmutable $now): array {
     $activities = array_values(array_filter($home['activities'], static fn($row) =>
         is_array($row) && ($row['source'] ?? '') === 'milestones' && ud_live_text($row['name'] ?? null) !== ''));
     usort($activities, static function ($a, $b) use ($now) {
+        $active = static function ($row) use ($now) {
+            $end = strtotime((string)($row['end_date'] ?? ''));
+            return ud_live_current($row, $now) && $end !== false && $end > $now->getTimestamp();
+        };
+        if ($active($a) !== $active($b)) return $active($a) ? -1 : 1;
+        if ($active($a)) {
+            $aImage = ud_live_image($a['image'] ?? null) !== '';
+            $bImage = ud_live_image($b['image'] ?? null) !== '';
+            if ($aImage !== $bImage) return $aImage ? -1 : 1;
+        }
         $date = static function ($row) use ($now) {
             $end = strtotime((string)($row['end_date'] ?? ''));
             return ud_live_current($row, $now) && $end !== false && $end > $now->getTimestamp()
@@ -111,20 +124,47 @@ function ud_live_select_cards(array $home, DateTimeImmutable $now): array {
     $vendor = $vendors[0] ?? null;
     if ($vendor !== null) {
         $current = ud_live_current($vendor, $now);
+        $scopes = [];
+        $observedAt = (string)($vendor['observed_at'] ?? '');
+        $latest = strtotime($observedAt) ?: 0;
+        foreach ($vendor['sales'] as $sale) {
+            if (!is_array($sale)) continue;
+            $scopes[($sale['scope'] ?? $vendor['scope'] ?? '') === 'account' ? 'account' : 'public'] = true;
+            $saleTime = (string)($sale['observed_at'] ?? '');
+            $stamp = strtotime($saleTime) ?: 0;
+            if ($stamp > $latest) { $latest = $stamp; $observedAt = $saleTime; }
+        }
+        $origin = count($scopes) > 1 ? 'mixed' : (isset($scopes['account']) ? 'account' : 'public');
         $empty['vendor'] = ['kind' => 'vendor', 'hash' => (string)($vendor['hash'] ?? ''),
             'title' => ud_live_text($vendor['name']), 'subtitle' => ud_live_text($vendor['subtitle'] ?? ''),
             'image' => ud_live_image($vendor['background'] ?? null)
                 ?: ud_live_image($vendor['image'] ?? null),
             'items' => ud_live_items($vendor['sales']),
-            'observed_at' => (string)($vendor['observed_at'] ?? ''),
+            'observed_at' => $observedAt,
             'status' => $current ? 'observed' : 'stale',
-            'origin' => ($vendor['scope'] ?? '') === 'public' ? 'public' : 'account',
+            'origin' => $origin,
             'location' => ud_live_text($vendor['location'] ?? ''),
             'sale_count' => is_int($vendor['sale_count'] ?? null) ? $vendor['sale_count'] : count($vendor['sales'])];
     }
 
-    $loot = $empty['rotation']['items'][0] ?? null;
-    $lootSource = $empty['rotation'];
+    $loot = null;
+    $lootSource = null;
+    $lootKind = '';
+    foreach ($empty['rotation']['items'] as $candidate) {
+        if ($candidate['scope'] !== 'account') continue;
+        foreach ($home['sources'] as $source) {
+            if (!is_array($source) || ($source['source'] ?? '') !== 'profile'
+                || ($source['scope'] ?? '') !== 'account'
+                || ($source['reset_day'] ?? '') !== ($activity['reset_day'] ?? '')) continue;
+            $sourceTime = (string)($source['observed_at'] ?? '');
+            if (strtotime($sourceTime) === false) continue;
+            $loot = $candidate;
+            $lootSource = ['observed_at' => $sourceTime,
+                'status' => ud_live_current($source, $now) ? 'observed' : 'stale'];
+            $lootKind = 'activity';
+            break 2;
+        }
+    }
     if ($loot === null) {
         $shown = array_column($empty['vendor']['items'], 'item_hash');
         foreach ($vendors as $other) {
@@ -132,18 +172,19 @@ function ud_live_select_cards(array $home, DateTimeImmutable $now): array {
             foreach (ud_live_items($other['sales']) as $candidate) {
                 if (in_array($candidate['item_hash'], $shown, true)) continue;
                 $loot = $candidate;
-                $lootSource = ['observed_at' => (string)($other['observed_at'] ?? ''),
+                $lootSource = ['observed_at' => $candidate['observed_at'] ?: (string)($other['observed_at'] ?? ''),
                     'status' => ud_live_current($other, $now) ? 'observed' : 'stale'];
+                $lootKind = 'vendor';
                 break 2;
             }
         }
     }
     if ($loot !== null) {
         $empty['loot'] = ['kind' => 'loot', 'hash' => $loot['item_hash'], 'title' => $loot['name'],
-            'subtitle' => $lootSource === $empty['rotation'] ? 'Recompensa visible' : 'Oferta observada',
+            'subtitle' => $lootKind === 'activity' ? 'Recompensa visible con cuenta vinculada' : 'Oferta observada',
             'image' => $loot['icon'], 'items' => [], 'costs' => $loot['costs'],
             'observed_at' => $lootSource['observed_at'], 'status' => $lootSource['status'],
-            'origin' => $lootSource === $empty['rotation'] ? 'activity' : 'vendor'];
+            'origin' => $lootKind];
     }
     return $empty;
 }

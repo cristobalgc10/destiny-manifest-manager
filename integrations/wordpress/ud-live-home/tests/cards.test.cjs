@@ -27,4 +27,7 @@ assert(nodes.some((node) => node.textContent === '<img src=x onerror=alert(1)>')
 assert(!nodes.some((node) => node.tagName === 'img' && node.attributes.src === 'https://evil.example/a.png'));
 assert(nodes.some((node) => node.textContent.includes('Último dato observado')));
 assert(nodes.some((node) => node.textContent.includes('19 ofertas') && node.textContent.includes('Cuenta vinculada')));
-console.log('cards: 6 checks passed');
+response.cards.vendor.origin = 'mixed';
+renderCards(root, response, document);
+assert(all(root).some((node) => node.textContent.includes('Fuente pública y cuenta vinculada')));
+console.log('cards: 7 checks passed');
