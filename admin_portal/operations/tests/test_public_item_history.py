@@ -16,6 +16,14 @@ from admin_portal.operations.public_item_history import (timeline_rows, compare_
 
 
 class ItemHistoryTests(TestCase):
+    def test_first_addition_is_baseline_not_indirect_change(self):
+        now = datetime(2026, 9, 23, tzinfo=timezone.utc)
+        rows = [{"id": 1, "version": "v1", "detected_at": now, "published_at": now,
+                 "kind": "added", "revision_id": 9, "related_count": 1058}]
+        event = timeline_rows(rows)[0]
+        self.assertEqual(event["kind"], "added")
+        self.assertEqual(event["related_count"], 0)
+
     def test_capture_rows_keep_repeated_version_and_unchanged_capture(self):
         now = datetime(2026, 9, 28, tzinfo=timezone.utc)
         rows = [

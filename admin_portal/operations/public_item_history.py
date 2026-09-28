@@ -23,7 +23,8 @@ def timeline_rows(rows: list[dict]) -> list[dict]:
     return [{"capture_id": row["id"], "version": row["version"],
              "detected_at": row["detected_at"], "published_at": row["published_at"],
              "kind": row["kind"] or ("related_modified" if row.get("related_count") else "unchanged"),
-             "direct": row["kind"] is not None, "related_count": row.get("related_count", 0),
+             "direct": row["kind"] is not None,
+             "related_count": 0 if row["kind"] == "added" else row.get("related_count", 0),
              "present": row["revision_id"] is not None} for row in rows]
 
 
