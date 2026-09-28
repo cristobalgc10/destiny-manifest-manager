@@ -9,10 +9,10 @@
   $: hints = sources.filter((source) => source.type === 'collectible_hint');
 
   const copy = {
-    es: { title: 'Dónde conseguirlo', vendors: 'Vendedores', activities: 'Actividades', hints: 'Otras pistas',
+    es: { title: 'Dónde conseguirlo', kicker: 'MANIFEST + OBSERVACIONES', vendors: 'Vendedores', activities: 'Actividades', hints: 'Otras pistas',
       empty: 'No tenemos una fuente comprobada para este objeto.', observed: 'Observado',
       account: 'Cuenta vinculada', public: 'Fuente pública', classes: ['Titán', 'Cazador', 'Hechicero'] },
-    en: { title: 'Where to get it', vendors: 'Vendors', activities: 'Activities', hints: 'Other hints',
+    en: { title: 'Where to get it', kicker: 'MANIFEST + OBSERVATIONS', vendors: 'Vendors', activities: 'Activities', hints: 'Other hints',
       empty: 'No verified source for this item yet.', observed: 'Observed',
       account: 'Linked account', public: 'Public source', classes: ['Titan', 'Hunter', 'Warlock'] }
   };
@@ -23,7 +23,7 @@
 </script>
 
 <section id="sources" class="item-sources item-panel" aria-labelledby="sources-title">
-  <div class="item-panel-heading"><div><p class="item-kicker">01 / MANIFEST + OBSERVACIONES</p><h2 id="sources-title">{t.title}</h2></div><span>{sources.length}</span></div>
+  <div class="item-panel-heading"><div><p class="item-kicker">01 / {t.kicker}</p><h2 id="sources-title">{t.title}</h2></div><span>{sources.length}</span></div>
   {#if !sources.length}
     <p class="item-empty">{t.empty}</p>
   {:else}

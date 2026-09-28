@@ -1,6 +1,7 @@
 <script>
   import ItemSources from '$lib/ItemSources.svelte';
   import RawItemJson from '$lib/RawItemJson.svelte';
+  import ItemEvolution from '$lib/ItemEvolution.svelte';
   import { itemSections } from '$lib/item-detail.js';
   import './item.css';
 
@@ -12,17 +13,19 @@
     context: 'Contexto e historia', evolution: 'Evolución', raw: 'JSON del Manifest', base: 'Valores base de la definición. Tu copia puede variar.',
     initial: 'Entrada inicial', possible: 'Opciones posibles del Manifest', noOptions: 'No hay opciones registradas',
     lore: 'Historia', missing: 'Dato sin resolver en esta captura',
-    pendingHistory: 'Consulta las capturas conservadas y sus cambios en esta sección.',
+    retired: 'Este objeto no está en la captura vigente. Se muestra su última definición conservada.',
     capture: 'Captura', class: ['Titán', 'Cazador', 'Hechicero'], energy: 'Coste de energía',
-    ammo: ['Sin tipo', 'Principal', 'Especial', 'Pesada']
+    ammo: ['Sin tipo', 'Principal', 'Especial', 'Pesada'], plugCategory: 'Categoría de componente',
+    configKicker: 'MANIFEST / CONFIGURACIÓN', historyKicker: 'MANIFEST / HISTORIAL'
   } : {
     items: 'Items', identity: 'Manifest definition', stats: 'Properties', configuration: 'Perks and configuration',
     context: 'Context and lore', evolution: 'Evolution', raw: 'Manifest JSON', base: 'Base definition values. Your copy may differ.',
     initial: 'Initial entry', possible: 'Possible Manifest options', noOptions: 'No options recorded',
     lore: 'Lore', missing: 'Unresolved in this capture',
-    pendingHistory: 'View retained captures and their changes in this section.',
+    retired: 'This item is absent from the current capture. Its last retained definition is shown.',
     capture: 'Capture', class: ['Titan', 'Hunter', 'Warlock'], energy: 'Energy cost',
-    ammo: ['Unspecified', 'Primary', 'Special', 'Heavy']
+    ammo: ['Unspecified', 'Primary', 'Special', 'Heavy'], plugCategory: 'Plug category',
+    configKicker: 'MANIFEST / CONFIGURATION', historyKicker: 'MANIFEST / HISTORY'
   };
   $: sections = itemSections(item);
   $: sectionLabels = { sources: locale === 'es' ? 'Dónde conseguirlo' : 'Where to get it', stats: t.stats,
@@ -30,6 +33,7 @@
   $: displayStats = (item.stats ?? []).filter((stat) => Number.isFinite(stat.value) && (stat.value !== 0 || stat.display_maximum));
   $: hasConfiguration = (item.sockets?.length || item.perks?.length || item.context?.plug_category_hash);
   let rawExpanded = false;
+  let evolutionExpanded = false;
 </script>
 
 <svelte:head>
@@ -47,6 +51,7 @@
     {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}
     <div class="item-hero-copy">
       <p class="item-kicker">DESTINY 2 · {t.identity} / {item.hash}</p>
+      {#if item.is_current === false}<p class="item-retired">{t.retired}</p>{/if}
       <div class="item-title-row">
         {#if item.icon}<img class="item-icon" src={item.icon} alt="" />{/if}
         <div><p class="item-type">{[item.tier, item.item_type].filter(Boolean).join(' · ') || t.identity}</p><h1 id="item-title">{item.name}</h1></div>
@@ -56,7 +61,7 @@
       <div class="item-tags">
         {#if item.traits?.damage && !item.traits.damage.unresolved}<span>{#if item.traits.damage.icon}<img src={item.traits.damage.icon} alt="" />{/if}{item.traits.damage.name}</span>{/if}
         {#if item.traits?.ammo_type}<span>{t.ammo[item.traits.ammo_type] ?? item.traits.ammo_type}</span>{/if}
-        {#if item.class_type >= 0 && item.class_type <= 2}<span>{t.class[item.class_type]}</span>{/if}
+        {#if Number.isInteger(item.class_type) && item.class_type >= 0 && item.class_type <= 2}<span>{t.class[item.class_type]}</span>{/if}
         {#if item.context?.energy_cost !== null && item.context?.energy_cost !== undefined}<span>{t.energy}: {item.context.energy_cost}</span>{/if}
       </div>
     </div>
@@ -64,7 +69,7 @@
   </section>
 
   <nav class="item-section-nav" aria-label={locale === 'es' ? 'Secciones del objeto' : 'Item sections'}>
-    {#each sections as section, index}<a href={`#${section}`} on:click={() => { if (section === 'raw') rawExpanded = true; }}>{String(index + 1).padStart(2, '0')} / {sectionLabels[section]}</a>{/each}
+    {#each sections as section, index}<a href={`#${section}`} on:click={() => { if (section === 'raw') rawExpanded = true; if (section === 'evolution') evolutionExpanded = true; }}>{String(index + 1).padStart(2, '0')} / {sectionLabels[section]}</a>{/each}
   </nav>
 
   <div class="item-content">
@@ -86,7 +91,7 @@
 
     {#if hasConfiguration}
       <section id="configuration" class="item-panel" aria-labelledby="configuration-title">
-        <div class="item-panel-heading"><div><p class="item-kicker">MANIFEST / CONFIGURACIÓN</p><h2 id="configuration-title">{t.configuration}</h2></div></div>
+        <div class="item-panel-heading"><div><p class="item-kicker">{t.configKicker}</p><h2 id="configuration-title">{t.configuration}</h2></div></div>
         {#if item.perks?.length}
           <div class="item-perks">
             {#each item.perks as perk}<article class="item-perk"><div>{#if perk.icon}<img src={perk.icon} alt="" loading="lazy" />{/if}<h3>{perk.unresolved ? `${perk.hash} · ${t.missing}` : perk.name}</h3></div>{#if perk.description}<p>{perk.description}</p>{/if}</article>{/each}
@@ -101,7 +106,7 @@
             </article>{/each}
           </div>
         {/if}
-        {#if item.context?.plug_category_hash}<p class="item-note">{t.energy}: {item.context.energy_cost ?? '—'} · Plug category {item.context.plug_category_hash}</p>{/if}
+        {#if item.context?.plug_category_hash}<p class="item-note">{t.energy}: {item.context.energy_cost ?? '—'} · {t.plugCategory} {item.context.plug_category_hash}</p>{/if}
       </section>
     {/if}
 
@@ -115,10 +120,10 @@
     {/if}
 
     <section id="evolution" class="item-panel" aria-labelledby="evolution-title">
-      <div class="item-panel-heading"><div><p class="item-kicker">MANIFEST / HISTORIAL</p><h2 id="evolution-title">{t.evolution}</h2></div></div>
-      <p class="item-note">{t.pendingHistory}</p>
+      <div class="item-panel-heading"><div><p class="item-kicker">{t.historyKicker}</p><h2 id="evolution-title">{t.evolution}</h2></div></div>
+      <ItemEvolution hash={item.hash} {locale} bind:expanded={evolutionExpanded} />
     </section>
 
-    <RawItemJson hash={item.hash} capture={item.manifest_capture_id} {locale} bind:expanded={rawExpanded} />
+    <RawItemJson hash={item.hash} capture={item.manifest_capture_id} {locale} index={String(sections.indexOf('raw') + 1).padStart(2, '0')} bind:expanded={rawExpanded} />
   </div>
 </main>
