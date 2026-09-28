@@ -1,0 +1,21 @@
+# ADR-0018: ficha pública adaptable de objetos
+
+**Estado:** Accepted. **Fecha:** 2026-09-28.
+
+## Contexto
+
+ADR-0015 permite una ficha genérica básica. Dos armas mantienen además páginas con datos fijados a mano. La ficha común necesita leer definiciones relacionadas, fuentes de obtención y cambios históricos sin entregar originales autenticados ni confundir posibilidades del Manifest con disponibilidad observada.
+
+## Decisión
+
+`GET /api/public/items/<hash>/` pasa a `schema_version: 2`. Django resuelve campos permitidos de `DestinyInventoryItemDefinition` y de sus definiciones relacionadas en el mismo idioma y `capture.id`. Expone identidad, medios Bungie validados, atributos aplicables, estadísticas base, ventajas, sockets, coleccionable, lore y procedencia. La página pública usa una plantilla adaptable para todos los hashes.
+
+«Dónde conseguirlo» distingue ofertas publicadas observadas, catálogos estáticos de vendedores, recompensas visibles observadas, recompensas posibles del Manifest y pistas de coleccionable. Cada relación conserva su evidencia y grado de certeza. `displaySource` es contexto descriptivo: puede ser una advertencia sobre colecciones, no una fuente de adquisición. Los costes y las variantes por clase de una oferta conservan su observación y captura. Una coincidencia estática nunca se etiqueta como venta actual ni como botín garantizado.
+
+`GET /api/public/items/<hash>/raw/` permite consultar y descargar solo el `body` conservado de `DestinyInventoryItemDefinition` de una captura e idioma válidos. Las rutas públicas de historia y comparación consultan revisiones y presencia por hash e idioma, identifican cada captura aunque la versión Bungie se repita y distinguen cambios directos e indirectos. JSON y diferencias técnicas se cargan bajo demanda.
+
+Los originales autenticados, tokens, identificadores de cuenta/personaje, JSON administrativo y otras definiciones completas no se exponen. La web no llama a Bungie por visita. Se reutilizan las tablas actuales; cualquier índice derivado adicional exige medición y decisión posterior.
+
+## Consecuencias
+
+La ficha puede servir armas, armaduras, mods y materiales con bloques opcionales. Un objeto sin arte o referencia relacionada sigue siendo legible. La ausencia de una fuente comprobada no significa que el objeto sea imposible de conseguir. El contenido histórico comienza en la primera captura conservada y no reconstruye parches previos.

@@ -21,3 +21,4 @@
 | [ADR-0015](0015-public-discovery-contract.md) | Accepted | Proyecciones públicas acotadas para portada, búsqueda, fichas y Calendario. |
 | [ADR-0016](0016-public-vendor-history.md) | Accepted | Ficha enriquecida e histórico público diario para todos los vendedores capturados. |
 | [ADR-0017](0017-wordpress-live-home-boundary.md) | Accepted | Tarjetas observadas en WordPress por túnel local, sin navegación a la DB. |
+| [ADR-0018](0018-public-item-detail.md) | Accepted | Ficha adaptable de objetos, fuentes graduadas, JSON e historia pública del Manifest. |
