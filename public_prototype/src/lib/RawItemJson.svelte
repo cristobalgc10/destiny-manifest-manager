@@ -1,4 +1,5 @@
 <script>
+  import { rawItemUrl } from './item-detail.js';
   import './raw-item-json.css';
 
   export let hash;
@@ -10,7 +11,7 @@
   let rawJson = '';
   let error = '';
   let loading = false;
-  let requestedLocale = '';
+  let requestedUrl = '';
 
   const copy = {
     es: {
@@ -25,23 +26,24 @@
     }
   };
   $: t = copy[locale];
-  $: url = `/manifest/items/${hash}/${locale}.json`;
-  $: if (expanded && locale !== requestedLocale && typeof window !== 'undefined') loadRaw(locale);
+  $: url = rawItemUrl(hash, locale, capture);
+  $: downloadUrl = rawItemUrl(hash, locale, capture, true);
+  $: if (expanded && url !== requestedUrl && typeof window !== 'undefined') loadRaw(url);
 
-  async function loadRaw(requestLocale) {
-    requestedLocale = requestLocale;
+  async function loadRaw(requestUrl) {
+    requestedUrl = requestUrl;
     rawJson = '';
     error = '';
     loading = true;
     try {
-      const response = await fetch(`/manifest/items/${hash}/${requestLocale}.json`);
+      const response = await fetch(requestUrl);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = await response.text();
-      if (requestLocale === locale) rawJson = body;
+      if (requestUrl === url) rawJson = body;
     } catch {
-      if (requestLocale === locale) error = t.error;
+      if (requestUrl === url) error = t.error;
     } finally {
-      if (requestLocale === locale) loading = false;
+      if (requestUrl === url) loading = false;
     }
   }
 </script>
@@ -50,7 +52,7 @@
   <div class="raw-item-heading">
     <div><small>{index} / {t.type}</small><h2 id="raw-json-title">{t.title}</h2><p>{t.note}</p></div>
     <div class="raw-item-actions">
-      <a href={url} download={`${hash}-${locale}-capture-${capture}.json`}>{t.download} ↓</a>
+      <a href={downloadUrl} download={`${hash}-${locale}-capture-${capture}.json`}>{t.download} ↓</a>
       <button type="button" aria-expanded={expanded} aria-controls="raw-json-content" on:click={() => expanded = !expanded}>{expanded ? t.hide : t.show} {expanded ? '−' : '+'}</button>
     </div>
   </div>
@@ -58,7 +60,7 @@
     {#if expanded}
       <div class="raw-item-meta"><span>{t.type}</span><span>{locale.toUpperCase()} / {t.captureLabel} {capture} / {hash}</span></div>
       {#if loading}<p role="status">{t.loading}</p>
-      {:else if error}<p role="alert">{error} <button type="button" on:click={() => requestedLocale = ''}>{t.retry}</button></p>
+      {:else if error}<p role="alert">{error} <button type="button" on:click={() => requestedUrl = ''}>{t.retry}</button></p>
       {:else}<pre><code>{rawJson}</code></pre>{/if}
     {/if}
   </div>
