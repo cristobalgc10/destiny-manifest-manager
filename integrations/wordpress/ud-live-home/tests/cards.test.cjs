@@ -14,7 +14,7 @@ const response = { state: 'observed', cards: {
     image: 'https://evil.example/a.png', items: [], observed_at: '2026-09-28T17:01:00Z', status: 'observed' },
   vendor: { kind: 'vendor', title: 'Xûr', subtitle: 'Agente de los Nueve',
     image: 'https://www.bungie.net/img/xur.jpg', items: [{ name: 'Arma', icon: 'https://www.bungie.net/img/arma.png' }],
-    observed_at: '2026-09-28T17:01:00Z', status: 'stale' },
+    observed_at: '2026-09-28T17:01:00Z', status: 'stale', origin: 'account', sale_count: 19 },
   loot: { kind: 'loot', title: 'Botín', subtitle: 'Recompensa visible', image: '', items: [],
     observed_at: '2026-09-28T17:01:00Z', status: 'observed' }
 } };
@@ -26,4 +26,5 @@ assert.equal(nodes.filter((node) => node.tagName === 'a').length, 0);
 assert(nodes.some((node) => node.textContent === '<img src=x onerror=alert(1)>'));
 assert(!nodes.some((node) => node.tagName === 'img' && node.attributes.src === 'https://evil.example/a.png'));
 assert(nodes.some((node) => node.textContent.includes('Último dato observado')));
-console.log('cards: 5 checks passed');
+assert(nodes.some((node) => node.textContent.includes('19 ofertas') && node.textContent.includes('Cuenta vinculada')));
+console.log('cards: 6 checks passed');

@@ -113,7 +113,8 @@ function ud_live_select_cards(array $home, DateTimeImmutable $now): array {
         $current = ud_live_current($vendor, $now);
         $empty['vendor'] = ['kind' => 'vendor', 'hash' => (string)($vendor['hash'] ?? ''),
             'title' => ud_live_text($vendor['name']), 'subtitle' => ud_live_text($vendor['subtitle'] ?? ''),
-            'image' => ud_live_image($vendor['image'] ?? null),
+            'image' => ud_live_image($vendor['background'] ?? null)
+                ?: ud_live_image($vendor['image'] ?? null),
             'items' => ud_live_items($vendor['sales']),
             'observed_at' => (string)($vendor['observed_at'] ?? ''),
             'status' => $current ? 'observed' : 'stale',

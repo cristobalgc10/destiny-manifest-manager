@@ -51,6 +51,14 @@
         if (kind === 'vendor' && card.location) {
           article.append(element(doc, 'p', 'ud-live-location', card.location));
         }
+        if (kind === 'vendor') {
+          const count = Number.isInteger(card.sale_count) && card.sale_count >= 0
+            ? `${card.sale_count} ofertas` : '';
+          const source = card.origin === 'account' ? 'Cuenta vinculada'
+            : card.origin === 'public' ? 'Fuente pública' : '';
+          const meta = [count, source].filter(Boolean).join(' · ');
+          if (meta) article.append(element(doc, 'p', 'ud-live-meta', meta));
+        }
         if (Array.isArray(card.items) && card.items.length) {
           const items = element(doc, 'div', 'ud-live-items');
           for (const item of card.items.slice(0, 3)) {

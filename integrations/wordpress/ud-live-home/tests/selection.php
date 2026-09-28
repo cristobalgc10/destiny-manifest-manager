@@ -42,8 +42,10 @@ check($cards['loot']['title'] === 'Recompensa', 'visible activity reward wins');
 check($cards['rotation']['status'] === 'observed', 'current cycle is observed');
 
 $home['vendors'][0]['sales'][0]['account_observed'] = true;
+$home['vendors'][0]['background'] = 'https://www.bungie.net/img/destiny_content/factions/vendors/tower_xur.jpg';
 $cards = ud_live_select_cards($home, $now);
 check($cards['vendor']['hash'] === '2190858386', 'authenticated Xur inventory wins');
+check(str_ends_with($cards['vendor']['image'], '/tower_xur.jpg'), 'vendor background preferred over small icon');
 check($cards['vendor']['title'] !== 'Xûr está aquí', 'presence is not inferred');
 
 $home['activities'] = [];
@@ -70,4 +72,4 @@ $newer['observed_at'] = '2026-09-27T17:01:00Z';
 $home['activities'] = [$older, $newer];
 check(ud_live_select_cards($home, $now)['rotation']['hash'] === 'z', 'latest stale activity wins');
 
-echo "selection: 12 checks passed\n";
+echo "selection: 13 checks passed\n";
