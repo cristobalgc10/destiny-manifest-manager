@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadItemPage, itemSections, sourcePresentation, sourceHref } from '../src/lib/item-detail.js';
+import * as detail from '../src/lib/item-detail.js';
+
+const { loadItemPage, sourcePresentation, sourceHref } = detail;
 
 const api = 'http://127.0.0.1:18097/api/public/home/';
 
@@ -31,11 +33,79 @@ test('invalid hash stops before fetch and v1 response is rejected', async () => 
   assert.equal((await loadItemPage(async () => ({ ok: true, status: 200, json: async () => ({ schema_version: 1 }) }), api, '77', 'es')).status, 503);
 });
 
-test('section navigation follows data instead of empty placeholders', () => {
-  assert.deepEqual(itemSections({ stats: [], sockets: [], perks: [], context: {}, sources: [] }),
-    ['sources', 'evolution', 'raw']);
-  assert.deepEqual(itemSections({ stats: [{ value: 5 }], sockets: [{}], perks: [], context: { lore: 'Historia' }, sources: [] }),
-    ['sources', 'stats', 'configuration', 'context', 'evolution', 'raw']);
+test('overview tabs expose advantages only when the item has configuration', () => {
+  assert.equal(typeof detail.itemTabs, 'function');
+  assert.equal(typeof detail.itemTabFromHash, 'function');
+  assert.deepEqual(detail.itemTabs({ stats: [], sockets: [], perks: [], context: {}, sources: [] }),
+    ['summary', 'versions', 'sources']);
+  assert.deepEqual(detail.itemTabs({ sockets: [{ initial: { name: 'Lupine Rounds' } }], perks: [] }),
+    ['summary', 'perks', 'versions', 'sources']);
+  assert.equal(detail.itemTabFromHash('#evolution'), 'versions');
+  assert.equal(detail.itemTabFromHash('#configuration'), 'perks');
+  assert.equal(detail.itemTabFromHash('#sources'), 'sources');
+  assert.equal(detail.itemTabFromHash('#unknown'), 'summary');
+});
+
+test('overview keeps real nonzero stats and separates counts from percentage bars', () => {
+  assert.equal(typeof detail.summaryStats, 'function');
+  const stats = detail.summaryStats({ stats: [
+    { hash: '3614673599', name: 'Radio', value: 90, display_maximum: 100 },
+    { hash: '3871231066', name: 'Cargador', value: 1, display_maximum: 100 },
+    { hash: '4284893193', name: 'Disparos por minuto', value: 15, display_maximum: 100 },
+    { hash: '1480404414', name: 'Ataque', value: 0, display_maximum: 100 },
+    { hash: '123', name: '123', value: 50, display_maximum: 100 }
+  ] });
+  assert.deepEqual(stats.bars.map(({ name, value }) => [name, value]), [['Radio', 90]]);
+  assert.deepEqual(stats.metrics.map(({ name, value }) => [name, value]), [['Cargador', 1], ['Disparos por minuto', 15]]);
+});
+
+test('overview shows only real initial perks and prioritizes observed sources', () => {
+  assert.equal(typeof detail.summaryPerks, 'function');
+  assert.equal(typeof detail.summarySources, 'function');
+  const perks = detail.summaryPerks({
+    perks: [{ hash: '1', name: '1', description: '' }],
+    sockets: [{ initial: { name: 'Munición lupina', description: 'Rastrea enemigos.' } },
+      { initial: null }, { initial: { name: 'Caza en grupo', description: 'Ayuda al equipo.' } }]
+  });
+  assert.deepEqual(perks.map(({ name }) => name), ['Munición lupina', 'Caza en grupo']);
+  const sources = detail.summarySources([
+    { type: 'manifest_vendor_catalog', name: 'Shaw Han' },
+    { type: 'collectible_hint', text: 'Aventura Y los lobos alzan el vuelo' },
+    { type: 'observed_vendor', name: 'Xûr', current_cycle: true }
+  ]);
+  assert.deepEqual(sources.map(({ type }) => type), ['observed_vendor', 'collectible_hint']);
+  assert.equal(detail.summarySources([
+    { type: 'collectible_hint', text: 'Pista' },
+    { type: 'observed_activity_reward', name: 'Actividad', observed_at: '2026-09-28T17:01:00Z' }
+  ])[0].type, 'observed_activity_reward');
+});
+
+test('related components follow exact socket references without repeating initial entries', () => {
+  assert.equal(typeof detail.relatedComponents, 'function');
+  const related = detail.relatedComponents({ sockets: [
+    { initial: { hash: '1' }, reusable: [{ hash: '1', name: 'Inicial' }, { hash: '2', name: 'Diseño', icon: '/2.jpg' }] },
+    { initial: null, reusable: [{ hash: '2', name: 'Diseño', icon: '/2.jpg' }, { hash: '3', name: 'Catalizador', icon: '/3.jpg' }] }
+  ] });
+  assert.deepEqual(related.map(({ hash }) => hash), ['2', '3']);
+});
+
+test('armor overview favors fixed intrinsic entry over empty mod sockets', () => {
+  const perks = detail.summaryPerks({ sockets: [
+    { initial: { name: 'Modificador vacío' }, possible_count: 24 },
+    { initial: { name: 'Diseño predeterminado' }, possible_count: 341 },
+    { initial: { name: 'Evasión de Luz', description: 'Mejora la evasión.' }, possible_count: 1 }
+  ] });
+  assert.deepEqual(perks.map(({ name }) => name), ['Evasión de Luz']);
+});
+
+test('source overview lists a seller once while full acquisition keeps offer variants', () => {
+  const sources = [
+    { type: 'observed_vendor', vendor_hash: '219', name: 'Xûr', index: 85, current_cycle: true },
+    { type: 'observed_vendor', vendor_hash: '219', name: 'Xûr', index: 86, current_cycle: true },
+    { type: 'collectible_hint', text: 'Concentración de armadura excepcional' }
+  ];
+  assert.deepEqual(detail.summarySources(sources).map(({ type }) => type), ['observed_vendor', 'collectible_hint']);
+  assert.equal(sources.length, 3);
 });
 
 test('source labels keep observation distinct from possibility', () => {

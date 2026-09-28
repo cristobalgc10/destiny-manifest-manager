@@ -1,8 +1,10 @@
 <script>
+  import { onMount, tick } from 'svelte';
+  import ItemOverview from '$lib/ItemOverview.svelte';
   import ItemSources from '$lib/ItemSources.svelte';
   import RawItemJson from '$lib/RawItemJson.svelte';
   import ItemEvolution from '$lib/ItemEvolution.svelte';
-  import { itemSections } from '$lib/item-detail.js';
+  import { itemTabs, itemTabFromHash } from '$lib/item-detail.js';
   import './item.css';
 
   export let data;
@@ -27,13 +29,39 @@
     ammo: ['Unspecified', 'Primary', 'Special', 'Heavy'], plugCategory: 'Plug category',
     configKicker: 'MANIFEST / CONFIGURATION', historyKicker: 'MANIFEST / HISTORY'
   };
-  $: sections = itemSections(item);
-  $: sectionLabels = { sources: locale === 'es' ? 'Dónde conseguirlo' : 'Where to get it', stats: t.stats,
-    configuration: t.configuration, context: t.context, evolution: t.evolution, raw: t.raw };
-  $: displayStats = (item.stats ?? []).filter((stat) => Number.isFinite(stat.value) && (stat.value !== 0 || stat.display_maximum));
+  $: tabs = itemTabs(item);
+  $: tabLabels = locale === 'es'
+    ? { summary: 'Resumen', perks: 'Ventajas', versions: 'Versiones', sources: 'Obtención' }
+    : { summary: 'Overview', perks: 'Perks', versions: 'Versions', sources: 'Acquisition' };
   $: hasConfiguration = (item.sockets?.length || item.perks?.length || item.context?.plug_category_hash);
+  let activeTab = 'summary';
   let rawExpanded = false;
   let evolutionExpanded = false;
+
+  async function openTab(tab) {
+    if (!tabs.includes(tab)) return;
+    activeTab = tab;
+    if (tab === 'versions') evolutionExpanded = true;
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${tab}`);
+      await tick();
+      document.querySelector('.item-section-nav')?.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  onMount(() => {
+    const fromHash = () => {
+      const tab = itemTabFromHash(window.location.hash);
+      if (window.location.hash === '#raw') rawExpanded = true;
+      if (tabs.includes(tab)) {
+        activeTab = tab;
+        if (tab === 'versions') evolutionExpanded = true;
+      }
+    };
+    if (window.location.hash) fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  });
 </script>
 
 <svelte:head>
@@ -42,54 +70,45 @@
 </svelte:head>
 
 <main class="item-page">
-  <nav class="item-breadcrumb" aria-label={locale === 'es' ? 'Ruta de navegación' : 'Breadcrumb'}>
-    <a href={`/?lang=${locale}`}>{locale === 'es' ? 'Inicio' : 'Home'}</a><span>/</span>
-    <a href={`/search?kind=item&lang=${locale}`}>{t.items}</a><span>/</span><span>{item.name}</span>
-  </nav>
+  <div class="item-stage">
+    <nav class="item-breadcrumb" aria-label={locale === 'es' ? 'Ruta de navegación' : 'Breadcrumb'}>
+      <a href={`/?lang=${locale}`}>{locale === 'es' ? 'Inicio' : 'Home'}</a><span>›</span>
+      <a href={`/search?kind=item&lang=${locale}`}>{t.items}</a><span>›</span><span>{item.name}</span>
+    </nav>
 
-  <section class="item-hero" class:without-art={!item.image} aria-labelledby="item-title">
-    {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}
-    <div class="item-hero-copy">
-      <p class="item-kicker">DESTINY 2 · {t.identity} / {item.hash}</p>
-      {#if item.is_current === false}<p class="item-retired">{t.retired}</p>{/if}
-      <div class="item-title-row">
-        {#if item.icon}<img class="item-icon" src={item.icon} alt="" />{/if}
-        <div><p class="item-type">{[item.tier, item.item_type].filter(Boolean).join(' · ') || t.identity}</p><h1 id="item-title">{item.name}</h1></div>
+    <section class="item-hero" class:without-art={!item.image} aria-labelledby="item-title">
+      {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}
+      <div class="item-hero-copy">
+        {#if item.is_current === false}<p class="item-retired">{t.retired}</p>{/if}
+        <div class="item-title-row">
+          {#if item.icon}<img class="item-icon" src={item.icon} alt="" />{/if}
+          <div><h1 id="item-title">{item.name}</h1><p class="item-type">{[item.tier, item.item_type].filter(Boolean).join(' · ') || t.identity}</p></div>
+        </div>
+        {#if item.flavor_text}<p class="item-flavor">{item.flavor_text}</p>{/if}
+        {#if item.description}<p class="item-description">{item.description}</p>{/if}
       </div>
-      {#if item.flavor_text}<p class="item-flavor">“{item.flavor_text}”</p>{/if}
-      {#if item.description}<p class="item-description">{item.description}</p>{/if}
       <div class="item-tags">
-        {#if item.traits?.damage && !item.traits.damage.unresolved}<span>{#if item.traits.damage.icon}<img src={item.traits.damage.icon} alt="" />{/if}{item.traits.damage.name}</span>{/if}
-        {#if item.traits?.ammo_type}<span>{t.ammo[item.traits.ammo_type] ?? item.traits.ammo_type}</span>{/if}
-        {#if Number.isInteger(item.class_type) && item.class_type >= 0 && item.class_type <= 2}<span>{t.class[item.class_type]}</span>{/if}
-        {#if item.context?.energy_cost !== null && item.context?.energy_cost !== undefined}<span>{t.energy}: {item.context.energy_cost}</span>{/if}
+        {#if item.traits?.ammo_type}<span><b aria-hidden="true">◈</b><span>{t.ammo[item.traits.ammo_type] ?? item.traits.ammo_type}<small>{locale === 'es' ? 'Munición' : 'Ammo'}</small></span></span>{/if}
+        {#if item.traits?.damage && !item.traits.damage.unresolved}<span>{#if item.traits.damage.icon}<img src={item.traits.damage.icon} alt="" />{/if}<span>{item.traits.damage.name}<small>{locale === 'es' ? 'Daño elemental' : 'Elemental damage'}</small></span></span>{/if}
+        {#if item.item_type}<span><b aria-hidden="true">✧</b><span>{item.item_type}<small>{locale === 'es' ? 'Tipo de objeto' : 'Item type'}</small></span></span>{/if}
+        {#if Number.isInteger(item.class_type) && item.class_type >= 0 && item.class_type <= 2}<span><b aria-hidden="true">◇</b><span>{t.class[item.class_type]}<small>{locale === 'es' ? 'Clase' : 'Class'}</small></span></span>{/if}
+        {#if item.context?.energy_cost != null}<span><b aria-hidden="true">✦</b><span>{item.context.energy_cost}<small>{t.energy}</small></span></span>{/if}
       </div>
-    </div>
-    <span class="item-hero-capture">MANIFEST / {t.capture} {item.manifest_capture_id}</span>
-  </section>
+      <span class="item-hero-capture">DESTINY 2 / {item.hash} · {t.capture} {item.manifest_capture_id}</span>
+    </section>
+  </div>
 
   <nav class="item-section-nav" aria-label={locale === 'es' ? 'Secciones del objeto' : 'Item sections'}>
-    {#each sections as section, index}<a href={`#${section}`} on:click={() => { if (section === 'raw') rawExpanded = true; if (section === 'evolution') evolutionExpanded = true; }}>{String(index + 1).padStart(2, '0')} / {sectionLabels[section]}</a>{/each}
+    {#each tabs as tab}<button type="button" id={`item-tab-${tab}`} aria-current={activeTab === tab ? 'page' : undefined} aria-controls={`item-panel-${tab}`} on:click={() => openTab(tab)}>{tabLabels[tab]}</button>{/each}
   </nav>
 
   <div class="item-content">
-    <ItemSources sources={item.sources ?? []} {locale} />
-
-    {#if displayStats.length}
-      <section id="stats" class="item-panel" aria-labelledby="stats-title">
-        <div class="item-panel-heading"><div><p class="item-kicker">MANIFEST / BASE</p><h2 id="stats-title">{t.stats}</h2></div><span>{displayStats.length}</span></div>
-        <p class="item-note">{t.base}</p>
-        <div class="item-stats">
-          {#each displayStats as stat}
-            <div class="item-stat"><span>{stat.unresolved ? `${stat.hash} · ${t.missing}` : stat.name}</span>
-              {#if stat.display_maximum === 100 && stat.value >= 0 && stat.value <= 100}<div class="item-stat-track" aria-hidden="true"><i style={`width:${stat.value}%`}></i></div>{/if}
-              <strong>{stat.value}</strong></div>
-          {/each}
-        </div>
-      </section>
-    {/if}
+    <div role="region" id="item-panel-summary" aria-labelledby="item-tab-summary" hidden={activeTab !== 'summary'}>
+      <ItemOverview {item} {locale} {openTab} />
+    </div>
 
     {#if hasConfiguration}
+      <div role="region" id="item-panel-perks" aria-labelledby="item-tab-perks" hidden={activeTab !== 'perks'}>
       <section id="configuration" class="item-panel" aria-labelledby="configuration-title">
         <div class="item-panel-heading"><div><p class="item-kicker">{t.configKicker}</p><h2 id="configuration-title">{t.configuration}</h2></div></div>
         {#if item.perks?.length}
@@ -110,22 +129,19 @@
         {/if}
         {#if item.context?.plug_category_hash}<p class="item-note">{t.energy}: {item.context.energy_cost ?? '—'} · {t.plugCategory} {item.context.plug_category_hash}</p>{/if}
       </section>
+      </div>
     {/if}
 
-    {#if sections.includes('context')}
-      <section id="context" class="item-panel item-context" aria-labelledby="context-title">
-        <div class="item-panel-heading"><div><p class="item-kicker">DESTINY 2 / LORE</p><h2 id="context-title">{t.context}</h2></div></div>
-        {#if item.description}<p>{item.description}</p>{/if}
-        {#if item.context?.note}<p class="item-context-note">{item.context.note}</p>{/if}
-        {#if item.context?.lore}<details><summary>{t.lore}</summary><p class="item-lore-text">{item.context.lore}</p></details>{/if}
+    <div role="region" id="item-panel-versions" aria-labelledby="item-tab-versions" hidden={activeTab !== 'versions'}>
+      <section id="evolution" class="item-panel" aria-labelledby="evolution-title">
+        <div class="item-panel-heading"><div><p class="item-kicker">{t.historyKicker}</p><h2 id="evolution-title">{t.evolution}</h2></div></div>
+        <ItemEvolution hash={item.hash} {locale} bind:expanded={evolutionExpanded} />
       </section>
-    {/if}
+      <RawItemJson hash={item.hash} capture={item.manifest_capture_id} {locale} index="02" bind:expanded={rawExpanded} />
+    </div>
 
-    <section id="evolution" class="item-panel" aria-labelledby="evolution-title">
-      <div class="item-panel-heading"><div><p class="item-kicker">{t.historyKicker}</p><h2 id="evolution-title">{t.evolution}</h2></div></div>
-      <ItemEvolution hash={item.hash} {locale} bind:expanded={evolutionExpanded} />
-    </section>
-
-    <RawItemJson hash={item.hash} capture={item.manifest_capture_id} {locale} index={String(sections.indexOf('raw') + 1).padStart(2, '0')} bind:expanded={rawExpanded} />
+    <div role="region" id="item-panel-sources" aria-labelledby="item-tab-sources" hidden={activeTab !== 'sources'}>
+      <ItemSources sources={item.sources ?? []} {locale} />
+    </div>
   </div>
 </main>
