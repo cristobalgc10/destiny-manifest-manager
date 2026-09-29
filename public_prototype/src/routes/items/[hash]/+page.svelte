@@ -76,8 +76,9 @@
       <a href={`/search?kind=item&lang=${locale}`}>{t.items}</a><span>›</span><span>{item.name}</span>
     </nav>
 
+    {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}
+    <span class="item-hero-capture">DESTINY 2 / {item.hash} · {t.capture} {item.manifest_capture_id}</span>
     <section class="item-hero" class:without-art={!item.image} aria-labelledby="item-title">
-      {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}
       <div class="item-hero-copy">
         {#if item.is_current === false}<p class="item-retired">{t.retired}</p>{/if}
         <div class="item-title-row">
@@ -94,7 +95,6 @@
         {#if Number.isInteger(item.class_type) && item.class_type >= 0 && item.class_type <= 2}<span><b aria-hidden="true">◇</b><span>{t.class[item.class_type]}<small>{locale === 'es' ? 'Clase' : 'Class'}</small></span></span>{/if}
         {#if item.context?.energy_cost != null}<span><b aria-hidden="true">✦</b><span>{item.context.energy_cost}<small>{t.energy}</small></span></span>{/if}
       </div>
-      <span class="item-hero-capture">DESTINY 2 / {item.hash} · {t.capture} {item.manifest_capture_id}</span>
     </section>
   </div>
 
