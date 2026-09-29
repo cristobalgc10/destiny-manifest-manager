@@ -41,7 +41,7 @@
 
 /* Item overview layout. Show the complete official screenshot without clipping the object. */
 .item-stage{position:relative;overflow:hidden;border-bottom:1px solid #2d535e;background:linear-gradient(0deg,#0d151c,#292a30 90%)}
-.item-stage:before{content:'';position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(90deg,#031820 0%,#0b2028 35%,#1f2930d9 49%,transparent 69%)}
+.item-stage:before{content:'';position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(90deg,#031820 0%,#0b2028 35%,#1f2930 53%,transparent 66%)}
 .item-breadcrumb{position:relative;z-index:3;max-width:1750px;margin:auto;padding:14px clamp(20px,3.2vw,55px) 0}
 .item-hero,.item-hero.without-art{display:block;max-width:1750px;min-height:clamp(350px,31vw,460px);margin:0 auto;overflow:visible;border:0;background:transparent}
 .item-hero.without-art{min-height:220px}
