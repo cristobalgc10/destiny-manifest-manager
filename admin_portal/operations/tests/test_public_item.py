@@ -73,7 +73,11 @@ class PublicItemTests(TestCase):
     def test_weapon_projection_resolves_stats_and_preserves_socket_order(self):
         definitions = {
             ("DestinyStatDefinition", "11"): {"displayProperties": {"name": "Impacto"}},
-            ("DestinyInventoryItemDefinition", "101"): {"displayProperties": {"name": "Ventaja", "icon": "/common/p.png"}},
+            ("DestinyStatGroupDefinition", "22"): {"scaledStats": [
+                {"statHash": 11, "maximumValue": 100, "displayAsNumeric": False,
+                 "displayInterpolation": [{"value": 0, "weight": 18}, {"value": 100, "weight": 33}]}]},
+            ("DestinyInventoryItemDefinition", "101"): {"displayProperties": {"name": "Ventaja", "icon": "/common/p.png"},
+                "investmentStats": [{"statTypeHash": 11, "value": 15}, {"statTypeHash": 12, "value": -5, "isConditionallyActive": True}]},
             ("DestinyInventoryItemDefinition", "102"): {"displayProperties": {"name": "Otra"}},
             ("DestinyPlugSetDefinition", "303"): {"reusablePlugItems": [{"plugItemHash": 102}]},
             ("DestinyCollectibleDefinition", "404"): {"sourceString": "Fuente: Pase"},
@@ -81,7 +85,9 @@ class PublicItemTests(TestCase):
         }
         row = {"body": {"hash": 77, "itemType": 3, "displayProperties": {"name": "Arma", "icon": "/common/a.png"},
                         "screenshot": "/img/a.jpg", "displaySource": "No se readquiere", "collectibleHash": 404,
-                        "loreHash": 405, "stats": {"stats": {"11": {"value": 42, "displayMaximum": 100}}},
+                        "loreHash": 405, "stats": {"statGroupHash": 22,
+                            "stats": {"11": {"value": 42, "displayMaximum": 100}}},
+                        "investmentStats": [{"statTypeHash": 11, "value": 30}],
                         "sockets": {"socketEntries": [
                             {"singleInitialItemHash": 101, "reusablePlugSetHash": 303},
                             {"singleInitialItemHash": 102}]}}}
@@ -89,8 +95,14 @@ class PublicItemTests(TestCase):
         self.assertEqual(result["schema_version"], 2)
         self.assertEqual(result["stats"][0]["name"], "Impacto")
         self.assertEqual(result["stats"][0]["value"], 42)
+        self.assertEqual(result["investment_stats"], [{"stat_hash": "11", "value": 30, "conditional": False}])
+        self.assertEqual(result["stat_group"]["scaled_stats"][0]["points"], [
+            {"value": 0, "weight": 18}, {"value": 100, "weight": 33}])
         self.assertEqual([slot["index"] for slot in result["sockets"]], [0, 1])
         self.assertEqual(result["sockets"][0]["initial"]["name"], "Ventaja")
+        self.assertEqual(result["sockets"][0]["initial"]["investment_stats"], [
+            {"stat_hash": "11", "value": 15, "conditional": False},
+            {"stat_hash": "12", "value": -5, "conditional": True}])
         self.assertEqual(result["sockets"][0]["reusable"][0]["hash"], "102")
         self.assertEqual(result["context"]["note"], "No se readquiere")
         self.assertEqual(result["context"]["collectible_source"], "Fuente: Pase")

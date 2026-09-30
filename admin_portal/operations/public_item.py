@@ -23,6 +23,7 @@ def load_related(store: Store, locale: str, capture_id: int, body: dict) -> dict
     for key in ((body.get("stats") or {}).get("stats") or {}):
         if str(key).isdecimal():
             add("DestinyStatDefinition", int(key))
+    add("DestinyStatGroupDefinition", (body.get("stats") or {}).get("statGroupHash"))
     for perk in body.get("perks") or []:
         if isinstance(perk, dict):
             add("DestinySandboxPerkDefinition", perk.get("perkHash"))
@@ -80,9 +81,21 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
     def label(kind, key):
         record = related(kind, key)
         data = (record or {}).get("displayProperties") or {}
-        return {"hash": str(key), "name": data.get("name") or str(key),
+        result = {"hash": str(key), "name": data.get("name") or str(key),
                 "description": data.get("description") or "", "icon": safe_media(data.get("icon")),
                 "unresolved": record is None}
+        if kind == "DestinyInventoryItemDefinition":
+            result["investment_stats"] = investment_stats(record)
+        return result
+
+    def investment_stats(record):
+        return [
+            {"stat_hash": str(stat["statTypeHash"]), "value": stat["value"],
+             "conditional": bool(stat.get("isConditionallyActive"))}
+            for stat in (record or {}).get("investmentStats") or []
+            if isinstance(stat, dict) and isinstance(stat.get("statTypeHash"), int)
+            and isinstance(stat.get("value"), int) and not isinstance(stat["value"], bool)
+        ]
 
     stats = []
     for stat_hash, entry in ((body.get("stats") or {}).get("stats") or {}).items():
@@ -92,6 +105,22 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
         stats.append({"hash": str(stat_hash), "name": definition["name"] if definition else str(stat_hash),
                       "value": entry.get("value"), "display_maximum": entry.get("displayMaximum"),
                       "unresolved": definition["unresolved"] if definition else True})
+
+    group_hash = (body.get("stats") or {}).get("statGroupHash")
+    group = related("DestinyStatGroupDefinition", group_hash) or {}
+    scaled_stats = []
+    for scaled in group.get("scaledStats") or []:
+        if not isinstance(scaled, dict) or not isinstance(scaled.get("statHash"), int):
+            continue
+        points = [{"value": point["value"], "weight": point["weight"]}
+                  for point in scaled.get("displayInterpolation") or []
+                  if isinstance(point, dict) and isinstance(point.get("value"), (int, float))
+                  and isinstance(point.get("weight"), (int, float))]
+        if len(points) >= 2:
+            scaled_stats.append({"stat_hash": str(scaled["statHash"]), "points": points,
+                                 "maximum_value": scaled.get("maximumValue"),
+                                 "display_as_numeric": bool(scaled.get("displayAsNumeric"))})
+    stat_group = {"hash": str(group_hash), "scaled_stats": scaled_stats} if group else None
 
     perks = []
     for perk in body.get("perks") or []:
@@ -143,7 +172,8 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
             "item_type_code": body.get("itemType"), "class_type": body.get("classType"),
             "tier": (body.get("inventory") or {}).get("tierTypeName") or "",
             "traits": {"damage": damage_label, "ammo_type": (body.get("equippingBlock") or {}).get("ammoType")},
-            "stats": stats, "perks": perks, "sockets": sockets, "context": context}
+            "stats": stats, "investment_stats": investment_stats(body), "stat_group": stat_group,
+            "perks": perks, "sockets": sockets, "context": context}
 
 
 def build_public_item(hash: str, locale: str) -> dict | None:

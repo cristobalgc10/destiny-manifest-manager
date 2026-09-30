@@ -18,6 +18,8 @@ Los originales autenticados, tokens, identificadores de cuenta/personaje, JSON a
 
 ## Consecuencias
 
+Las opciones de socket y el objeto exponen `investment_stats` como hash y valor, con indicador condicional. El objeto expone además una selección permitida de la interpolación de su `stat_group`. La ficha calcula los cambios de inversión respecto a las entradas iniciales, transforma los valores afectados con esa interpolación y conserva como referencia los valores visibles precalculados por Bungie. El resultado es una estimación de configuración, no una copia equipada ni el valor final de efectos dinámicos del juego. Las estadísticas sin datos suficientes permanecen sin cálculo. Esta ampliación aditiva conserva `schema_version: 2`.
+
 La cronología pagina 20 capturas y conserva las que no contienen cambios. `change_event` marca los cambios directos y las definiciones referenciadas permiten señalar cambios indirectos. La comparación sigue stats, ventajas, sockets y sus plug sets, coleccionable, lore y daño referenciados por el objeto. Una referencia sin definición en un extremo queda «sin resolver». Un objeto retirado abre su última definición conservada con estado histórico y sin ofertas actuales. La comparación técnica entrega rutas JSON solo con `technical=1`; no se crean tablas adicionales.
 
 La ficha puede servir armas, armaduras, mods y materiales con bloques opcionales. Un objeto sin arte o referencia relacionada sigue siendo legible. La ausencia de una fuente comprobada no significa que el objeto sea imposible de conseguir. El contenido histórico comienza en la primera captura conservada y no reconstruye parches previos.

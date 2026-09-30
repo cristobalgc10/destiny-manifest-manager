@@ -1,5 +1,6 @@
 <script>
   import { relatedComponents, sourceHref, sourcePresentation, summaryPerks, summarySources, summaryStats } from './item-detail.js';
+  import WeaponConfiguratorStats from './WeaponConfiguratorStats.svelte';
 
   export let item;
   export let locale = 'es';
@@ -13,7 +14,7 @@
   $: hasObservedActivity = (item.sources ?? []).some((source) => source.type === 'observed_activity_reward');
   $: related = relatedComponents(item);
   $: t = locale === 'es' ? {
-    stats: 'Estadísticas', perks: 'Ventajas y modificadores', initial: 'Entradas iniciales del Manifest',
+    perks: 'Ventajas y modificadores', initial: 'Entradas iniciales del Manifest',
     facts: 'Resumen del objeto', sources: 'Fuentes y disponibilidad', sourceMore: 'Ver fuentes y evidencia',
     perksMore: 'Ver todas las ventajas', lore: 'Historia', related: 'Componentes relacionados',
     relatedMore: 'Ver configuración', type: 'Tipo', tier: 'Rareza', ammo: 'Munición',
@@ -22,10 +23,9 @@
     unconfirmed: 'Disponibilidad actual sin confirmar',
     activityStatus: 'Recompensa observada para una clase; disponibilidad actual por confirmar',
     staticSourceNote: 'Las pistas y catálogos del Manifest no confirman una oferta vigente.',
-    base: 'Valores de la definición; tu copia puede variar.',
     classes: ['Titán', 'Cazador', 'Hechicero'], ammoTypes: ['Sin tipo', 'Principal', 'Especial', 'Pesada']
   } : {
-    stats: 'Stats', perks: 'Perks and modifiers', initial: 'Initial Manifest entries',
+    perks: 'Perks and modifiers', initial: 'Initial Manifest entries',
     facts: 'Item overview', sources: 'Sources and availability', sourceMore: 'View sources and evidence',
     perksMore: 'View all perks', lore: 'Lore', related: 'Related components',
     relatedMore: 'View configuration', type: 'Type', tier: 'Rarity', ammo: 'Ammo',
@@ -34,7 +34,6 @@
     unconfirmed: 'Current availability unconfirmed',
     activityStatus: 'Reward observed for one class; current availability unconfirmed',
     staticSourceNote: 'Manifest hints and catalogs do not confirm a current offer.',
-    base: 'Definition values; your copy may differ.',
     classes: ['Titan', 'Hunter', 'Warlock'], ammoTypes: ['Unspecified', 'Primary', 'Special', 'Heavy']
   };
 </script>
@@ -43,20 +42,7 @@
   <h2 id="summary-title" class="visually-hidden">{locale === 'es' ? 'Resumen' : 'Overview'}</h2>
   <div class="item-overview-grid" class:without-stats={!hasStats} class:without-perks={!perks.length} class:only-sidebar={!hasStats && !perks.length}>
     {#if hasStats}
-    <section class="overview-card overview-stats" aria-labelledby="overview-stats-title">
-      <h3 id="overview-stats-title"><span aria-hidden="true">✣</span>{t.stats}</h3>
-        <div class="overview-stat-list">
-          {#each stats.bars as stat}
-            <div class="overview-stat"><span>{stat.name}</span><div class="overview-stat-track" aria-hidden="true"><i style={`width:${Math.min(100, Math.max(0, stat.value))}%`}></i></div><strong>{stat.value}</strong></div>
-          {/each}
-        </div>
-        {#if stats.metrics.length}
-          <div class="overview-metrics">
-            {#each stats.metrics as stat}<div><span>{stat.name}</span><strong>{stat.value}</strong></div>{/each}
-          </div>
-        {/if}
-        <p class="overview-footnote">{t.base}</p>
-    </section>
+      <WeaponConfiguratorStats {item} {locale} summary />
     {/if}
 
     {#if perks.length}
@@ -147,13 +133,7 @@
   .overview-card h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #31515a;color:#ecd6a0;font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
   .overview-card h3>span{color:#e5c678;font-size:20px;line-height:1}
   .overview-sidebar{display:grid;align-content:start;gap:12px;min-width:0}
-  .overview-stat-list{display:grid;gap:9px}
-  .overview-stat{display:grid;grid-template-columns:minmax(116px,1.2fr) minmax(55px,1.7fr) 30px;align-items:center;gap:10px;min-height:22px;font-size:13px}
-  .overview-stat span{min-width:0;color:#bdd2d8;line-height:1.3}.overview-stat strong,.overview-metrics strong{color:#f5f3eb;text-align:right;font-size:13px}
-  .overview-stat-track{height:14px;background:#173640}.overview-stat-track i{display:block;height:100%;background:linear-gradient(90deg,#bfd2dc,#f3f2ed)}
-  .overview-metrics{display:grid;gap:7px;margin-top:17px;padding-top:14px;border-top:1px solid #31515a}
-  .overview-metrics>div{display:flex;justify-content:space-between;gap:12px;color:#bdd2d8;font-size:13px}
-  .overview-footnote,.overview-empty{margin:14px 0 0;color:#a5c4cc;font-size:12px;line-height:1.5}
+  .overview-empty{margin:14px 0 0;color:#a5c4cc;font-size:12px;line-height:1.5}
   .overview-eyebrow{margin:0 0 10px;color:#aed2df;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
   .overview-perk-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .overview-perk{display:flex;align-items:start;gap:11px;min-width:0;min-height:98px;padding:11px;border:1px solid #25434d;background:#061c24}
@@ -170,5 +150,5 @@
   .overview-related{padding-bottom:14px}.overview-card-title{display:flex;justify-content:space-between;align-items:start;gap:12px;border-bottom:1px solid #31515a}.overview-card-title h3{margin-bottom:0;border:0}.overview-card-title .overview-text-link{padding-top:3px}.overview-related-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.overview-related-list a{display:flex;align-items:center;gap:9px;min-width:0;padding:7px;border:1px solid #25434d;background:#061c24;color:#f0eee6;font-size:11px;font-weight:600;text-decoration:none}.overview-related-list a:hover{border-color:#cdb978}.overview-related-list img{width:45px;height:45px;flex:none;object-fit:cover}.overview-related-list span{min-width:0;overflow:hidden;text-overflow:ellipsis}
   @media(max-width:1220px){.item-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.item-overview-grid.without-stats,.item-overview-grid.without-perks{grid-template-columns:repeat(2,minmax(0,1fr))}.item-overview-grid.only-sidebar{grid-template-columns:1fr}.overview-sidebar{grid-column:1/-1;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.item-overview-grid.without-stats .overview-sidebar,.item-overview-grid.without-perks .overview-sidebar{grid-column:2;grid-row:1/3;grid-template-columns:1fr}.item-overview-grid.only-sidebar .overview-sidebar{grid-column:1;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr))}.overview-related{grid-column:1/-1;grid-row:auto}.item-overview-grid.without-stats .overview-related,.item-overview-grid.without-perks .overview-related{grid-column:1;grid-row:2}.item-overview-grid.only-sidebar .overview-related{grid-column:1;grid-row:2}.overview-lore{grid-column:1/-1}}
   @media(max-width:760px){.item-overview-grid,.item-overview-grid.without-stats,.item-overview-grid.without-perks,.item-overview-grid.only-sidebar{grid-template-columns:1fr}.overview-sidebar,.item-overview-grid.without-stats .overview-sidebar,.item-overview-grid.without-perks .overview-sidebar,.item-overview-grid.only-sidebar .overview-sidebar{grid-column:1;grid-template-columns:1fr}.overview-related,.item-overview-grid.without-stats .overview-related,.item-overview-grid.without-perks .overview-related,.item-overview-grid.only-sidebar .overview-related{grid-column:1}.overview-lore{grid-column:auto}.overview-related-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:430px){.overview-card{padding:14px}.overview-perk-list{grid-template-columns:1fr}.overview-perk.featured{grid-column:auto}.overview-stat{grid-template-columns:minmax(100px,1.15fr) minmax(38px,1fr) 25px;gap:6px;font-size:12px}.overview-related-list{grid-template-columns:1fr 1fr}.overview-related-list img{width:36px;height:36px}.overview-related-list a{font-size:11px}.overview-text-link{min-height:44px}}
+  @media(max-width:430px){.overview-card{padding:14px}.overview-perk-list{grid-template-columns:1fr}.overview-perk.featured{grid-column:auto}.overview-related-list{grid-template-columns:1fr 1fr}.overview-related-list img{width:36px;height:36px}.overview-related-list a{font-size:11px}.overview-text-link{min-height:44px}}
 </style>

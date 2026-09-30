@@ -1,6 +1,7 @@
 <script>
   import { onMount, tick } from 'svelte';
   import ItemOverview from '$lib/ItemOverview.svelte';
+  import ItemPerkInspection from '$lib/ItemPerkInspection.svelte';
   import ItemSources from '$lib/ItemSources.svelte';
   import RawItemJson from '$lib/RawItemJson.svelte';
   import ItemEvolution from '$lib/ItemEvolution.svelte';
@@ -87,13 +88,28 @@
         </div>
         {#if item.flavor_text}<p class="item-flavor">{item.flavor_text}</p>{/if}
         {#if item.description}<p class="item-description">{item.description}</p>{/if}
-      </div>
-      <div class="item-tags">
-        {#if item.traits?.ammo_type}<span><b aria-hidden="true">◈</b><span>{t.ammo[item.traits.ammo_type] ?? item.traits.ammo_type}<small>{locale === 'es' ? 'Munición' : 'Ammo'}</small></span></span>{/if}
-        {#if item.traits?.damage && !item.traits.damage.unresolved}<span>{#if item.traits.damage.icon}<img src={item.traits.damage.icon} alt="" />{/if}<span>{item.traits.damage.name}<small>{locale === 'es' ? 'Daño elemental' : 'Elemental damage'}</small></span></span>{/if}
-        {#if item.item_type}<span><b aria-hidden="true">✧</b><span>{item.item_type}<small>{locale === 'es' ? 'Tipo de objeto' : 'Item type'}</small></span></span>{/if}
-        {#if Number.isInteger(item.class_type) && item.class_type >= 0 && item.class_type <= 2}<span><b aria-hidden="true">◇</b><span>{t.class[item.class_type]}<small>{locale === 'es' ? 'Clase' : 'Class'}</small></span></span>{/if}
-        {#if item.context?.energy_cost != null}<span><b aria-hidden="true">✦</b><span>{item.context.energy_cost}<small>{t.energy}</small></span></span>{/if}
+        <div class="item-tags">
+        {#if item.traits?.ammo_type >= 1 && item.traits.ammo_type <= 3}
+          <div class="item-tag item-tag-ammo" data-ammo={item.traits.ammo_type}>
+            <!-- Ammo silhouette follows Destiny's one, two and three round symbols. -->
+            <svg viewBox="0 0 1434 1024" aria-hidden="true">
+              <path d="M179.2 1024 0 844.8V179.2L179.2 0h1075.2L1433.6 179.2v665.6L1254.4 1024Zm51.2-128h972.8l102.4-102.4V230.4L1203.2 128H230.4L128 230.4v563.2Z" />
+              {#each Array.from({ length: item.traits.ammo_type }, (_, index) => 716.8 + (index - (item.traits.ammo_type - 1) / 2) * 256) as center}
+                <path d={`M${center} 243.2c38.4 0 89.6 128 89.6 179.2h-179.2c0-51.2 51.2-179.2 89.6-179.2zM${center - 89.6} 473.6h179.2v294.4h-179.2z`} />
+              {/each}
+            </svg>
+            <span><strong>{t.ammo[item.traits.ammo_type]}</strong><small>{locale === 'es' ? 'Munición' : 'Ammo'}</small></span>
+          </div>
+        {/if}
+        {#if item.traits?.damage && !item.traits.damage.unresolved}
+          <div class="item-tag item-tag-damage">
+            {#if item.traits.damage.icon}<img src={item.traits.damage.icon} alt="" />{/if}
+            <span><strong>{item.traits.damage.name}</strong><small>{locale === 'es' ? 'Daño' : 'Damage'}</small></span>
+          </div>
+        {/if}
+        {#if Number.isInteger(item.class_type) && item.class_type >= 0 && item.class_type <= 2}<div class="item-tag"><span><strong>{t.class[item.class_type]}</strong><small>{locale === 'es' ? 'Clase' : 'Class'}</small></span></div>{/if}
+        {#if item.context?.energy_cost != null}<div class="item-tag"><span><strong>{item.context.energy_cost}</strong><small>{t.energy}</small></span></div>{/if}
+        </div>
       </div>
     </section>
   </div>
@@ -111,12 +127,14 @@
       <div role="region" id="item-panel-perks" aria-labelledby="item-tab-perks" hidden={activeTab !== 'perks'}>
       <section id="configuration" class="item-panel" aria-labelledby="configuration-title">
         <div class="item-panel-heading"><div><p class="item-kicker">{t.configKicker}</p><h2 id="configuration-title">{t.configuration}</h2></div></div>
-        {#if item.perks?.length}
+        {#if item.perks?.length && !['1363886209', '193009988'].includes(item.hash)}
           <div class="item-perks">
             {#each item.perks as perk}<article class="item-perk"><div>{#if perk.icon}<img src={perk.icon} alt="" loading="lazy" />{/if}<h3>{perk.unresolved ? `${perk.hash} · ${t.missing}` : perk.name}</h3></div>{#if perk.description}<p>{perk.description}</p>{/if}</article>{/each}
           </div>
         {/if}
-        {#if item.sockets?.length}
+        {#if ['1363886209', '193009988'].includes(item.hash)}
+          <ItemPerkInspection {item} {locale} />
+        {:else if item.sockets?.length}
           <div class="item-socket-grid">
             {#each item.sockets as socket}<article class="item-socket">
               <span class="item-socket-index">SOCKET / {String(socket.index + 1).padStart(2, '0')}</span>
