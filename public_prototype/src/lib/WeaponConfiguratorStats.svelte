@@ -47,6 +47,6 @@
     {#if changed}<p class="perk-config-legend"><span></span>Base<i></i>{locale === 'es' ? 'Selección' : 'Selection'}</p>{/if}
     {#if !ready}<p class="perk-config-note">{locale === 'es' ? 'El Manifest no aporta una escala suficiente para calcular cambios visibles de este objeto.' : 'The Manifest does not provide enough scaling data to calculate visible changes for this item.'}</p>
     {:else}<p class="perk-config-note">{locale === 'es' ? 'Estimación basada en la interpolación del Manifest. Los efectos dinámicos y tu copia pueden variar.' : 'Estimate based on Manifest interpolation. Dynamic effects and your copy may differ.'}</p>{/if}
-    {#if ready && !changed}<p class="perk-config-hint">{locale === 'es' ? 'Selecciona cañón, cargador o ventajas para comparar.' : 'Select a barrel, magazine or perks to compare.'}</p>{/if}
+    {#if ready && !changed}<p class="perk-config-hint">{locale === 'es' ? 'Selecciona opciones de distintos nodos para comparar.' : 'Select options from different nodes to compare.'}</p>{/if}
   {/if}
 </aside>

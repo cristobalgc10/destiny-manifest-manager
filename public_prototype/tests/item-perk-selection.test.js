@@ -14,10 +14,11 @@ test('weapon groups follow Manifest categories without relying on item hashes', 
     ],
     sockets: [socket(0, 'intrinsic', 'intrinsics'), socket(1, 'perks', 'barrels'),
       socket(2, 'perks', 'v400.plugs.weapons.masterworks.trackers'),
-      socket(3, 'cosmetic', 'shaders'), socket(4, 'mods', 'v400.empty.exotic.masterwork')] };
+      socket(3, 'cosmetic', 'shaders'), socket(4, 'mods', 'v400.empty.exotic.masterwork'),
+      socket(5, 'mods', 'v400.plugs.weapons.masterworks')] };
   const groups = socketGroups(item);
   deepStrictEqual(groups.primary.sockets.map((entry) => entry.index), [0, 1, 4]);
-  deepStrictEqual(groups.secondary.flatMap((group) => group.sockets.map((entry) => entry.index)), [2, 3]);
+  deepStrictEqual(groups.secondary.flatMap((group) => group.sockets.map((entry) => entry.index)), [2, 3, 5]);
 });
 
 test('armor and Ghost default to largest real socket category; materials have none', () => {

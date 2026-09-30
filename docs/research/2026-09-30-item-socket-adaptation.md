@@ -13,7 +13,7 @@ Consulta de las definiciones originales y sus categorías en `es`, sin consultar
 
 | Objeto | Hash | Categorías observadas | Presentación |
 | --- | --- | --- | --- |
-| Gamusino Mk. 47 | `193009988` | Intrínsecos, ventajas, cosméticos y modificadores de arma | Ventajas e intrínseco juntos; demás grupos desplegables. El socket de rastreador queda fuera del grupo principal. |
+| Gamusino Mk. 47 | `193009988` | Intrínsecos, ventajas, cosméticos y modificadores de arma | Ventajas e intrínseco juntos; demás grupos desplegables. Rastreador y maestría genérica quedan fuera del grupo principal. |
 | Gjallarhorn | `1363886209` | Intrínsecos, ventajas, cosméticos y modificadores de arma | El catalizador figura como `masterwork` y entra en grupo principal. |
 | Paradoja Perfecta | `1298672084` | Intrínsecos, ventajas, cosméticos, modificadores y otra categoría sin nombre | Los grupos desconocidos conservan su índice y quedan accesibles. |
 | Máscara de Bakris | `508515818` | Modificadores, cosméticos y ventajas de armadura | Modificadores como grupo principal; cifras sin simulación si falta escala. |
@@ -25,4 +25,4 @@ Consulta de las definiciones originales y sus categorías en `es`, sin consultar
 
 ## Reglas de interfaz
 
-El cliente agrupa por `socket_categories`, nunca por hash de objeto. Cada socket visible con opciones resueltas permite una selección. Para armas, intrínsecos, ventajas y `masterwork` comparten grupo principal; los rastreadores quedan en grupo secundario. Para otros objetos se abre inicialmente la categoría con más sockets utilizables y se conservan las demás en secciones desplegables. Un socket sin datos suficientes permanece en la vista genérica. Las opciones del Manifest no validan costes, compatibilidad ni la configuración de una copia equipada; la interfaz lo indica junto al selector. No se inventan barras para objetos sin estadísticas ni cambios visibles cuando falta escala.
+El cliente agrupa por `socket_categories`, nunca por hash de objeto. Cada socket visible con opciones resueltas permite una selección. Para armas, intrínsecos y ventajas comparten grupo principal; el catalizador exótico entra también. Los rastreadores y maestrías genéricas quedan en grupos secundarios: la maestría de Gamusino enumera 167 opciones posibles y saturaría el árbol principal. Para otros objetos se abre inicialmente la categoría con más sockets utilizables y se conservan las demás en secciones desplegables. Un socket sin datos suficientes permanece en la vista genérica. Las opciones del Manifest no validan costes, compatibilidad ni la configuración de una copia equipada; la interfaz lo indica junto al selector. No se inventan barras para objetos sin estadísticas ni cambios visibles cuando falta escala.

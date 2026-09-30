@@ -25,11 +25,13 @@ export function socketGroups(item) {
       const identifiers = socket.plug_category_identifiers ?? [];
       if (identifiers.some((identifier) => identifier.includes('trackers'))) return false;
       return weapon.some((category) => category.sockets.includes(socket)) ||
-        identifiers.some((identifier) => identifier.includes('masterwork'));
+        identifiers.some((identifier) => identifier.includes('exotic.masterwork') ||
+          (identifier.includes('repackage') && identifier.includes('masterwork')));
     });
     if (primarySockets.length) {
       const primaryIndexes = new Set(primarySockets.map((socket) => socket.index));
       const secondary = categories.map((category) => ({ ...category,
+        name: weapon.includes(category) ? '' : category.name,
         sockets: category.sockets.filter((socket) => !primaryIndexes.has(socket.index))
       })).filter((category) => category.sockets.length);
       return { primary: { name: weapon.find((category) => category.style === 1)?.name
