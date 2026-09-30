@@ -8,13 +8,38 @@ export function socketOptions(socket) {
     });
 }
 
-export function perkSockets(item) {
-  // Only weapon-defining sockets. The other Snipehunt sockets contain shaders,
-  // mods, masterworks, trackers and cosmetic options.
-  const indexes = item.hash === '1363886209' ? new Set([0, 1, 2, 3, 4, 10])
-    : item.hash === '193009988' ? new Set([0, 1, 2, 3, 4, 8]) : null;
-  return (item.sockets ?? []).filter((socket) =>
-    (!indexes || indexes.has(socket.index)) && socketOptions(socket).length);
+export function socketGroups(item) {
+  const available = (item.sockets ?? []).filter((socket) =>
+    socket.default_visible !== false && socketOptions(socket).length);
+  if (!available.length) return { primary: null, secondary: [] };
+  const categories = (item.socket_categories ?? []).map((category) => ({
+    ...category, sockets: available.filter((socket) => socket.category_hash === category.hash)
+  })).filter((category) => category.sockets.length);
+  const categorized = new Set(categories.flatMap((category) => category.sockets.map((socket) => socket.index)));
+  const other = available.filter((socket) => !categorized.has(socket.index));
+  if (other.length) categories.push({ hash: '', name: '', style: null, sockets: other });
+
+  if (item.item_type_code === 3) {
+    const weapon = categories.filter((category) => category.style === 1 || category.style === 6);
+    const primarySockets = available.filter((socket) => {
+      const identifiers = socket.plug_category_identifiers ?? [];
+      if (identifiers.some((identifier) => identifier.includes('trackers'))) return false;
+      return weapon.some((category) => category.sockets.includes(socket)) ||
+        identifiers.some((identifier) => identifier.includes('masterwork'));
+    });
+    if (primarySockets.length) {
+      const primaryIndexes = new Set(primarySockets.map((socket) => socket.index));
+      const secondary = categories.map((category) => ({ ...category,
+        sockets: category.sockets.filter((socket) => !primaryIndexes.has(socket.index))
+      })).filter((category) => category.sockets.length);
+      return { primary: { name: weapon.find((category) => category.style === 1)?.name
+        ?? weapon[0].name, sockets: primarySockets }, secondary };
+    }
+  }
+
+  const primary = categories.reduce((best, category) =>
+    category.sockets.length > best.sockets.length ? category : best);
+  return { primary, secondary: categories.filter((category) => category !== primary) };
 }
 
 export function initialSelections(sockets) {

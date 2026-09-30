@@ -1,6 +1,40 @@
 import { test } from 'node:test';
 import { deepStrictEqual, strictEqual } from 'node:assert';
-import { socketOptions, initialSelections, selectedPlugs, investmentTotals, configuredStats, interpolate } from '../src/lib/item-perk-selection.js';
+import { socketOptions, socketGroups, initialSelections, selectedPlugs, investmentTotals, configuredStats, interpolate } from '../src/lib/item-perk-selection.js';
+
+test('weapon groups follow Manifest categories without relying on item hashes', () => {
+  const socket = (index, category_hash, role) => ({ index, category_hash,
+    plug_category_identifiers: [role], initial: { hash: String(index + 10) } });
+  const item = { hash: 'another-weapon', item_type_code: 3,
+    socket_categories: [
+      { hash: 'intrinsic', name: 'Rasgos intrínsecos', style: 6 },
+      { hash: 'perks', name: 'Ventajas de arma', style: 1 },
+      { hash: 'cosmetic', name: 'Cosméticos', style: 2 },
+      { hash: 'mods', name: 'Modificadores', style: 2 }
+    ],
+    sockets: [socket(0, 'intrinsic', 'intrinsics'), socket(1, 'perks', 'barrels'),
+      socket(2, 'perks', 'v400.plugs.weapons.masterworks.trackers'),
+      socket(3, 'cosmetic', 'shaders'), socket(4, 'mods', 'v400.empty.exotic.masterwork')] };
+  const groups = socketGroups(item);
+  deepStrictEqual(groups.primary.sockets.map((entry) => entry.index), [0, 1, 4]);
+  deepStrictEqual(groups.secondary.flatMap((group) => group.sockets.map((entry) => entry.index)), [2, 3]);
+});
+
+test('armor and Ghost default to largest real socket category; materials have none', () => {
+  const make = (index, category_hash) => ({ index, category_hash, initial: { hash: String(index + 20) } });
+  for (const item_type_code of [2, 24]) {
+    const item = { item_type_code, socket_categories: [
+      { hash: 'cosmetic', name: 'Cosméticos', style: 2 },
+      { hash: 'mods', name: 'Modificadores', style: 2 }
+    ], sockets: [make(0, 'cosmetic'), make(1, 'mods'), make(2, 'mods')] };
+    strictEqual(socketGroups(item).primary.name, 'Modificadores');
+  }
+  strictEqual(socketGroups({ sockets: [] }).primary, null);
+  deepStrictEqual(socketGroups({ sockets: [
+    { index: 0, initial: { hash: 'a' } },
+    { index: 1, default_visible: false, initial: { hash: 'b' } }
+  ] }).primary.sockets.map((socket) => socket.index), [0]);
+});
 
 test('one option per socket remains selected while contributions from other sockets accumulate', () => {
   const sockets = [

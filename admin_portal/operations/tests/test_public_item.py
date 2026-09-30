@@ -34,9 +34,13 @@ class PublicItemTests(TestCase):
         store = type("StoreDouble", (), {})()
         store.connection = Connection()
         body = {"stats": {"stats": {"11": {"value": 5}}},
-                "sockets": {"socketEntries": [{"singleInitialItemHash": 100, "reusablePlugSetHash": 30}]}}
+                "sockets": {"socketCategories": [{"socketCategoryHash": 40, "socketIndexes": [0]}],
+                            "socketEntries": [{"singleInitialItemHash": 100, "reusablePlugSetHash": 30,
+                                               "socketTypeHash": 50}]}}
         related = load_related(store, "es", 2, body)
         self.assertEqual(len(store.connection.calls), 2)
+        self.assertIn("40", store.connection.calls[0][1])
+        self.assertIn("50", store.connection.calls[0][1])
         self.assertEqual(related[("DestinyInventoryItemDefinition", "101")]["displayProperties"]["name"], "Ventaja")
 
     @patch("admin_portal.operations.public_item.item_sources", return_value=[{"type": "collectible_hint", "text": "Fuente: Pase"}])
@@ -122,6 +126,28 @@ class PublicItemTests(TestCase):
         self.assertEqual([entry["hash"] for entry in socket["reusable"]], ["101"])
         self.assertEqual([entry["hash"] for entry in socket["randomized"]], ["101", "102"])
         self.assertEqual(socket["possible_count"], 2)
+
+    def test_socket_categories_keep_manifest_order_and_type_hints(self):
+        definitions = {
+            ("DestinySocketCategoryDefinition", "40"): {
+                "categoryStyle": 1, "displayProperties": {"name": "Ventajas de arma"}},
+            ("DestinySocketCategoryDefinition", "41"): {
+                "categoryStyle": 2, "displayProperties": {"name": "Cosméticos de arma"}},
+            ("DestinySocketTypeDefinition", "50"): {
+                "displayProperties": {"name": ""},
+                "plugWhitelist": [{"categoryIdentifier": "barrels"}]},
+        }
+        body = {"sockets": {"socketCategories": [
+            {"socketCategoryHash": 41, "socketIndexes": [1]},
+            {"socketCategoryHash": 40, "socketIndexes": [0]}],
+            "socketEntries": [{"socketTypeHash": 50, "singleInitialItemHash": 101},
+                              {"singleInitialItemHash": 102}]}}
+        item = project_item_definition("77", 2, {"body": body},
+                                       lambda kind, key: definitions.get((kind, key)))
+        self.assertEqual([group["hash"] for group in item["socket_categories"]], ["41", "40"])
+        self.assertEqual(item["socket_categories"][1]["name"], "Ventajas de arma")
+        self.assertEqual(item["sockets"][0]["category_hash"], "40")
+        self.assertEqual(item["sockets"][0]["plug_category_identifiers"], ["barrels"])
 
     def test_mod_and_material_without_art_keep_useful_identity(self):
         perk = {"displayProperties": {"description": "Aumenta daño solar"}}

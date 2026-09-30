@@ -27,9 +27,13 @@ def load_related(store: Store, locale: str, capture_id: int, body: dict) -> dict
     for perk in body.get("perks") or []:
         if isinstance(perk, dict):
             add("DestinySandboxPerkDefinition", perk.get("perkHash"))
+    for category in (body.get("sockets") or {}).get("socketCategories") or []:
+        if isinstance(category, dict):
+            add("DestinySocketCategoryDefinition", category.get("socketCategoryHash"))
     for entry in (body.get("sockets") or {}).get("socketEntries") or []:
         if not isinstance(entry, dict):
             continue
+        add("DestinySocketTypeDefinition", entry.get("socketTypeHash"))
         add("DestinyInventoryItemDefinition", entry.get("singleInitialItemHash"))
         for option in entry.get("reusablePlugItems") or []:
             if isinstance(option, dict):
@@ -128,11 +132,28 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
             continue
         perks.append(label("DestinySandboxPerkDefinition", perk["perkHash"]))
 
+    socket_categories = []
+    category_by_index = {}
+    for category in (body.get("sockets") or {}).get("socketCategories") or []:
+        if not isinstance(category, dict) or not isinstance(category.get("socketCategoryHash"), int):
+            continue
+        key = category["socketCategoryHash"]
+        definition = related("DestinySocketCategoryDefinition", key) or {}
+        data = definition.get("displayProperties") or {}
+        indexes = [index for index in category.get("socketIndexes") or []
+                   if isinstance(index, int) and index >= 0]
+        socket_categories.append({"hash": str(key), "name": data.get("name") or "",
+                                  "description": data.get("description") or "",
+                                  "style": definition.get("categoryStyle"), "socket_indexes": indexes})
+        for index in indexes:
+            category_by_index.setdefault(index, str(key))
+
     sockets = []
     for index, entry in enumerate((body.get("sockets") or {}).get("socketEntries") or []):
         if not isinstance(entry, dict):
             continue
         initial_hash = entry.get("singleInitialItemHash")
+        socket_type = related("DestinySocketTypeDefinition", entry.get("socketTypeHash")) or {}
         def option_labels(groups):
             options, seen = [], set()
             for group in groups:
@@ -148,6 +169,12 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
                                   reusable_set.get("reusablePlugItems") or []))
         randomized = option_labels((randomized_set.get("reusablePlugItems") or [],))
         sockets.append({"index": index, "socket_type_hash": str(entry.get("socketTypeHash") or ""),
+                        "category_hash": category_by_index.get(index, ""),
+                        "default_visible": entry.get("defaultVisible") is not False,
+                        "socket_type_name": (socket_type.get("displayProperties") or {}).get("name") or "",
+                        "plug_category_identifiers": [plug["categoryIdentifier"]
+                            for plug in socket_type.get("plugWhitelist") or []
+                            if isinstance(plug, dict) and isinstance(plug.get("categoryIdentifier"), str)],
                         "initial": label("DestinyInventoryItemDefinition", initial_hash)
                         if isinstance(initial_hash, int) and initial_hash > 0 else None,
                         "reusable": reusable, "randomized": randomized,
@@ -173,7 +200,8 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
             "tier": (body.get("inventory") or {}).get("tierTypeName") or "",
             "traits": {"damage": damage_label, "ammo_type": (body.get("equippingBlock") or {}).get("ammoType")},
             "stats": stats, "investment_stats": investment_stats(body), "stat_group": stat_group,
-            "perks": perks, "sockets": sockets, "context": context}
+            "perks": perks, "sockets": sockets, "socket_categories": socket_categories,
+            "context": context}
 
 
 def build_public_item(hash: str, locale: str) -> dict | None:

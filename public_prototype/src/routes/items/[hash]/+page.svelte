@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import ItemOverview from '$lib/ItemOverview.svelte';
   import ItemPerkInspection from '$lib/ItemPerkInspection.svelte';
+  import { socketGroups } from '$lib/item-perk-selection.js';
   import ItemSources from '$lib/ItemSources.svelte';
   import RawItemJson from '$lib/RawItemJson.svelte';
   import ItemEvolution from '$lib/ItemEvolution.svelte';
@@ -35,6 +36,7 @@
     ? { summary: 'Resumen', perks: 'Ventajas', lore: 'Lore', versions: 'Versiones', sources: 'Obtención' }
     : { summary: 'Overview', perks: 'Perks', lore: 'Lore', versions: 'Versions', sources: 'Acquisition' };
   $: hasConfiguration = (item.sockets?.length || item.perks?.length || item.context?.plug_category_hash);
+  $: hasInspectableSockets = !!socketGroups(item).primary;
   let activeTab = 'summary';
   let rawExpanded = false;
   let evolutionExpanded = false;
@@ -127,12 +129,12 @@
       <div role="region" id="item-panel-perks" aria-labelledby="item-tab-perks" hidden={activeTab !== 'perks'}>
       <section id="configuration" class="item-panel" aria-labelledby="configuration-title">
         <div class="item-panel-heading"><div><p class="item-kicker">{t.configKicker}</p><h2 id="configuration-title">{t.configuration}</h2></div></div>
-        {#if item.perks?.length && !['1363886209', '193009988'].includes(item.hash)}
+        {#if item.perks?.length}
           <div class="item-perks">
             {#each item.perks as perk}<article class="item-perk"><div>{#if perk.icon}<img src={perk.icon} alt="" loading="lazy" />{/if}<h3>{perk.unresolved ? `${perk.hash} · ${t.missing}` : perk.name}</h3></div>{#if perk.description}<p>{perk.description}</p>{/if}</article>{/each}
           </div>
         {/if}
-        {#if ['1363886209', '193009988'].includes(item.hash)}
+        {#if hasInspectableSockets}
           <ItemPerkInspection {item} {locale} />
         {:else if item.sockets?.length}
           <div class="item-socket-grid">
