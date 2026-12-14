@@ -9,6 +9,8 @@ from admin_portal.operations.public_item_catalog_view import public_item_catalog
 from admin_portal.operations.public_item_view import (public_item_view, public_item_raw_view,
                                                        public_item_history_view, public_item_compare_view)
 from admin_portal.operations.public_calendar_view import public_calendar_view
+from admin_portal.operations.public_changes_view import public_changes_detail_view, public_changes_view
+from admin_portal.operations.public_sitemap_view import public_sitemap_view
 
 from admin_portal.operations.views import (
     brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
@@ -25,6 +27,9 @@ urlpatterns = [
     path("api/public/items/<str:hash>/raw/", public_item_raw_view, name="public_item_raw"),
     path("api/public/items/<str:hash>/history/", public_item_history_view, name="public_item_history"),
     path("api/public/items/<str:hash>/compare/", public_item_compare_view, name="public_item_compare"),
+    path("api/public/changes/", public_changes_view, name="public_changes"),
+    path("api/public/changes/<str:capture_id>/", public_changes_detail_view, name="public_changes_detail"),
+    path("api/public/sitemap/<str:section>/", public_sitemap_view, name="public_sitemap"),
     path("api/public/calendar/", public_calendar_view, name="public_calendar"),
     path("api/public/activities/", public_directory_view, {"kind": "activities"}, name="public_activities"),
     path("api/public/activities/<str:hash>/", public_detail_view, {"kind": "activities"}, name="public_activity"),

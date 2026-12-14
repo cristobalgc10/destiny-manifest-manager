@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import '../routes/search/search.css';
   import { vendorAvailabilityLabel } from './vendor-detail.js';
   export let data;
@@ -9,7 +10,8 @@
   $: rows = data.directory?.results ?? [];
 </script>
 
-<svelte:head><title>{title} | Universo Destiny</title></svelte:head>
+<Seo {locale} path={isVendor ? '/vendors' : '/activities'} {title}
+  description={isVendor ? (locale === 'es' ? 'Inventarios de vendedores de Destiny 2 capturados con hora, origen y variantes por clase.' : 'Destiny 2 vendor inventories captured with time, source and class variants.') : (locale === 'es' ? 'Hitos y actividades de Destiny 2 publicados en la última captura, cada uno con su fecha.' : 'Destiny 2 milestones and activities from the latest capture, each with an observation date.')} />
 <main class="public-search-page">
   <p class="page-eyebrow">DESTINY 2 / {locale === 'es' ? 'DATOS OBSERVADOS' : 'OBSERVED DATA'}</p>
   <h1>{title}</h1>

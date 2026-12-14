@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import { onMount } from 'svelte';
   import VendorInventory from '$lib/VendorInventory.svelte';
   import VendorHistory from '$lib/VendorHistory.svelte';
@@ -31,7 +32,8 @@
   }
 </script>
 
-<svelte:head><title>{vendor?.name ?? (es ? 'Vendedor' : 'Vendor')} | Universo Destiny</title></svelte:head>
+<Seo {locale} path={`/vendors/${vendor?.hash ?? ''}`} title={vendor?.name ?? (es ? 'Vendedor' : 'Vendor')} image={vendor?.background || vendor?.image || vendor?.icon}
+  description={[vendor?.name, vendor?.subtitle, vendor?.location, es ? 'Inventario de vendedor de Destiny 2 observado, con fecha y origen.' : 'Observed Destiny 2 vendor inventory, with date and source.'].filter(Boolean).join(' · ')} />
 <main class="vendor-page">
   <nav class="vendor-breadcrumb" aria-label={es ? 'Ruta' : 'Breadcrumb'}><a href={`/?lang=${locale}`}>{es ? 'Inicio' : 'Home'}</a><span>/</span><a href={`/vendors?lang=${locale}`}>{es ? 'Vendedores' : 'Vendors'}</a><span>/</span><span>{vendor.name}</span></nav>
   <header class="vendor-hero" class:vendor-hero-background={!!vendor.background}>

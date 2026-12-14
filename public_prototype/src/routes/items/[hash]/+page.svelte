@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import { onMount, tick } from 'svelte';
   import ItemOverview from '$lib/ItemOverview.svelte';
   import ItemPerkInspection from '$lib/ItemPerkInspection.svelte';
@@ -69,10 +70,8 @@
   });
 </script>
 
-<svelte:head>
-  <title>{item.name} | Universo Destiny</title>
-  <meta name="description" content={`${item.name} · ${item.item_type || t.identity} · ${t.capture} ${item.manifest_capture_id}`} />
-</svelte:head>
+<Seo {locale} path={`/items/${item.hash}`} type="article" title={item.name} image={item.image || item.icon}
+  description={[item.name, [item.tier, item.item_type].filter(Boolean).join(' '), locale === 'es' ? 'Destiny 2: definición del Manifest, ventajas, fuentes e historial de cambios.' : 'Destiny 2: Manifest definition, perks, sources and change history.'].filter(Boolean).join(' · ')} />
 
 <main class="item-page">
   <div class="item-stage">

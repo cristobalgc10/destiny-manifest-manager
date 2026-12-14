@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import { monthCells, shiftMonth } from '$lib/calendar-data.js';
   import { formatDetailDate } from '$lib/home-format.js';
   import './calendar.css';
@@ -16,7 +17,8 @@
   const weekdays = { es: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] };
 </script>
 
-<svelte:head><title>{locale === 'es' ? 'Calendario' : 'Calendar'} | Universo Destiny</title></svelte:head>
+<Seo {locale} path="/calendar" query={{ month: data.month }} title={locale === 'es' ? 'Calendario' : 'Calendar'}
+  description={locale === 'es' ? 'Calendario de Destiny 2: resets, fechas declaradas y actividades observadas.' : 'Destiny 2 calendar: resets, declared dates and observed activities.'} />
 <main class="calendar-page">
   <p class="section-kicker">DESTINY 2 / LIVE ARCHIVE</p>
   <div class="calendar-heading"><div><h1>{locale === 'es' ? 'Calendario' : 'Calendar'}</h1><p>{locale === 'es' ? 'Resets, fechas declaradas y actividades observadas.' : 'Resets, declared dates and observed activities.'}</p></div><div class="calendar-month-nav"><a class:disabled={cal && previous < cal.first_month} href={`/calendar?month=${previous}&lang=${locale}`} aria-label={locale === 'es' ? 'Mes anterior' : 'Previous month'}>←</a><strong>{monthTitle}</strong><a class:disabled={cal && next > cal.last_month} href={`/calendar?month=${next}&lang=${locale}`} aria-label={locale === 'es' ? 'Mes siguiente' : 'Next month'}>→</a></div></div>

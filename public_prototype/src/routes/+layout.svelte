@@ -8,8 +8,8 @@
   $: if (browser) document.documentElement.lang = locale;
   $: path = $page.url.pathname;
   $: labels = locale === 'es'
-    ? { now: 'Ahora', activities: 'Actividades', vendors: 'Vendedores', calendar: 'Calendario', items: 'Objetos', search: 'Buscar actividad, arma, armadura…', language: 'Idioma', navigation: 'Navegación principal' }
-    : { now: 'Now', activities: 'Activities', vendors: 'Vendors', calendar: 'Calendar', items: 'Items', search: 'Search activity, weapon, armor…', language: 'Language', navigation: 'Main navigation' };
+    ? { now: 'Ahora', activities: 'Actividades', vendors: 'Vendedores', calendar: 'Calendario', items: 'Objetos', changes: 'Cambios', search: 'Buscar actividad, arma, armadura…', language: 'Idioma', navigation: 'Navegación principal' }
+    : { now: 'Now', activities: 'Activities', vendors: 'Vendors', calendar: 'Calendar', items: 'Items', changes: 'Changes', search: 'Search activity, weapon, armor…', language: 'Language', navigation: 'Main navigation' };
 
   function languageHref(lang, currentUrl) {
     const url = new URL(currentUrl);
@@ -27,6 +27,7 @@
       <a class:current={path.startsWith('/vendors')} href={`/vendors?lang=${locale}`}>{labels.vendors}</a>
       <a class:current={path.startsWith('/calendar')} href={`/calendar?lang=${locale}`}>{labels.calendar}</a>
       <a class:current={path.startsWith('/items') || (path === '/search' && $page.url.searchParams.get('kind') === 'item')} href={`/items?lang=${locale}`}>{labels.items}</a>
+      <a class:current={path.startsWith('/changes')} href={`/changes?lang=${locale}`}>{labels.changes}</a>
     </nav>
     <form action="/search" method="GET" role="search" class="public-header-search"><input type="hidden" name="lang" value={locale} /><span aria-hidden="true">⌕</span><input type="search" name="q" minlength="2" maxlength="120" placeholder={labels.search} aria-label={labels.search} /></form>
     <nav class="public-language" aria-label={labels.language}><a class:selected={locale === 'es'} href={languageHref('es', $page.url)}>ES</a><span>/</span><a class:selected={locale === 'en'} href={languageHref('en', $page.url)}>EN</a></nav>
