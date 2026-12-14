@@ -42,7 +42,7 @@ def build_public_vendor_history(vendor_hash: str, page: int, now: datetime, loca
                 if snapshot is None:
                     continue
                 results.append({key: snapshot[key] for key in ('reset_day', 'observed_at', 'sale_count',
-                                'enabled', 'location', 'location_scope', 'coverage')}
+                                'enabled', 'location', 'location_scope', 'coverage', 'availability')}
                                | {'sources': [entry['source'] + '/' + entry['scope'] for entry in snapshot['coverage']
                                               if entry['vendor_present']]})
     return {'schema_version': 1, 'hash': vendor_hash, 'page': page, 'page_size': 20,

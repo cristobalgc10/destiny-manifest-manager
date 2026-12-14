@@ -356,6 +356,8 @@ class Store:
                 ).rowcount
             # The portal migration owns this derived table. Legacy CLI databases
             # without the portal still publish normally.
+            from .item_catalog import index_item_catalog
+            index_item_catalog(self.connection)
             if self.connection.execute("SELECT to_regclass('definition_search') AS relation").fetchone()["relation"]:
                 self.connection.execute(
                     """INSERT INTO definition_search(revision_id, locale, type, key, name)

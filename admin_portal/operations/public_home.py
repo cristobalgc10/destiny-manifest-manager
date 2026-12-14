@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from django.db.models import Prefetch
 from manifest_manager.store import Store
@@ -10,6 +10,7 @@ from manifest_manager.store import Store
 from .catalog import _database_url
 from .live_capture import reset_day
 from .models import LiveActivity, LiveObservation, LiveVendor
+from .public_vendor_availability import vendor_availability
 
 
 SOURCE_SCOPES = (("milestones", "public"), ("vendors", "public"), ("profile", "profile"),
@@ -207,6 +208,8 @@ def project_public_home(observations, now: datetime, locale: str, label, counts=
                     group[field] = vendor[field]
 
     for vendor in vendor_groups.values():
+        vendor['availability'] = vendor_availability(selected.values(), vendor['hash'],
+                                                      date.fromisoformat(vendor['reset_day']))
         sale_groups = {}
         for sale in vendor["sales"]:
             key = (sale["index"], sale["item_hash"], sale["quantity"],

@@ -12,7 +12,8 @@ from .public_home import safe_media
 from .public_item_sources import item_sources
 
 
-def load_related(store: Store, locale: str, capture_id: int, body: dict) -> dict[tuple[str, str], dict]:
+def load_related(store: Store, locale: str, capture_id: int, body: dict,
+                 extra_references=()) -> dict[tuple[str, str], dict]:
     """Read direct references, then plug-set options, in two bounded batches."""
     wanted = set()
 
@@ -58,10 +59,10 @@ def load_related(store: Store, locale: str, capture_id: int, body: dict) -> dict
         ).fetchall()
         return {(record["type"], record["key"]): record["body"] for record in records}
 
-    result = fetch(wanted)
+    result = fetch(wanted | set(extra_references))
     options = set()
-    for (kind, _), plug_set in result.items():
-        if kind != "DestinyPlugSetDefinition":
+    for address, plug_set in result.items():
+        if address not in wanted or address[0] != "DestinyPlugSetDefinition":
             continue
         for item in plug_set.get("reusablePlugItems") or []:
             if isinstance(item, dict):

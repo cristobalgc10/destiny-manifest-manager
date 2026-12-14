@@ -3,6 +3,27 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+
+
+class ItemCatalogEntry(models.Model):
+    revision_id = models.BigIntegerField(primary_key=True)
+    locale = models.TextField()
+    key = models.TextField()
+    name = models.TextField()
+    item_type = models.PositiveSmallIntegerField()
+    subtype = models.PositiveSmallIntegerField()
+    tier = models.PositiveSmallIntegerField()
+    tier_name = models.TextField()
+    class_type = models.PositiveSmallIntegerField()
+    damage_type = models.PositiveSmallIntegerField()
+    slot = models.TextField()
+    type_name = models.TextField()
+    icon = models.TextField()
+    image = models.TextField()
+
+    class Meta:
+        db_table = 'public_item_catalog'
+        indexes = [models.Index(fields=['locale', 'item_type', 'name', 'key'], name='item_catalog_browse')]
 from django.db.models import Q
 from django.utils import timezone
 

@@ -10,6 +10,7 @@ from .catalog import _database_url
 from .live_capture import reset_day
 from .models import LiveObservation, LiveSale, LiveVendor
 from .public_home import _manifest_label, safe_media
+from .public_vendor_availability import vendor_availability
 
 
 VENDOR_SOURCES = (("vendors", "public"), *(('character_vendors', f'class_{i}') for i in range(3)))
@@ -219,6 +220,7 @@ def project_vendor_snapshot(rows: list, vendor_hash: str, now: datetime, locale:
             'freshness': primary_row.freshness, 'observed_at': primary_row.published_at.isoformat(),
             'reset_day': selected_day.isoformat(), 'requested_day': requested_day.isoformat() if requested_day else None,
             'current_cycle': selected_day == reset_day(now), 'manifest_capture_id': capture_id,
+            'availability': vendor_availability(selected.values(), vendor_hash, selected_day),
             'coverage': coverage, 'refreshes': refreshes,
             'next_refresh_at': min(future).isoformat() if future else None}
 

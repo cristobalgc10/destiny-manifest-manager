@@ -5,8 +5,23 @@ from datetime import datetime, time, timedelta, timezone
 from django.db import transaction
 
 from .live_capture import reset_day, run_cycle
-from .models import LiveCaptureRequest, LiveCaptureSchedule, LiveObservation
+from .models import LiveCaptureRequest, LiveCaptureSchedule, LiveObservation, NotificationDelivery
 from .notifications import notify
+
+
+PENDING_REASONS = {
+    "insufficient_space": "espacio libre por debajo de la reserva configurada",
+    "account_unavailable": "cuenta Bungie no disponible; revisa la vinculación",
+    "network_error": "fallo de conexión con Bungie",
+    "http_error": "Bungie devuelve un error HTTP",
+    "bungie_error": "Bungie rechaza la consulta o no ofrece una respuesta válida",
+    "old_cycle": "Bungie todavía devuelve datos del ciclo anterior",
+    "required_component_unavailable": "Bungie no ofrece un componente requerido",
+    "invalid_json": "respuesta de Bungie no utilizable",
+    "invalid_envelope": "respuesta de Bungie no utilizable",
+    "unexpected_source_shape": "respuesta de Bungie con estructura inesperada",
+    "response_too_large": "respuesta de Bungie supera el tamaño permitido",
+}
 
 
 def _alert_pending(day, instant):
@@ -14,9 +29,24 @@ def _alert_pending(day, instant):
         cycle__reset_day=day, status="pending", scheduled_at__lte=instant - timedelta(hours=1),
     )
     for observation in pending:
+        reason = PENDING_REASONS.get(observation.last_error, "causa no identificada; revisa el registro administrativo")
         notify(f"live.pending:{day}:{observation.source}:{observation.scope_key}",
-               f"Datos vivos: {observation.source}/{observation.scope_key} sigue pendiente para {day} tras una hora.",
-               "failure")
+               f"Datos vivos: {observation.source}/{observation.scope_key} sigue pendiente para {day} tras una hora. Causa: {reason}.",
+               "low_space" if observation.last_error == "insufficient_space" else "failure")
+
+
+def _alert_recovered(day):
+    observations = list(LiveObservation.objects.filter(cycle__reset_day=day).values("source", "scope_key", "status"))
+    published = [row for row in observations if row["status"] == "published"]
+    keys = [f"live.pending:{day}:{row['source']}:{row['scope_key']}" for row in published]
+    NotificationDelivery.objects.filter(event_key__in=keys, status__in=("pending", "failed")).update(
+        status="cancelled", next_attempt_at=None,
+    )
+    if not observations or len(published) != len(observations):
+        return
+    if NotificationDelivery.objects.filter(event_key__in=keys, status="sent").exists():
+        notify(f"live.recovered:{day}",
+               f"Datos vivos: captura del {day} recuperada. {len(published)} fuentes publicadas.", "success")
 
 
 def tick(instant: datetime | None = None) -> None:
@@ -45,3 +75,4 @@ def tick(instant: datetime | None = None) -> None:
         run_cycle(day, now=lambda: instant)
     if start <= instant < deadline:
         _alert_pending(day, instant)
+        _alert_recovered(day)

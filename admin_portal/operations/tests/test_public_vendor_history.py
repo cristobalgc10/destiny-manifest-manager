@@ -26,11 +26,14 @@ class VendorHistoryTests(TestCase):
         project.side_effect = lambda records, vendor_hash, now, locale, get_definition, requested_day: {
             'reset_day': requested_day.isoformat(), 'observed_at': '2026-09-25T17:00:00+00:00',
             'sale_count': 0, 'enabled': False, 'location': '', 'location_scope': '',
-            'coverage': [], 'sales': [], 'hash': vendor_hash}
+            'coverage': [], 'sales': [], 'hash': vendor_hash,
+            'availability': {'status': 'unknown', 'reason': 'incomplete_character_sources',
+                             'scope': 'account', 'reset_day': requested_day.isoformat()}}
         result = build_public_vendor_history('12', 1, datetime.now(timezone.utc), 'es')
         self.assertEqual(result['total'], 21)
         self.assertEqual(len(result['results']), 20)
         self.assertEqual(result['results'][0]['reset_day'], '2026-09-25')
+        self.assertEqual(result['results'][0]['availability']['status'], 'unknown')
 
     @patch('admin_portal.operations.public_detail_view.build_public_vendor')
     def test_missing_day_returns_404_without_fallback(self, build):

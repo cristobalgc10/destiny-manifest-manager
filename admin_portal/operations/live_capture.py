@@ -17,7 +17,7 @@ from .live_source import LiveSourceError, fetch_source
 from .models import BungieAccount, LiveCycle, LiveObservation, LivePublicationAudit
 
 
-MIN_FREE_BYTES = 25 * 1024**3
+MIN_FREE_BYTES = int(float(os.getenv("MIN_FREE_GB", "15")) * 1024**3)
 
 
 def reset_day(instant: datetime) -> date:
