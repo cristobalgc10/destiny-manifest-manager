@@ -1,0 +1,52 @@
+# Local development overlay. Use it together with compose.yaml (scripts/dev-setup.sh does this):
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d
+# It never applies to production: deploy with compose.yaml alone.
+#
+# - PostgreSQL data lives in a named volume (works on Windows/macOS bind mounts; `down -v` wipes it).
+# - The Bungie-facing workers (manager, live-worker) only start with `--profile bungie`; without a real
+#   BUNGIE_API_KEY they would just fail every hour. One-off commands (`run --rm`) still work.
+# - Offline data comes from `manage.py load_dev_fixtures` (see scripts/dev-setup.sh).
+# - The public site (SvelteKit dev server) starts with `--profile site`.
+services:
+  db:
+    volumes: !override
+      - dev_pgdata:/var/lib/postgresql/data
+
+  manager:
+    profiles: ["bungie"]
+    environment:
+      MIN_FREE_GB: ${MIN_FREE_GB:-2}
+
+  live-worker:
+    profiles: ["bungie"]
+    environment:
+      MIN_FREE_GB: ${MIN_FREE_GB:-2}
+
+  portal:
+    environment:
+      MIN_FREE_GB: ${MIN_FREE_GB:-2}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,portal}
+    healthcheck:
+      interval: 5s
+      start_period: 5s
+
+  site:
+    profiles: ["site"]
+    image: node:22-alpine
+    working_dir: /app
+    depends_on:
+      portal:
+        condition: service_healthy
+    environment:
+      HOME_API_URL: http://portal:8000/api/public/home/
+      PUBLIC_SITE_ORIGIN: http://127.0.0.1:3000
+    volumes:
+      - ./public_prototype:/app
+      - dev_site_node_modules:/app/node_modules
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npx vite dev --host 0.0.0.0 --port 3000"]
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  dev_pgdata:
+  dev_site_node_modules:

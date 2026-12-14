@@ -48,15 +48,39 @@ More detail lives in [docs/architecture.md](docs/architecture.md), [docs/domain.
 
 ## Quick start (local development)
 
-Requirements: Docker with Docker Compose, and a key from a [Bungie application](https://www.bungie.net/en/Application). A full import of all languages needs a lot of disk; the manager pauses new publications when free space falls below `MIN_FREE_GB` (default 25 GiB, set after the first load of 13 languages).
+You do not need a Bungie key: the dev setup loads a tiny synthetic Manifest and a recorded live sample, so the portal, the public API and the site show real pages offline.
 
-1. Copy the template and fill it in:
+Requirements: Docker with Compose v2.24 or newer, and a POSIX shell (Linux, macOS, WSL, or Git Bash on Windows; from PowerShell run `& "C:\Program Files\Git\bin\bash.exe" scripts/dev-setup.sh`).
 
-   ```sh
-   cp .env.example .env
-   ```
+```sh
+scripts/dev-setup.sh
+```
 
-   Set `POSTGRES_PASSWORD`, `PORTAL_DB_PASSWORD` (different from the PostgreSQL one), `BUNGIE_API_KEY`, `DJANGO_SECRET_KEY`, and `MANIFEST_DATA_DIR` (an absolute path of an existing directory on the Docker host; PostgreSQL data, originals and temp files live under it). `TELEGRAM_ENCRYPTION_KEY` and `BUNGIE_OAUTH_ENCRYPTION_KEY` must be two different Fernet keys:
+It is safe to run again. In order, it:
+
+1. creates `.env` from `.env.example` with generated throwaway secrets (including the three Fernet keys) if there is none; it never overwrites an existing `.env`;
+2. starts PostgreSQL and creates the Manifest tables, then runs Django `migrate`;
+3. runs `provision_portal_role` (the portal connects as the restricted role `manifest_portal`, which does not exist until this runs);
+4. runs `bootstrap_admin` (user `admin`; the password goes to `data/dev/admin-initial-password.txt`, never to a log);
+5. runs `load_dev_fixtures` (offline Manifest with `es` and `en`, plus the recorded milestones and vendor sample re-dated to today's reset cycle), then the two backfills;
+6. enrolls two-factor authentication for `admin` (`enroll_totp`) and stores the `otpauth://` URI in `data/dev/dev-admin-totp-uri.txt`;
+7. starts the portal and the site and prints the URLs.
+
+| What | Where |
+| --- | --- |
+| Admin portal | <http://127.0.0.1:8097/admin/login/> |
+| Public API | <http://127.0.0.1:8097/api/public/home/>, `/api/public/items/`, `/api/public/search/?q=weapon` |
+| Public site (SvelteKit dev server) | <http://127.0.0.1:3000/> |
+
+Log in with `scripts/dev-setup.sh login`: it prints the `admin` password and a current six-digit code (or add the URI from `data/dev/dev-admin-totp-uri.txt` to an authenticator app). Other commands: `scripts/dev-setup.sh down` (stop, keep data), `scripts/dev-setup.sh reset` (wipe database and `data/dev`, keep `.env`). Flags: `--no-site` (portal and API only, faster; used by CI), `--no-fixtures` (empty database), `--with-workers` (also start the Bungie workers; needs a real `BUNGIE_API_KEY` in `.env`).
+
+Dev data is refused on a database that already holds a real capture. The dev overlay [compose.dev.yaml](compose.dev.yaml) lowers `MIN_FREE_GB` to 2, keeps PostgreSQL in a named volume and puts the Bungie workers (`manager`, `live-worker`) and the site behind the `bungie` and `site` profiles. `.env` also gets `COMPOSE_FILE=compose.yaml:compose.dev.yaml`, so a plain `docker compose ...` in this directory uses the overlay. Deploy production with `compose.yaml` alone.
+
+### With real Bungie data, or in production
+
+Needs a key from a [Bungie application](https://www.bungie.net/en/Application). A full import of all languages needs a lot of disk; the manager pauses new publications when free space falls below `MIN_FREE_GB` (default 25 GiB, set after the first load of 13 languages).
+
+1. `cp .env.example .env` and fill it in: `POSTGRES_PASSWORD`, `PORTAL_DB_PASSWORD` (different, at least 24 characters), `BUNGIE_API_KEY`, `DJANGO_SECRET_KEY`, `MANIFEST_DATA_DIR` (absolute path of an existing directory on the Docker host: PostgreSQL data, originals and temp files), and three different Fernet keys, `TELEGRAM_ENCRYPTION_KEY`, `BUNGIE_OAUTH_ENCRYPTION_KEY` and `PORTAL_TOTP_ENCRYPTION_KEY`:
 
    ```sh
    python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -64,7 +88,20 @@ Requirements: Docker with Docker Compose, and a key from a [Bungie application](
 
    `.env` is git-ignored. Never commit it.
 
-2. Start the stack (PostgreSQL, manifest worker, portal, live-worker):
+2. Prepare the database, once, before starting the portal (`manager` creates the Manifest tables; one-off commands use `docker compose run --rm`, never `exec`, so secrets stay out of kept containers):
+
+   ```sh
+   docker compose up -d db
+   docker compose run --rm manager status
+   docker compose run --rm --entrypoint python manager manage.py migrate
+   docker compose run --rm --entrypoint python manager manage.py provision_portal_role
+   docker compose run --rm --entrypoint python live-worker manage.py bootstrap_admin
+   docker compose run --rm --entrypoint python live-worker manage.py enroll_totp admin
+   ```
+
+   `bootstrap_admin` writes the initial password to `$MANIFEST_DATA_DIR/admin-initial-password.txt` (mode 600, owned by root on Linux hosts). `enroll_totp` prints an `otpauth://` URI once; add it to an authenticator app (paste it, or render it as a QR code locally).
+
+3. Start the stack (PostgreSQL, manifest worker, portal, live-worker) and watch the first import. After the first load, build the search and item indexes if the import did not (`backfill_definition_search`, `backfill_item_catalog`, same `run --rm` form):
 
    ```sh
    docker compose up -d --build
@@ -72,27 +109,25 @@ Requirements: Docker with Docker Compose, and a key from a [Bungie application](
    docker compose run --rm manager status
    ```
 
-3. The portal listens on `127.0.0.1:8097`. Create the single administrator account with the `bootstrap_admin` management command (the initial password is written to a private file, never to the log; `--password-file` chooses the path, default `/data/admin-initial-password.txt`), then open <http://localhost:8097/admin/>. The portal container mounts `/data` read-only, so run it from a service with a writable `/data`, for example `docker compose run --rm live-worker manage.py bootstrap_admin`.
+The portal listens on `127.0.0.1:8097`; for the website, see [public_prototype/README.md](public_prototype/README.md) (`HOME_API_URL=http://127.0.0.1:8097/api/public/home/`, then `npm ci && npm run dev`).
 
-   <!-- TODO(maintainer): verify this bootstrap invocation on a clean checkout (and whether `provision_portal_role` must run first; see admin_portal/operations/management/commands/). -->
+**Two-factor authentication (TOTP).** Every `/admin/` page except the login, the code step, logout and the brand logo requires a six-digit code from an authenticator app after the password (spaces in the code are ignored). A user without an enrolled device cannot enter the portal. TOTP secrets are stored encrypted with their own `PORTAL_TOTP_ENCRYPTION_KEY` (required by `portal` and `live-worker`; there is no fallback to another key, and without it enrollment fails and verification is refused).
 
-   **Two-factor authentication (TOTP).** Every `/admin/` page except the login, the code step, logout and the brand logo requires a six-digit code from an authenticator app after the password (spaces in the code are ignored). A user without an enrolled device cannot enter the portal. TOTP secrets are stored encrypted with their own `PORTAL_TOTP_ENCRYPTION_KEY` (a third Fernet key, generated like the others, required by `portal` and `live-worker`; there is no fallback to another key, and without it enrollment fails and verification is refused).
+Re-enrolling (`enroll_totp <username>`) replaces the old secret and signs out every verified session of that user. Five wrong codes in 15 minutes lock that user's code step and end the session (the password step must be repeated); each consecutive lock doubles (15 min, 30, 60, ... up to 24 h) and only a valid code resets the escalation. Locks are audited (`auth.otp.locked`) and, if Telegram failure alerts are enabled, notified. To clear a lock:
 
-   Enroll (or replace) a device from the server. The command prints an `otpauth://` URI once, which you add to the app (paste it, or render it as a QR code locally). Always use `docker compose run --rm`, never `exec` or a container that is kept: the URI would remain in that container's logs.
+```sh
+docker compose run --rm --entrypoint python live-worker manage.py clear_otp_lock <username>
+```
 
-   ```sh
-   docker compose run --rm live-worker manage.py enroll_totp <username>
-   ```
+### Upgrading an existing install
 
-   Re-enrolling replaces the old secret and signs out every verified session of that user. Five wrong codes in 15 minutes lock that user's code step and end the session (the password step must be repeated); each consecutive lock doubles (15 min, 30, 60, ... up to 24 h) and only a valid code resets the escalation. Locks are audited (`auth.otp.locked`) and, if Telegram failure alerts are enabled, notified. To clear a lock (for example after someone locked the real user out):
+After pulling a new version, in this order:
 
-   ```sh
-   docker compose run --rm live-worker manage.py clear_otp_lock <username>
-   ```
-
-   After upgrading, set `PORTAL_TOTP_ENCRYPTION_KEY` in `.env`, run `provision_portal_role` again so the portal role can read the new table, and enroll the administrator before the next login.
-
-4. For the website, see [public_prototype/README.md](public_prototype/README.md). Set `HOME_API_URL` to `http://127.0.0.1:8097/api/public/home/` (the portal's local port) and run `npm ci && npm run dev` inside `public_prototype/`.
+1. Make sure `.env` has `PORTAL_TOTP_ENCRYPTION_KEY` (a dedicated Fernet key, see above). `portal` and `live-worker` refuse to start without it.
+2. `docker compose build`, then apply the schema: `docker compose run --rm --entrypoint python manager manage.py migrate`.
+3. Run `provision_portal_role` again (same form) so the portal role can read new tables, such as the TOTP device table.
+4. Enroll the administrator before the next login: `... live-worker manage.py enroll_totp <username>`.
+5. `docker compose up -d` to restart the services. If a release adds an index table, run its backfill (`backfill_definition_search`, `backfill_item_catalog`); both are resumable.
 
 The Manifest worker checks Bungie hourly (minute 17 UTC initially; the schedule is stored in PostgreSQL and editable in the portal) and reads every entry in `mobileWorldContentPaths`. If the version, a path or the set of languages changes, it prepares a complete new capture. Each original is stored under `archives/<locale>/`. An incomplete or invalid language stops publication of all of them; failures are recorded in `import_run` and never alter the published catalog.
 

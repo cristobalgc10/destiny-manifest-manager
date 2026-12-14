@@ -6,7 +6,8 @@ Thanks for your interest. Issues and pull requests are welcome. Please read [AGE
 
 - Python 3.11 or newer and Docker with Docker Compose for the backend.
 - Node.js (22 is used in CI) for the website in `public_prototype/`.
-- Copy `.env.example` to `.env` for a local stack (see the [README](README.md)). Never commit `.env`, keys or tokens.
+- No Bungie key is needed. Run `scripts/dev-setup.sh` (Linux, macOS, WSL or Git Bash): it creates `.env` with throwaway secrets, migrates, provisions the portal role, creates the admin with two-factor authentication, loads offline dev data and starts the portal (<http://127.0.0.1:8097/admin/login/>) and the site (<http://127.0.0.1:3000/>). `scripts/dev-setup.sh login` prints the admin password and a current 2FA code. See the [README](README.md#quick-start-local-development). Never commit `.env`, keys or tokens.
+- To change the offline data, edit `admin_portal/operations/dev_fixtures.py` (tests in `tests/test_dev_fixtures.py`).
 
 ## Running the tests
 
