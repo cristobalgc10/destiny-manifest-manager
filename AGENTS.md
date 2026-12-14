@@ -24,6 +24,7 @@ El código es fuente de verdad del estado implementado. Los ADR registran decisi
 
 ## Verificación y Git
 
+- Entorno local sin clave de Bungie: `scripts/dev-setup.sh` (ver [README](README.md#quick-start)). Operación y producción: [docs/self-hosting.md](docs/self-hosting.md).
 - Suite del gestor (sin red): `python -m unittest discover -s tests -v`.
 - Suite completa con PostgreSQL desechable: `docker compose -f compose.test.yaml run --rm test` y después `docker compose -f compose.test.yaml down -v`. Pruebas Django: `python manage.py test admin_portal.operations`.
 - Web pública, en `public_prototype/`: `npm test`, `npm run check`, `npm run build`.
