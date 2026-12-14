@@ -8,7 +8,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
-  <div class="admin-shell{% if not request.user.is_authenticated %} admin-shell--login{% endif %}">
+  <div class="admin-shell{% if not request.user.is_authenticated or otp_step %} admin-shell--login{% endif %}">
     <header class="admin-header">
       <a class="admin-brand" href="/admin/" aria-label="Universo Destiny · Administración">
         <img src="{% url 'portal_brand' %}" alt="Universo Destiny" width="1306" height="326">
@@ -18,7 +18,7 @@
       <form class="logout-form" action="/admin/logout/" method="post">{% csrf_token %}<button class="text-button" type="submit">Cerrar sesión</button></form>
       {% endif %}
     </header>
-    {% if request.user.is_authenticated and request.user.is_staff %}
+    {% if request.user.is_authenticated and request.user.is_staff and not otp_step %}
     <div class="admin-workspace">
       <nav class="admin-nav" aria-label="Navegación de administración">
         <span class="admin-nav-label">Operación</span>

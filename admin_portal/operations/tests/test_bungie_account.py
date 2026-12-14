@@ -11,13 +11,14 @@ from django.utils import timezone
 
 from admin_portal.operations.models import BungieAccount
 from admin_portal.operations.bungie_diagnostic import BungieDiagnosticError
+from .helpers import login_verified
 
 
 @override_settings(BUNGIE_OAUTH_ENCRYPTION_KEY=Fernet.generate_key().decode(), BUNGIE_OAUTH_CLIENT_ID="50182")
 class LinkedAccountTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_superuser("owner", password="test-password")
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
 
     @patch("admin_portal.operations.bungie_account._get_json")
     def test_incomplete_three_class_profile_is_rejected(self, get_json):

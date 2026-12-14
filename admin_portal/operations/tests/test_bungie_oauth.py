@@ -8,6 +8,7 @@ from django.test import Client, TestCase, override_settings
 
 from admin_portal.operations.models import BungieDiagnosticRun
 from admin_portal.operations.bungie_oauth import _consume_pending
+from .helpers import login_verified
 
 
 @override_settings(
@@ -18,14 +19,14 @@ from admin_portal.operations.bungie_oauth import _consume_pending
 class BungieOAuthTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_superuser("owner", password="test-password")
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
 
     def _connect(self):
         return self.client.post("/admin/bungie/connect/", {"client_secret": "test-secret"})
 
     def test_only_administrator_can_start_or_read_report(self):
         visitor = get_user_model().objects.create_user("visitor", password="test-password", is_staff=True)
-        self.client.force_login(visitor)
+        login_verified(self.client, visitor)
         self.assertEqual(self.client.get("/admin/bungie/connect/").status_code, 403)
         denied = self.client.get("/admin/bungie/callback/?code=x&state=y")
         self.assertEqual(denied.status_code, 302)
@@ -38,7 +39,7 @@ class BungieOAuthTests(TestCase):
         self.assertNotIn(b"test-secret", response.content)
         self.assertIn("no-store", response["Cache-Control"])
         csrf_client = Client(enforce_csrf_checks=True)
-        csrf_client.force_login(self.owner)
+        login_verified(csrf_client, self.owner)
         self.assertEqual(csrf_client.post("/admin/bungie/connect/", {"client_secret": "x"}).status_code, 403)
 
     @patch("admin_portal.operations.bungie_oauth.exchange_code")
@@ -53,7 +54,7 @@ class BungieOAuthTests(TestCase):
         exchange.assert_not_called()
         self._connect()
         other = Client()
-        other.force_login(self.owner)
+        login_verified(other, self.owner)
         state = self.client.session["bungie_probe_state"]
         self.assertEqual(other.get(f"/admin/bungie/callback/?code=abc&state={state}").status_code, 302)
         exchange.assert_not_called()

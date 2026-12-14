@@ -21,6 +21,7 @@ services:
       DJANGO_SECRET_KEY: test-only-secret-key
       DJANGO_ALLOWED_HOSTS: testserver,localhost
       DATA_DIR: /tmp
+      PORTAL_TOTP_ENCRYPTION_KEY: ZG1tLXRlc3Qtb25seS10b3RwLWtleS0wMDAwMDAxISE=
     depends_on:
       db:
         condition: service_healthy

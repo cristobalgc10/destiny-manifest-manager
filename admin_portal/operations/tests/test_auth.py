@@ -11,7 +11,7 @@ from django.test import TransactionTestCase
 from manifest_manager.store import Store
 from admin_portal.operations.models import ManifestSchedule
 
-from .helpers import reset_manifest_store
+from .helpers import reset_manifest_store, login_verified
 from .test_worker import test_database_url
 
 
@@ -29,7 +29,7 @@ class AdminAccessTests(TransactionTestCase):
 
     def test_only_staff_can_see_dashboard(self):
         user = get_user_model().objects.create_user("visitor", password="safe-test-password")
-        self.client.force_login(user)
+        login_verified(self.client, user)
         self.assertEqual(self.client.get("/admin/").status_code, 403)
         user.is_staff = True
         user.save()
@@ -37,6 +37,6 @@ class AdminAccessTests(TransactionTestCase):
 
     def test_logout_ends_session(self):
         user = get_user_model().objects.create_user("owner", password="safe-test-password", is_staff=True)
-        self.client.force_login(user)
+        login_verified(self.client, user)
         self.assertEqual(self.client.post("/admin/logout/").status_code, 302)
         self.assertEqual(self.client.get("/admin/").status_code, 302)

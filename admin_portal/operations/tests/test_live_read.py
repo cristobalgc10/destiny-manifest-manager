@@ -5,12 +5,13 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from admin_portal.operations.models import LiveActivity, LiveCaptureSchedule, LiveCycle, LiveObservation, LiveVendor
+from .helpers import login_verified
 
 
 class LiveReadTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_superuser("live-admin", "live@example.test", "test")
-        self.client.force_login(self.user)
+        login_verified(self.client, self.user)
         self.cycle = LiveCycle.objects.create(reset_day=date(2026, 9, 25))
         self.observation = LiveObservation.objects.create(
             cycle=self.cycle, source="milestones", scope_key="public", status="published",
@@ -56,5 +57,5 @@ class LiveReadTests(TestCase):
         response = self.client.get(f"/admin/live/original/{self.observation.pk}/")
         self.assertEqual(response.status_code, 404)
         staff = get_user_model().objects.create_user("staff", password="test", is_staff=True)
-        self.client.force_login(staff)
+        login_verified(self.client, staff)
         self.assertEqual(self.client.get(f"/admin/live/original/{self.observation.pk}/").status_code, 403)

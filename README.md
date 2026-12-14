@@ -76,6 +76,22 @@ Requirements: Docker with Docker Compose, and a key from a [Bungie application](
 
    <!-- TODO(maintainer): verify this bootstrap invocation on a clean checkout (and whether `provision_portal_role` must run first; see admin_portal/operations/management/commands/). -->
 
+   **Two-factor authentication (TOTP).** Every `/admin/` page except the login, the code step, logout and the brand logo requires a six-digit code from an authenticator app after the password (spaces in the code are ignored). A user without an enrolled device cannot enter the portal. TOTP secrets are stored encrypted with their own `PORTAL_TOTP_ENCRYPTION_KEY` (a third Fernet key, generated like the others, required by `portal` and `live-worker`; there is no fallback to another key, and without it enrollment fails and verification is refused).
+
+   Enroll (or replace) a device from the server. The command prints an `otpauth://` URI once, which you add to the app (paste it, or render it as a QR code locally). Always use `docker compose run --rm`, never `exec` or a container that is kept: the URI would remain in that container's logs.
+
+   ```sh
+   docker compose run --rm live-worker manage.py enroll_totp <username>
+   ```
+
+   Re-enrolling replaces the old secret and signs out every verified session of that user. Five wrong codes in 15 minutes lock that user's code step and end the session (the password step must be repeated); each consecutive lock doubles (15 min, 30, 60, ... up to 24 h) and only a valid code resets the escalation. Locks are audited (`auth.otp.locked`) and, if Telegram failure alerts are enabled, notified. To clear a lock (for example after someone locked the real user out):
+
+   ```sh
+   docker compose run --rm live-worker manage.py clear_otp_lock <username>
+   ```
+
+   After upgrading, set `PORTAL_TOTP_ENCRYPTION_KEY` in `.env`, run `provision_portal_role` again so the portal role can read the new table, and enroll the administrator before the next login.
+
 4. For the website, see [public_prototype/README.md](public_prototype/README.md). Set `HOME_API_URL` to `http://127.0.0.1:8097/api/public/home/` (the portal's local port) and run `npm ci && npm run dev` inside `public_prototype/`.
 
 The Manifest worker checks Bungie hourly (minute 17 UTC initially; the schedule is stored in PostgreSQL and editable in the portal) and reads every entry in `mobileWorldContentPaths`. If the version, a path or the set of languages changes, it prepares a complete new capture. Each original is stored under `archives/<locale>/`. An incomplete or invalid language stops publication of all of them; failures are recorded in `import_run` and never alter the published catalog.

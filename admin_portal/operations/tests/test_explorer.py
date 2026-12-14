@@ -3,7 +3,7 @@ from django.test import TransactionTestCase
 
 from manifest_manager.store import Store
 
-from .helpers import reset_manifest_store
+from .helpers import reset_manifest_store, login_verified
 from .test_search import import_fixture
 from .test_worker import test_database_url
 
@@ -11,7 +11,7 @@ from .test_worker import test_database_url
 class ExplorerTests(TransactionTestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_user("owner", password="test-password", is_staff=True)
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
         with Store(test_database_url()) as store:
             store.initialize()
             reset_manifest_store(store)

@@ -46,6 +46,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "admin_portal.operations.totp.OTPRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "admin_portal.operations.public_db.PublicGuardMiddleware",
@@ -89,4 +90,5 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if os.getenv("PORT
 PORTAL_TRUST_PROXY_CLIENT_IP = os.getenv("PORTAL_TRUST_PROXY_CLIENT_IP", "0") == "1"
 BUNGIE_API_KEY = os.getenv("BUNGIE_API_KEY", "")
 BUNGIE_OAUTH_CLIENT_ID = os.getenv("BUNGIE_OAUTH_CLIENT_ID", "50182")
+PORTAL_TOTP_ENCRYPTION_KEY = os.getenv("PORTAL_TOTP_ENCRYPTION_KEY", "")  # dedicated Fernet key, no fallback
 BUNGIE_OAUTH_ENCRYPTION_KEY = os.getenv("BUNGIE_OAUTH_ENCRYPTION_KEY", os.getenv("TELEGRAM_ENCRYPTION_KEY", ""))

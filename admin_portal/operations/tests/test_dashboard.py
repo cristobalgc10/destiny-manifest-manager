@@ -9,7 +9,7 @@ from admin_portal.operations.models import AuditEvent, JobRequest, ManifestSched
 from manifest_manager.store import Store
 
 from .test_worker import test_database_url
-from .helpers import reset_manifest_store
+from .helpers import reset_manifest_store, login_verified
 
 
 UTC = timezone.utc
@@ -19,7 +19,7 @@ class DashboardTests(TransactionTestCase):
     def setUp(self):
         ManifestSchedule.objects.get_or_create(pk="manifest")
         self.owner = get_user_model().objects.create_user("owner", password="safe-test-password", is_staff=True)
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
         with Store(test_database_url()) as store:
             store.initialize()
             reset_manifest_store(store)
@@ -91,6 +91,6 @@ class DashboardTests(TransactionTestCase):
         anonymous = Client()
         self.assertEqual(anonymous.post("/admin/actions/poll/").status_code, 302)
         csrf_client = Client(enforce_csrf_checks=True)
-        csrf_client.force_login(self.owner)
+        login_verified(csrf_client, self.owner)
         self.assertEqual(csrf_client.post("/admin/actions/poll/").status_code, 403)
         self.assertEqual(JobRequest.objects.count(), 0)

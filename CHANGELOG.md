@@ -2,6 +2,16 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Mandatory TOTP two-factor authentication (RFC 6238) for the admin portal: new `enroll_totp` management command, `/admin/login/otp/` step, encrypted device secret, one-time codes, dedicated `PORTAL_TOTP_ENCRYPTION_KEY`, escalating locks after five wrong codes (with `clear_otp_lock` recovery and Telegram alert) and audit events (`auth.otp.success`, `auth.otp.failed`, `auth.otp.enrolled`).
+
+### Changed
+
+- Users without an enrolled authenticator can no longer use the portal. Set `PORTAL_TOTP_ENCRYPTION_KEY` and run `provision_portal_role` again after upgrading.
+
 ## [1.0.0] - 2026-12-14
 
 First public release. The project has been running since September 2026 (see the git history).

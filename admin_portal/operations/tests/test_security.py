@@ -3,6 +3,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 
 from admin_portal.operations.models import AuditEvent, LoginAttempt
 from admin_portal.operations.security import _key
+from .helpers import login_verified
 
 
 class ProxyClientIpTests(SimpleTestCase):
@@ -47,5 +48,5 @@ class LoginSecurityTests(TestCase):
 
     def test_unprivileged_user_cannot_access_telegram_settings(self):
         visitor = get_user_model().objects.create_user("visitor", password="test-password")
-        self.client.force_login(visitor)
+        login_verified(self.client, visitor)
         self.assertEqual(self.client.get("/admin/telegram/").status_code, 403)

@@ -1,5 +1,6 @@
 from django.urls import path
 from admin_portal.operations.security import RateLimitedLoginView, AuditedLogoutView
+from admin_portal.operations.totp import otp_page
 from admin_portal.operations.bungie_oauth import connect_page, callback_page, report_page, account_page
 from admin_portal.operations.public_home_view import public_home_view
 from admin_portal.operations.public_detail_view import public_detail_view, public_directory_view, public_vendor_history_view
@@ -56,5 +57,6 @@ urlpatterns = [
     path("admin/runs/<uuid:run_id>/", run_page, name="portal_run"),
     path("admin/actions/<str:kind>/", request_action, name="portal_action"),
     path("admin/login/", RateLimitedLoginView.as_view(), name="portal_login"),
+    path("admin/login/otp/", otp_page, name="portal_login_otp"),
     path("admin/logout/", AuditedLogoutView.as_view(), name="portal_logout"),
 ]
