@@ -112,3 +112,34 @@ def build_changes_detail(capture_id, locale, params):
                          'item_type': row['item_type'] or '',
                          'tier': int(row['tier']) if (row['tier'] or '').isdecimal() else 0,
                          'tier_name': row['tier_name'] or ''} for row in rows]}
+
+
+def list_update_captures(store):
+    """Every real Manifest update (no baseline, no re-import), oldest first."""
+    return store.connection.execute(
+        f'SELECT id, version, detected_at FROM {TIMELINE} WHERE NOT baseline AND NOT reimport ORDER BY id').fetchall()
+
+
+def iter_capture_changes(store, capture_id, locale, batch_size=500):
+    """Yield every named item change of one capture, all kinds, in keyset-paginated batches."""
+    last = ('', '')
+    while True:
+        rows = store.connection.execute(
+            f"""SELECT e.key, e.kind, r.body#>>'{{displayProperties,name}}' AS name,
+                       r.body#>>'{{displayProperties,icon}}' AS icon,
+                       r.body->>'itemTypeDisplayName' AS item_type,
+                       r.body#>>'{{inventory,tierType}}' AS tier,
+                       r.body#>>'{{inventory,tierTypeName}}' AS tier_name
+                FROM change_event e {NAMED}
+                JOIN revision r ON r.id=ds.revision_id
+                WHERE e.capture_id=%s AND e.locale=%s AND e.type=%s AND (e.key, e.kind) > (%s, %s)
+                ORDER BY e.key, e.kind LIMIT %s""",
+            (capture_id, locale, ITEM_TYPE, last[0], last[1], batch_size)).fetchall()
+        for row in rows:
+            yield {'hash': row['key'], 'kind': row['kind'], 'type': ITEM_TYPE, 'name': row['name'] or '',
+                   'icon': safe_media(row['icon']), 'item_type': row['item_type'] or '',
+                   'tier': int(row['tier']) if (row['tier'] or '').isdecimal() else 0,
+                   'tier_name': row['tier_name'] or ''}
+        if len(rows) < batch_size:
+            return
+        last = (rows[-1]['key'], rows[-1]['kind'])

@@ -11,6 +11,8 @@ from admin_portal.operations.public_item_view import (public_item_view, public_i
 from admin_portal.operations.public_calendar_view import public_calendar_view
 from admin_portal.operations.public_changes_view import public_changes_detail_view, public_changes_view
 from admin_portal.operations.public_sitemap_view import public_sitemap_view
+from admin_portal.operations.public_exports_view import public_export_file_view, public_export_index_view
+from admin_portal.operations.public_openapi_view import public_openapi_view
 
 from admin_portal.operations.views import (
     brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
@@ -36,6 +38,9 @@ urlpatterns = [
     path("api/public/vendors/", public_directory_view, {"kind": "vendors"}, name="public_vendors"),
     path("api/public/vendors/<str:hash>/history/", public_vendor_history_view, name="public_vendor_history"),
     path("api/public/vendors/<str:hash>/", public_detail_view, {"kind": "vendors"}, name="public_vendor"),
+    path("api/public/openapi.json", public_openapi_view, name="public_openapi"),
+    path("api/public/exports/", public_export_index_view, name="public_exports"),
+    path("api/public/exports/<str:name>", public_export_file_view, name="public_export_file"),
     path("admin/brand/universo-destiny-ivory-gold.png", brand_image, name="portal_brand"),
     path("admin/", dashboard, name="portal_dashboard"),
     path("admin/jobs/", jobs_page, name="portal_jobs"),

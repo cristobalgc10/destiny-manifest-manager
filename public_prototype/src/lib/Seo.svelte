@@ -9,6 +9,8 @@
   export let image = '';
   export let type = 'website';
   export let noindex = false;
+  /** Atom feed advertised to readers, e.g. { path: '/feeds/changes.xml', title: '...' }. */
+  export let feed = null;
   $: seo = buildSeo({ origin: env.PUBLIC_SITE_ORIGIN, path, locale, query, title, description, image, type });
 </script>
 
@@ -17,6 +19,7 @@
   <meta name="description" content={seo.description} />
   {#if noindex}<meta name="robots" content="noindex" />{/if}
   <link rel="canonical" href={seo.canonical} />
+  {#if feed}<link rel="alternate" type="application/atom+xml" title={feed.title} href={`${feed.path}${locale === 'en' ? '?lang=en' : ''}`} />{/if}
   {#each seo.alternates as alternate}<link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />{/each}
   <meta property="og:site_name" content={seo.siteName} />
   <meta property="og:type" content={seo.type} />

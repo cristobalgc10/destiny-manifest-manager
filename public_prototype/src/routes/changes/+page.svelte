@@ -13,7 +13,7 @@
   $: pageHref = (page) => `/changes?lang=${locale}${page > 1 ? `&page=${page}` : ''}`;
 </script>
 
-<Seo {locale} path="/changes" query={{ page: list && list.page > 1 ? list.page : '' }} title={es ? 'Qué ha cambiado en cada actualización' : 'What changed in each update'}
+<Seo {locale} path="/changes" feed={{ path: '/feeds/changes.xml', title: es ? 'Universo Destiny · Actualizaciones del Manifest' : 'Universo Destiny · Manifest updates' }} query={{ page: list && list.page > 1 ? list.page : '' }} title={es ? 'Qué ha cambiado en cada actualización' : 'What changed in each update'}
   description={es ? 'Historial de actualizaciones del Manifest de Destiny 2: objetos añadidos, modificados, eliminados y reaparecidos en cada captura.' : 'Destiny 2 Manifest update history: items added, modified, removed and reappeared in every capture.'} />
 <main class="public-search-page changes-page">
   <p class="page-eyebrow">MANIFEST / DESTINY 2</p>

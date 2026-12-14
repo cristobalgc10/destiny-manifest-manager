@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- OpenAPI 3.1 document for the whole public API at `GET /api/public/openapi.json`, with a test that keeps it in sync with the URL routes.
+- CORS for `/api/public/`: `Access-Control-Allow-Origin: *`, GET/HEAD/OPTIONS only, no credentials; preflight answers 204.
+- Open data: `export_open_data` management command (run once a day by the live worker after the daily capture) writes gzip JSON files with monthly vendor history and the changes of each Manifest update to `DATA_DIR/exports/`, plus `index.json` with sizes and SHA-256. Served at `/api/public/exports/` and `/api/public/exports/<name>`.
+- Developers page at `/developers` (rendered from the OpenAPI document) and Atom feeds: `/feeds/changes.xml`, `/feeds/xur.xml` and `/feeds/vendors/<hash>.xml`, advertised with `<link rel="alternate">` on the changes and vendor pages.
 - Mandatory TOTP two-factor authentication (RFC 6238) for the admin portal: new `enroll_totp` management command, `/admin/login/otp/` step, encrypted device secret, one-time codes, dedicated `PORTAL_TOTP_ENCRYPTION_KEY`, escalating locks after five wrong codes (with `clear_otp_lock` recovery and Telegram alert) and audit events (`auth.otp.success`, `auth.otp.failed`, `auth.otp.enrolled`).
 
 ### Changed

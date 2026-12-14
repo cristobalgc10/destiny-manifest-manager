@@ -1,0 +1,12 @@
+.developers-page h2{margin-top:36px}
+.developers-page p,.developers-page li{max-width:78ch;line-height:1.6;color:#cfdfe3}
+.developers-page a{color:#f5dc9c}
+.developers-page code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#f0d58e}
+.developers-page pre{overflow-x:auto;background:#06151a;border:1px solid #275661;padding:14px 16px;margin:10px 0 18px}
+.developers-page pre code{color:#e7eef0;white-space:pre}
+.developers-table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+.developers-table th,.developers-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #1f4c59}
+.developers-table th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8dd2e0}
+.developers-table td:last-child{color:#a4bfc6}
+.developers-links{display:flex;flex-wrap:wrap;gap:10px 22px;padding:0;list-style:none}
+.developers-note{border-left:2px solid #d2b974;padding:2px 0 2px 14px}
