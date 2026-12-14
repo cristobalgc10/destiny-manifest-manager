@@ -52,7 +52,7 @@ docker compose run --rm --entrypoint python live-worker manage.py clear_otp_lock
 After pulling a new version, in this order:
 
 1. Make sure `.env` has `PORTAL_TOTP_ENCRYPTION_KEY` (a dedicated Fernet key, see above). `portal` and `live-worker` refuse to start without it.
-2. `docker compose build`, then apply the schema: `docker compose run --rm --entrypoint python manager manage.py migrate`.
+2. `PROCESSOR_REVISION=$(git rev-parse --short HEAD) docker compose build` (the revision is recorded with each new capture; plain `docker compose build` records only the package version), then apply the schema: `docker compose run --rm --entrypoint python manager manage.py migrate`.
 3. Run `provision_portal_role` again (same form) so the portal role can read new tables, such as the TOTP device table.
 4. Enroll the administrator before the next login: `... live-worker manage.py enroll_totp <username>`.
 5. `docker compose up -d` to restart the services. If a release adds an index table, run its backfill (`backfill_definition_search`, `backfill_item_catalog`); both are resumable.
@@ -65,7 +65,7 @@ Run them with `docker compose run --rm manager <command>` (or `docker compose ex
 
 | Command | Result |
 | --- | --- |
-| `status` | Current capture and languages, recent attempts and disk usage |
+| `status` | Current capture, its processor version and languages, recent attempts and disk usage |
 | `progress` | Persisted phases of the latest attempt, including state during an import |
 | `progress <run_id>` | Phases of a specific attempt by language, duration, rows, bytes and error |
 | `capacity` | Free space, size of originals and of the database |

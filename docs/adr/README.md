@@ -7,7 +7,7 @@
 | [ADR-0001](0001-independent-locales.md) | Accepted | Datasets completos e independientes por idioma. |
 | [ADR-0002](0002-no-cross-locale-deduplication.md) | Accepted | Deduplicación entre idiomas descartada. |
 | [ADR-0003](0003-storage-constraints.md) | Superseded by ADR-0011 | Ubicación histórica en mini PC; siguen vigentes las consideraciones de capacidad y conservación. |
-| [ADR-0004](0004-version-model-open.md) | Proposed | Vocabulario y seguimiento de versiones pendientes. |
+| [ADR-0004](0004-version-model-open.md) | Proposed | Vocabulario de versiones pendiente; `processor_version` resuelto en ADR-0021. |
 | [ADR-0005](0005-atomic-publication.md) | Accepted | Publicación completa y transaccional. |
 | [ADR-0006](0006-manifest-import-performance.md) | Accepted | Reutilización por idioma y comparación por conjuntos implementadas; dos workers descartados tras ensayo. |
 | [ADR-0007](0007-persisted-import-progress.md) | Accepted | Progreso persistente por idioma y fase, consultable durante la importación. |
@@ -24,3 +24,4 @@
 | [ADR-0018](0018-public-item-detail.md) | Accepted | Ficha adaptable de objetos, fuentes graduadas, JSON e historia pública del Manifest. |
 | [ADR-0019](0019-admin-totp.md) | Accepted; implementado | Portal administrativo público por HTTPS con segundo factor TOTP obligatorio. |
 | [ADR-0020](0020-open-data-and-api-docs.md) | Accepted; implementado | OpenAPI, CORS, datos abiertos descargables y feeds Atom. |
+| [ADR-0021](0021-processor-version.md) | Accepted; implementado | Versión del procesador en cada ejecución y captura. |

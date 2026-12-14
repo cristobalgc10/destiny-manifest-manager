@@ -15,7 +15,10 @@ services:
       retries: 5
 
   manager:
-    build: .
+    build:
+      context: .
+      args:
+        PROCESSOR_REVISION: ${PROCESSOR_REVISION:-}
     restart: unless-stopped
     depends_on:
       db:

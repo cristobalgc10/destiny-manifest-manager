@@ -147,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "status":
             current = store.current_capture_id()
             _print({"current_capture": current,
+                    "current_processor_version": store.capture_processor_version(current) if current else None,
                     "locales": [source["locale"] for source in store.capture_sources(current)] if current else [],
                     "recent_runs": store.latest_runs(),
                     "capacity": capacity(store, args.data_dir)})
