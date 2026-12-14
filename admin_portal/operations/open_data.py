@@ -23,7 +23,7 @@ from django.db.models import Prefetch, Q
 from .models import LiveCycle, LiveObservation, LiveSale, LiveVendor
 from .public_changes import KINDS, _counts, iter_capture_changes, list_update_captures
 from .public_db import public_store
-from .public_vendor import VENDOR_SOURCES, definition_reader, project_vendor_snapshot
+from .public_vendor import VENDOR_SOURCES, definitions_for_vendors, project_vendor_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -94,14 +94,15 @@ def write_vendor_history(text, year: int, month: int, now: datetime) -> int:
     text.write('{"schema_version":%d,"month":"%04d-%02d","locale":"%s","generated_at":%s,"days":['
                % (SCHEMA_VERSION, year, month, LOCALE, _dump(now.isoformat())))
     first = True
+    definitions = {}  # shared by every day of the month: most items repeat from day to day
     with public_store() as store:
         for day in month_days(year, month):
             rows = _day_rows(day)
             hashes = sorted({vendor.vendor_hash for row in rows for vendor in row.vendors.all()
                              if vendor.sales.all()}, key=lambda value: (len(value), value))
             vendors = []
+            definition = definitions_for_vendors(store, rows, LOCALE, hashes, definitions)
             for vendor_hash in hashes:
-                definition = definition_reader(store, rows, LOCALE, vendor_hash)
                 snapshot = project_vendor_snapshot(rows, vendor_hash, now, LOCALE, definition, day)
                 if snapshot is not None:
                     vendors.append(snapshot)
