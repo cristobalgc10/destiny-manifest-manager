@@ -2,7 +2,8 @@
 
 | Estado | Cuestión | Evidencia / decisión requerida |
 | --- | --- | --- |
-| **PROPUESTO** | Modelo futuro: `version`, `capture.id`, posible `snapshot_id` y `processor_version`. | Código usa `capture.version` y `capture.id`; no persiste versión de procesador. [ADR-0004](adr/0004-version-model-open.md). |
+| **PROPUESTO** | Modelo futuro: `version`, `capture.id` y posible `snapshot_id`. | Código usa `capture.version` y `capture.id`. [ADR-0004](adr/0004-version-model-open.md). |
+| **IMPLEMENTADO** | Versión del procesador por ejecución y captura. | `processor_version`; capturas anteriores sin valor. [ADR-0021](adr/0021-processor-version.md). |
 | **IMPLEMENTADO, seguimiento de capacidad** | PostgreSQL, portal y trabajadores comparten host; SvelteKit se sirve aparte. | [ADR-0011](adr/0011-separate-vps-for-manifest.md). Medir coste y capacidad al crecer el histórico. |
 | **IMPLEMENTADO, ensayo periódico pendiente** | Base y originales comparten disco. Falta repetir restauraciones de copias nuevas. | `manifest-manager verify` comprueba los SHA-256 de los originales. |
 | **IMPLEMENTADO, brecha de medida** | Solo se documentó una versión real Bungie. | Primera captura `es`/`en` y ampliación a 13 idiomas de la misma versión (ver [docs/performance](performance/)). Falta crecimiento entre versiones. |

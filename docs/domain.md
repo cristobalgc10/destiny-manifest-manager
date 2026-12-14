@@ -14,7 +14,7 @@ Una **versión Bungie** es `Response.version`. Una **captura** (`capture.id`) es
 | Cambio | **IMPLEMENTADO:** `added`, `modified`, `removed` o `reappeared` por captura e idioma. `diff` calcula diferencias de campos al consultar. |
 | Contenido derivado | **IMPLEMENTADO:** digests, recuentos, intervalos, eventos y `definition_search` por revisión e idioma. El índice de nombres se puede regenerar desde `revision`; no sustituye el JSON original. |
 | Snapshot | **IMPLEMENTADO como término CLI:** `snapshots` lista capturas. No existe columna `snapshot_id` ni entidad distinta de `capture`. |
-| Versión del procesador | **PROPUESTO en contexto histórico:** no hay campo ni seguimiento implementado. |
+| Versión del procesador | **IMPLEMENTADO:** `processor_version` en `import_run` y `capture`: versión del paquete y, si se construyó con ella, `+<revisión>`. Capturas anteriores: `NULL` (desconocido). [ADR-0021](adr/0021-processor-version.md). |
 
 ## Importación y estados
 

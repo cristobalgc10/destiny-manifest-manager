@@ -11,6 +11,7 @@ from typing import Iterable
 from .archive import ArchiveInfo, ManifestRow, file_sha256
 from .metrics import PhaseMetric, emit_metric
 from .source import validate_locale
+from .version import processor_version
 
 
 SCHEMA_SQL = """
@@ -70,6 +71,22 @@ CREATE TABLE IF NOT EXISTS stage_row (
     body jsonb NOT NULL, columns jsonb NOT NULL,
     PRIMARY KEY (run_id, locale, type, key)
 );
+DO $$
+BEGIN
+    -- ALTER TABLE takes an exclusive lock even with IF NOT EXISTS; only run it
+    -- when the column is missing so routine initialize() never queues behind a
+    -- publication or blocks portal reads (ADR-0021). IF NOT EXISTS inside the
+    -- check covers two processes upgrading the same legacy database at once.
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+                   WHERE attrelid = 'import_run'::regclass AND attname = 'processor_version' AND NOT attisdropped) THEN
+        ALTER TABLE import_run ADD COLUMN IF NOT EXISTS processor_version text;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+                   WHERE attrelid = 'capture'::regclass AND attname = 'processor_version' AND NOT attisdropped) THEN
+        ALTER TABLE capture ADD COLUMN IF NOT EXISTS processor_version text;
+    END IF;
+END
+$$;
 """
 
 
@@ -124,8 +141,8 @@ class Store:
         run_id = uuid.uuid4()
         with self.connection.transaction():
             self.connection.execute(
-                "INSERT INTO import_run (id, version, status) VALUES (%s, %s, 'running')",
-                (run_id, version),
+                "INSERT INTO import_run (id, version, status, processor_version) VALUES (%s, %s, 'running', %s)",
+                (run_id, version, processor_version()),
             )
         return run_id
 
@@ -198,8 +215,9 @@ class Store:
     def record_failure(self, version: str, error: str) -> None:
         with self.connection.transaction():
             self.connection.execute(
-                "INSERT INTO import_run (id, version, status, finished_at, error) VALUES (%s, %s, 'failed', now(), %s)",
-                (uuid.uuid4(), version, error[:2000]),
+                """INSERT INTO import_run (id, version, status, finished_at, error, processor_version)
+                VALUES (%s, %s, 'failed', now(), %s, %s)""",
+                (uuid.uuid4(), version, error[:2000], processor_version()),
             )
 
     def stage_rows(self, run_id: uuid.UUID, locale: str, rows: Iterable[ManifestRow]) -> int:
@@ -282,10 +300,16 @@ class Store:
         self.connection.commit()
         detected_at = detected_at or datetime.now(timezone.utc)
         with self._publication_transaction(run_id):
-            capture_id = self.connection.execute(
-                "INSERT INTO capture (version, detected_at) VALUES (%s, %s) RETURNING id",
-                (version, detected_at),
-            ).fetchone()["id"]
+            # The capture inherits the version of the run that staged and
+            # validated it, so both always agree.
+            inserted = self.connection.execute(
+                """INSERT INTO capture (version, detected_at, processor_version)
+                SELECT %s, %s, processor_version FROM import_run WHERE id=%s RETURNING id""",
+                (version, detected_at, run_id),
+            ).fetchone()
+            if inserted is None:
+                raise ValueError(f"Unknown import run {run_id}")
+            capture_id = inserted["id"]
             for locale, (archive, info, source_path) in sources.items():
                 self.connection.execute(
                     """INSERT INTO capture_source
@@ -411,6 +435,13 @@ class Store:
         self.connection.commit()
         return row["capture_id"] if row else None
 
+    def capture_processor_version(self, capture_id: int) -> str | None:
+        row = self.connection.execute(
+            "SELECT processor_version FROM capture WHERE id=%s", (capture_id,)
+        ).fetchone()
+        self.connection.commit()
+        return row["processor_version"] if row else None
+
     def current_sources(self) -> dict[str, tuple[ArchiveInfo, Path]]:
         rows = self.connection.execute(
             """SELECT locale, archive_path, sha256, size_bytes, table_counts, schemas
@@ -461,7 +492,7 @@ class Store:
 
     def snapshots(self) -> list[dict]:
         rows = self.connection.execute(
-            """SELECT c.id, c.version, c.detected_at, c.published_at,
+            """SELECT c.id, c.version, c.processor_version, c.detected_at, c.published_at,
                 COALESCE((SELECT array_agg(s.locale ORDER BY s.locale) FROM capture_source s
                           WHERE s.capture_id=c.id), ARRAY[]::text[]) AS locales
                 FROM capture c ORDER BY c.id DESC"""
@@ -487,7 +518,8 @@ class Store:
 
     def latest_runs(self, limit: int = 10) -> list[dict]:
         rows = self.connection.execute(
-            "SELECT id, version, started_at, finished_at, status, error FROM import_run ORDER BY started_at DESC LIMIT %s",
+            """SELECT id, version, processor_version, started_at, finished_at, status, error
+            FROM import_run ORDER BY started_at DESC LIMIT %s""",
             (limit,),
         ).fetchall()
         self.connection.commit()
