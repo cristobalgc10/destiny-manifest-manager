@@ -21,6 +21,29 @@ jobs:
         if: always()
         run: docker compose -f compose.test.yaml down -v
 
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dev setup on a clean checkout (offline, no site)
+        run: scripts/dev-setup.sh --no-site
+      - name: Portal and public API answer with dev data
+        run: |
+          curl -fsS http://127.0.0.1:8097/admin/login/ | grep -qi "<title>"
+          curl -fsS http://127.0.0.1:8097/api/public/home/ | grep -q '"vendors": 1'
+          curl -fsS "http://127.0.0.1:8097/api/public/items/?lang=en" | grep -q '"total": 12'
+      - name: Second run is a safe no-op
+        run: scripts/dev-setup.sh --no-site
+      - name: Login helper prints a code
+        run: scripts/dev-setup.sh login | grep -Eq '^2FA code.*: [0-9]{6}$'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 80 portal db
+      - name: Tear down
+        if: always()
+        run: scripts/dev-setup.sh reset
+
   public-site:
     runs-on: ubuntu-latest
     defaults:
