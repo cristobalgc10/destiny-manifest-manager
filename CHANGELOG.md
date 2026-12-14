@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- Weapon and armor catalog at `/items` (`/api/public/items/`) with filters by type, rarity, damage and slot, sorting, and a server-side render test suite.
+- Vendor availability notices and an item "Evolution" tab that compares an item between Manifest captures.
+- Manifest update pages at `/changes` and `/changes/<id>` (`/api/public/changes/`), listing the items each real update added, modified, removed or brought back. The archive baseline and same-version re-imports are labelled and not shown as updates.
+- SEO: per-page titles, descriptions, canonical URLs and Open Graph tags, favicons, `/robots.txt`, `/sitemap.xml` with section sitemaps (`/api/public/sitemap/<section>/`).
+- One-command local setup: `scripts/dev-setup.sh` creates `.env` with throwaway secrets, migrates, provisions the portal role, creates the admin with 2FA and loads offline dev data (`load_dev_fixtures`), so no Bungie key is needed. CI runs it on a clean checkout.
+
 - OpenAPI 3.1 document for the whole public API at `GET /api/public/openapi.json`, with a test that keeps it in sync with the URL routes.
 - CORS for `/api/public/`: `Access-Control-Allow-Origin: *`, GET/HEAD/OPTIONS only, no credentials; preflight answers 204.
 - Open data: `export_open_data` management command (run once a day by the live worker after the daily capture) writes gzip JSON files with monthly vendor history and the changes of each Manifest update to `DATA_DIR/exports/`, plus `index.json` with sizes and SHA-256. Served at `/api/public/exports/` and `/api/public/exports/<name>`.
@@ -14,6 +20,9 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Changed
 
+- Public API hardening: read-only database connections with a statement timeout (`PUBLIC_STATEMENT_TIMEOUT_MS`, `503` on timeout), `400` for control characters in parameters, and new indexes that make item history and change queries several times faster.
+- Website security headers: Content Security Policy with nonces, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and frame denial; HSTS for the portal defaults to one year.
+- The live worker retries database errors with backoff instead of stopping the cycle.
 - Users without an enrolled authenticator can no longer use the portal. Set `PORTAL_TOTP_ENCRYPTION_KEY` and run `provision_portal_role` again after upgrading.
 
 ## [1.0.0] - 2026-12-14
