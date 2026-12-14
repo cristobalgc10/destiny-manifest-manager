@@ -107,6 +107,11 @@ const sourceCopy = {
 };
 
 export function sourcePresentation(source, locale) {
+  if (source.type === 'observed_vendor' && source.availability?.status === 'unavailable') {
+    return locale === 'en'
+      ? (source.current_cycle ? 'Unavailable from this vendor' : 'Unavailable from this vendor in that capture')
+      : (source.current_cycle ? 'No disponible en este vendedor' : 'No disponible en este vendedor en esa captura');
+  }
   const text = (sourceCopy[locale] ?? sourceCopy.es)[source.type];
   return Array.isArray(text) ? text[source.current_cycle ? 0 : 1] : text ?? source.type;
 }

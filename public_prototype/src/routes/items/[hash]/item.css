@@ -1,5 +1,20 @@
 .item-page{--item-gold:#d3be88;--item-line:#365058;--item-muted:#a5b9bd;min-width:0;background:#071b21;color:#f1eee5}
 .item-page *{box-sizing:border-box}
+.item-evolution-preview{display:grid;gap:12px;margin:0 0 22px;padding-bottom:22px;border-bottom:1px solid var(--item-line)}
+.item-evolution-preview h3{margin:0;color:var(--item-gold);font-size:16px;line-height:1.4}
+.item-evolution-preview>p{max-width:72ch;margin:0;color:var(--item-muted);font-size:12px;line-height:1.6}
+.item-evolution-preview-group h4{margin:5px 0 12px;font-size:13px;font-weight:500;line-height:1.5}
+.item-evolution-preview-group h4>span{color:var(--item-gold);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.item-evolution-preview ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.item-evolution-preview li{min-width:0}
+.item-evolution-preview .item-evolution-preview-entry{display:flex;align-items:center;gap:12px;min-width:0;height:100%;min-height:66px;padding:10px;border:1px solid var(--item-line);text-decoration:none}
+.item-evolution-preview a.item-evolution-preview-entry:hover{border-color:var(--item-gold)}
+.item-evolution-preview a:focus-visible{outline:2px solid var(--item-gold);outline-offset:3px}
+.item-evolution-preview-entry img,.item-evolution-icon-missing{display:block;flex:none;width:44px;height:44px;border:1px solid var(--item-line);object-fit:cover}
+.item-evolution-preview-entry>span:last-child{min-width:0}
+.item-evolution-preview-entry strong{display:block;font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.item-evolution-preview-entry small{display:block;margin-top:4px;color:var(--item-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:550px){.item-evolution-preview ul{grid-template-columns:1fr}}
 .item-page a:focus-visible,.item-page summary:focus-visible{outline:2px solid #f5d78b;outline-offset:3px}
 .item-breadcrumb{display:flex;align-items:center;gap:11px;min-width:0;padding:19px clamp(18px,4vw,64px);color:#afc6cc;font-size:12px}
 .item-breadcrumb a{text-decoration:none}.item-breadcrumb a:hover{color:var(--item-gold)}.item-breadcrumb span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--item-gold)}

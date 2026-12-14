@@ -1,5 +1,6 @@
 <script>
   import '../routes/search/search.css';
+  import { vendorAvailabilityLabel } from './vendor-detail.js';
   export let data;
   export let kind;
   $: locale = data.locale;
@@ -22,7 +23,7 @@
   {#each rows as row (row.hash)}
     <a class="search-result" href={`/${kind}/${row.hash}?lang=${locale}`}>
       <span class="search-result-icon">{#if row.icon}<img src={row.icon} alt="" />{:else}✦{/if}</span>
-      <span><small>{row.scope === 'public' ? (locale === 'es' ? 'Fuente pública' : 'Public source') : (locale === 'es' ? 'Cuenta vinculada' : 'Linked account')}</small><strong>{row.name}</strong><em>{isVendor ? `${row.sale_count} ${locale === 'es' ? 'ofertas observadas' : 'observed offers'}` : (row.observed_at ? new Date(row.observed_at).toLocaleString(locale === 'es' ? 'es-ES' : 'en-GB') : '')}</em></span><b aria-hidden="true">↗</b>
+      <span><small>{row.scope === 'public' ? (locale === 'es' ? 'Fuente pública' : 'Public source') : (locale === 'es' ? 'Cuenta vinculada' : 'Linked account')}</small><strong>{row.name}</strong><em>{isVendor ? `${vendorAvailabilityLabel(row, locale)} · ${row.sale_count} ${locale === 'es' ? 'ofertas observadas' : 'observed offers'}` : (row.observed_at ? new Date(row.observed_at).toLocaleString(locale === 'es' ? 'es-ES' : 'en-GB') : '')}</em></span><b aria-hidden="true">↗</b>
     </a>
   {:else}<p class="search-note">{locale === 'es' ? 'Sin captura disponible.' : 'No capture available.'}</p>{/each}
   <nav class="search-kinds" aria-label={locale === 'es' ? 'Páginas' : 'Pages'}>

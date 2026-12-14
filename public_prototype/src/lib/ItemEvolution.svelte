@@ -1,6 +1,6 @@
 <script>
   import { rawItemUrl } from './item-detail.js';
-  import { historyUrl, comparisonUrl, defaultPair } from './item-evolution.js';
+  import { historyUrl, comparisonUrl, defaultPair, previewChangeGroups, hasReadableChanges } from './item-evolution.js';
 
   export let hash;
   export let locale = 'es';
@@ -34,7 +34,15 @@
       unresolved: 'Referencia sin resolver', technical: 'Ver diferencias JSON',
       technicalLoading: 'Cargando diferencias…', technicalHide: 'Ocultar diferencias JSON',
       raw: 'Ver JSON de esta captura', download: 'Descargar JSON', more: 'Más capturas', version: 'Versión Bungie',
-      noPatch: 'Las fechas indican cuándo observamos el Manifest, no cuándo se aplicó un parche.'
+      noPatch: 'Las fechas indican cuándo observamos el Manifest, no cuándo se aplicó un parche.',
+      preview: 'Cambios en la vista previa',
+      previewAdded: 'objetos añadidos a la vista previa',
+      previewAddedOne: 'objeto añadido a la vista previa',
+      previewRemoved: 'objetos retirados de la vista previa',
+      previewRemovedOne: 'objeto retirado de la vista previa',
+      previewMissing: 'Sin definición en esta captura',
+      previewContext: 'Cambios en la lista de vista previa del Manifest. No confirman disponibilidad actual ni recompensas garantizadas.',
+      otherChanges: 'Hay cambios en otros campos del objeto. Puedes consultarlos en las diferencias JSON.'
     },
     en: {
       open: 'Explore captures', close: 'Hide evolution', loading: 'Loading captures…',
@@ -49,7 +57,15 @@
       unresolved: 'Unresolved reference', technical: 'Show JSON differences',
       technicalLoading: 'Loading differences…', technicalHide: 'Hide JSON differences',
       raw: 'View JSON from this capture', download: 'Download JSON', more: 'More captures', version: 'Bungie version',
-      noPatch: 'Dates show when we observed the Manifest, not when a game patch was applied.'
+      noPatch: 'Dates show when we observed the Manifest, not when a game patch was applied.',
+      preview: 'Item preview changes',
+      previewAdded: 'items added to the preview',
+      previewAddedOne: 'item added to the preview',
+      previewRemoved: 'items removed from the preview',
+      previewRemovedOne: 'item removed from the preview',
+      previewMissing: 'No definition in this capture',
+      previewContext: 'Changes to the Manifest preview list. They do not confirm current availability or guaranteed rewards.',
+      otherChanges: 'Other item fields have changed. View the JSON differences for details.'
     }
   };
   $: t = copy[locale] ?? copy.es;
@@ -135,6 +151,11 @@
   function kindLabel(kind) { return t[kind] ?? kind; }
 </script>
 
+{#snippet previewItemLabel(item)}
+  {#if item.icon}<img src={item.icon} alt="" width="44" height="44" loading="lazy" />{:else}<span class="item-evolution-icon-missing" aria-hidden="true"></span>{/if}
+  <span><strong>{item.name}</strong><small>#{item.hash}{item.unresolved ? ` · ${t.previewMissing}` : ''}</small></span>
+{/snippet}
+
 <div class="item-evolution">
   <p class="item-note">{t.noPatch}</p>
   <button class="item-evolution-toggle" type="button" aria-expanded={expanded} on:click={() => expanded = !expanded}>
@@ -170,6 +191,29 @@
           <div class="item-evolution-result">
             {#if !comparison.old_present || !comparison.new_present}<p>{!comparison.old_present ? `${t.from}: ${t.missing}` : `${t.to}: ${t.missing}`}</p>{/if}
             {#if comparison.direct_count === 0 && comparison.related_count === 0 && !comparison.unresolved_references.length}<p>{t.noChange}</p>{/if}
+            {#if comparison.direct_count > 0 && !hasReadableChanges(comparison)}<p>{t.otherChanges}</p>{/if}
+            {#if previewChangeGroups(comparison).length}
+              <section class="item-evolution-preview">
+                <h3>{t.preview}</h3>
+                <p>{t.previewContext}</p>
+                {#each previewChangeGroups(comparison) as group}
+                  <div class="item-evolution-preview-group">
+                    <h4><span>{group.items.length}</span> {group.kind === 'added' ? (group.items.length === 1 ? t.previewAddedOne : t.previewAdded) : (group.items.length === 1 ? t.previewRemovedOne : t.previewRemoved)}</h4>
+                    <ul>
+                      {#each group.items as item}
+                        <li>
+                          {#if item.unresolved}
+                            <div class="item-evolution-preview-entry">{@render previewItemLabel(item)}</div>
+                          {:else}
+                            <a class="item-evolution-preview-entry" href={`/items/${encodeURIComponent(item.hash)}?lang=${locale}`}>{@render previewItemLabel(item)}</a>
+                          {/if}
+                        </li>
+                      {/each}
+                    </ul>
+                  </div>
+                {/each}
+              </section>
+            {/if}
             {#if comparison.summary.name}<div class="item-evolution-change"><strong>{t.name}</strong><span>{comparison.summary.name.old ?? '—'}</span><span>{comparison.summary.name.new ?? '—'}</span></div>{/if}
             {#if comparison.summary.description}<div class="item-evolution-change"><strong>{t.description}</strong><span>{comparison.summary.description.old ?? '—'}</span><span>{comparison.summary.description.new ?? '—'}</span></div>{/if}
             {#if comparison.summary.flavor_text}<div class="item-evolution-change"><strong>{t.flavor}</strong><span>{comparison.summary.flavor_text.old ?? '—'}</span><span>{comparison.summary.flavor_text.new ?? '—'}</span></div>{/if}

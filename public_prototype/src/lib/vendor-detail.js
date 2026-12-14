@@ -1,4 +1,14 @@
+import { observationCurrent } from './home.js';
 import { readPublicResult } from './public-api.js';
+
+export function vendorAvailabilityLabel(vendor, locale = 'es', nowMs = Date.now(), historical = false) {
+  const es = locale === 'es';
+  if (!historical && !observationCurrent(vendor, null, new Date(nowMs))) return es ? 'Disponibilidad por actualizar' : 'Availability awaiting update';
+  const status = vendor?.availability?.status;
+  if (status === 'unavailable') return historical ? (es ? 'No disponible en esa captura' : 'Unavailable in that capture') : (es ? 'No disponible' : 'Unavailable');
+  if (status === 'available') return historical ? (es ? 'Disponible en esa captura' : 'Available in that capture') : (es ? 'Disponible' : 'Available');
+  return es ? 'Disponibilidad sin confirmar' : 'Availability unconfirmed';
+}
 
 export function vendorHref(hash, { locale = 'es', day = null, tab = 'inventory', page = 1 } = {}) {
   const params = new URLSearchParams({ lang: locale });

@@ -59,3 +59,13 @@ test('weekly milestone cards sort by end date and stable hash', () => {
   assert.deepEqual(result.featuredActivities.map((row) => row.hash), ['2', '4', '8']);
   assert.deepEqual(result.moreActivities.map((row) => row.hash), ['1']);
 });
+
+test('vendors reported unavailable are never featured on the home page', () => {
+  const banshee = { hash: '307884248', enabled: true, current_cycle: true, availability: { status: 'unavailable' },
+    sales: [{ item_hash: '2', current_cycle: true }] };
+  const other = { hash: '5', enabled: true, current_cycle: true, availability: { status: 'available' },
+    sales: [{ item_hash: '3', current_cycle: true }] };
+  const data = { vendors: [banshee, other], activities: [], sources: [] };
+  assert.equal(selectHome(data, at('2026-09-29T18:00:00Z')).featuredVendor.hash, '5');
+  assert.equal(selectHome({ ...data, vendors: [banshee] }, at('2026-09-29T18:00:00Z')).featuredVendor, null);
+});

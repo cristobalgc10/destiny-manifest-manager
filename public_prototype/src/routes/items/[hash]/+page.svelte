@@ -78,7 +78,7 @@
   <div class="item-stage">
     <nav class="item-breadcrumb" aria-label={locale === 'es' ? 'Ruta de navegación' : 'Breadcrumb'}>
       <a href={`/?lang=${locale}`}>{locale === 'es' ? 'Inicio' : 'Home'}</a><span>›</span>
-      <a href={`/search?kind=item&lang=${locale}`}>{t.items}</a><span>›</span><span>{item.name}</span>
+      <a href={data.catalogReturn ?? `/items?lang=${locale}`}>{t.items}</a><span>›</span><span>{item.name}</span>
     </nav>
 
     {#if item.image}<div class="item-hero-art"><img src={item.image} alt={item.name} /></div>{/if}

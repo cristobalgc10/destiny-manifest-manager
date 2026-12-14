@@ -64,3 +64,24 @@ test('history sources use readable labels for only observed classes', () => {
     'Fuente pública · Cuenta vinculada: Titán y Hechicero');
   assert.equal(vendorSourceSummary(['character_vendors/class_1'], 'en'), 'Linked account: Hunter');
 });
+
+import { vendorAvailabilityLabel } from '../src/lib/vendor-detail.js';
+
+test('availability label distinguishes unavailable, available and unconfirmed vendors', () => {
+  const now = Date.parse('2026-10-06T18:00:00Z');
+  const current = (status) => ({ current_cycle: true, observed_at: '2026-10-06T17:30:00Z', availability: status ? { status } : undefined });
+  assert.equal(vendorAvailabilityLabel(current('available'), 'es', now), 'Disponible');
+  assert.equal(vendorAvailabilityLabel(current('unavailable'), 'en', now), 'Unavailable');
+  assert.equal(vendorAvailabilityLabel(current(), 'es', now), 'Disponibilidad sin confirmar');
+  assert.equal(vendorAvailabilityLabel(current('weird'), 'en', now), 'Availability unconfirmed');
+});
+
+test('stale observations await an update unless viewing a historical capture', () => {
+  const now = Date.parse('2026-10-06T18:00:00Z');
+  const stale = { current_cycle: false, availability: { status: 'available' } };
+  assert.equal(vendorAvailabilityLabel(stale, 'es', now), 'Disponibilidad por actualizar');
+  assert.equal(vendorAvailabilityLabel(stale, 'en', now), 'Availability awaiting update');
+  assert.equal(vendorAvailabilityLabel(stale, 'en', now, true), 'Available in that capture');
+  assert.equal(vendorAvailabilityLabel({ availability: { status: 'unavailable' } }, 'es', now, true), 'No disponible en esa captura');
+  assert.equal(vendorAvailabilityLabel({}, 'en', now, true), 'Availability unconfirmed');
+});

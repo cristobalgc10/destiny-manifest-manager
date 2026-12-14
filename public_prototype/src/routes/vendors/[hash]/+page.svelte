@@ -3,7 +3,7 @@
   import VendorInventory from '$lib/VendorInventory.svelte';
   import VendorHistory from '$lib/VendorHistory.svelte';
   import VendorGlyph from '$lib/VendorGlyph.svelte';
-  import { vendorHref, vendorTimeState } from '$lib/vendor-detail.js';
+  import { vendorHref, vendorTimeState, vendorAvailabilityLabel } from '$lib/vendor-detail.js';
   import { formatDetailDate } from '$lib/home-format.js';
   import './vendor.css';
   export let data;
@@ -19,6 +19,7 @@
   $: es = locale === 'es';
   $: definition = vendor?.scope === 'definition';
   $: timeState = vendorTimeState(vendor, nowMs, !!day);
+  $: availabilityLabel = vendorAvailabilityLabel(vendor, locale, nowMs, !!day);
   $: tabs = [{ key: 'inventory', es: 'Inventario', en: 'Inventory' }, { key: 'details', es: 'Detalles', en: 'Details' },
     { key: 'location', es: 'Ubicación', en: 'Location' }, { key: 'history', es: 'Historial', en: 'History' }];
   $: date = (value) => formatDetailDate(value, locale);
@@ -48,6 +49,7 @@
     <span><small class="vendor-status-label"><VendorGlyph kind="refresh" />{es ? 'PRÓXIMA RENOVACIÓN OBSERVADA' : 'NEXT OBSERVED REFRESH'}</small><strong>{#if timeState.mode === 'countdown'}{duration(timeState.seconds)}{:else if timeState.mode === 'pending'}{es ? 'Pendiente de nueva captura' : 'Awaiting new capture'}{:else if timeState.mode === 'absolute'}{vendor.refreshes?.length ? date(vendor.refreshes[0].at) : (es ? 'No registrada' : 'Not recorded')}{:else}{es ? 'No registrada' : 'Not recorded'}{/if}</strong></span>
   </div>
   {#if definition}<p class="vendor-notice">{es ? 'Definición del Manifest. Disponibilidad no comprobada.' : 'Manifest definition. Availability unverified.'}</p>
+  {:else if vendor.availability?.status === 'unavailable'}<p class="vendor-notice"><strong>{availabilityLabel}.</strong> {es ? 'El inventario conserva ofertas observadas; no indica ofertas accesibles ahora.' : 'The inventory retains observed offers; it does not indicate offers accessible now.'}</p>
   {:else if !day && (!vendor.current_cycle || vendor.freshness !== 'confirmed_current' || vendor.scope !== 'public')}<p class="vendor-notice">{es ? 'Esta observación no confirma disponibilidad actual para todos los jugadores.' : 'This observation does not confirm current availability for all players.'}</p>{/if}
   <nav class="vendor-tabs" aria-label={es ? 'Secciones del vendedor' : 'Vendor sections'}>
     {#each tabs as entry}<a href={vendorHref(vendor.hash, {locale, day, tab: entry.key})} aria-current={tab === entry.key ? 'page' : undefined}>{#if entry.key === 'history'}<VendorGlyph kind="history" />{/if}{es ? entry.es : entry.en}</a>{/each}
@@ -59,7 +61,7 @@
       {:else if tab === 'details'}
         <section class="vendor-panel"><p class="vendor-kicker">DESTINY 2 / {vendor.hash}</p><h2>{es ? 'Detalles' : 'Details'}</h2>
           {#if vendor.description}<p class="vendor-description">{vendor.description}</p>{/if}
-          <dl class="vendor-facts"><div><dt>{es ? 'Observado' : 'Observed'}</dt><dd>{date(vendor.observed_at)}</dd></div><div><dt>{es ? 'Estado' : 'Status'}</dt><dd>{vendor.enabled === false ? (es ? 'Deshabilitado en captura' : 'Disabled in capture') : vendor.freshness || (es ? 'No registrado' : 'Not recorded')}</dd></div></dl>
+          <dl class="vendor-facts"><div><dt>{es ? 'Observado' : 'Observed'}</dt><dd>{date(vendor.observed_at)}</dd></div><div><dt>{es ? 'Disponibilidad' : 'Availability'}</dt><dd>{availabilityLabel}</dd></div></dl>
           <h3>{es ? 'Cobertura' : 'Coverage'}</h3><ul class="vendor-coverage">{#each vendor.coverage || [] as source}<li>{source.source} / {source.scope}: {source.vendor_present ? (es ? 'Vendedor observado' : 'Vendor observed') : source.published ? (es ? 'Fuente publicada sin vendedor' : 'Published source without vendor') : (es ? 'Sin captura publicada' : 'No published capture')}</li>{/each}</ul>
           {#if vendor.refreshes?.length}<h3>{es ? 'Fechas declaradas' : 'Declared dates'}</h3><ul class="vendor-coverage">{#each vendor.refreshes as refresh}<li>{date(refresh.at)} · {refresh.source} / {refresh.scope}</li>{/each}</ul>{/if}
         </section>

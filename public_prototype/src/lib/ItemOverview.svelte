@@ -10,7 +10,7 @@
   $: perks = summaryPerks(item);
   $: hasStats = stats.bars.length || stats.metrics.length;
   $: sources = summarySources(item.sources ?? []);
-  $: hasCurrentVendor = (item.sources ?? []).some((source) => source.type === 'observed_vendor' && source.current_cycle);
+  $: hasCurrentVendor = (item.sources ?? []).some((source) => source.type === 'observed_vendor' && source.current_cycle && source.availability?.status === 'available');
   $: hasObservedActivity = (item.sources ?? []).some((source) => source.type === 'observed_activity_reward');
   $: related = relatedComponents(item);
   $: t = locale === 'es' ? {
