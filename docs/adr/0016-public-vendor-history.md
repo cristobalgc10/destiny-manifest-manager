@@ -18,4 +18,4 @@ El Calendario mantiene actividades y resets; el histórico de vendedores se cons
 
 La fecha exacta ausente responde 404 y el historial vacío responde 200. Los errores de servicio se distinguen de una ficha inexistente. Las consultas paginan días en PostgreSQL y cargan solo el vendedor pedido; las definiciones se leen en lotes por captura. La publicación requiere medir y revisar con datos reales antes del despliegue.
 
-Esta decisión amplía la frontera pública de [ADR-0014](0014-public-home-read-contract.md) y sustituye la restricción de histórico privado de vendedores descrita en [ADR-0015](0015-public-discovery-contract.md) y en la [especificación anterior](../superpowers/specs/2026-09-26-public-live-experience-design.md). Conserva ese contexto histórico sin modificar los documentos previos.
+Esta decisión amplía la frontera pública de [ADR-0014](0014-public-home-read-contract.md) y sustituye la restricción de histórico privado de vendedores descrita en [ADR-0015](0015-public-discovery-contract.md) y en la especificación de diseño anterior (ya no incluida en el repositorio).

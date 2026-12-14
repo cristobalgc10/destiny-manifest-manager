@@ -13,4 +13,4 @@
 
 **Coste:** El límite histórico de 0 € ya no rige como requisito fijo para nuevas propuestas. Este ADR no cambia el despliegue actual del mini PC descrito en [ADR-0003](0003-storage-constraints.md). Antes de elegir alojamiento se presentará coste recurrente y política de cargos variables.
 
-**Evidence / references:** [Diseño y criterios de los dos hitos](../superpowers/specs/2026-09-23-admin-portal-and-activities-design.md), [arquitectura actual](../architecture.md), [ADR-0005](0005-atomic-publication.md), [ADR-0007](0007-persisted-import-progress.md).
+**Evidence / references:** [arquitectura actual](../architecture.md), [ADR-0005](0005-atomic-publication.md), [ADR-0007](0007-persisted-import-progress.md).

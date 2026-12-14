@@ -14,7 +14,7 @@
 | [ADR-0008](0008-admin-portal-boundary.md) | Accepted | Portal administrativo separado del trabajador; pantallas del hito 1 implementadas. |
 | [ADR-0009](0009-revision-name-index.md) | Accepted | Índice derivado de nombres por revisión, idioma y presencia histórica. |
 | [ADR-0010](0010-admin-alerts-and-access.md) | Accepted | Sesiones, limitación de intentos y avisos Telegram con token cifrado. |
-| [ADR-0011](0011-separate-vps-for-manifest.md) | Accepted; operativo | PostgreSQL, trabajador y portal en VPS separado; respaldo del corte en portátil y mini PC limpio. |
+| [ADR-0011](0011-separate-vps-for-manifest.md) | Accepted; operativo | PostgreSQL, trabajador y portal en VPS separado. |
 | [ADR-0012](0012-one-shot-bungie-oauth-diagnostic.md) | Accepted | Diagnóstico OAuth administrativo de un solo uso; informe derivado, sin tokens persistentes. |
 | [ADR-0013](0013-live-history-linked-account.md) | Accepted | Captura diaria pública y autenticada, originales privados y cuenta renovable. |
 | [ADR-0014](0014-public-home-read-contract.md) | Accepted | Endpoint de portada con proyección pública y campos permitidos; SvelteKit separado de PostgreSQL. |

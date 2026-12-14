@@ -1,8 +1,8 @@
 # Arquitectura actual
 
-**Despliegue operativo:** PostgreSQL, trabajador del Manifest, capturador diario y portal Django corren en el VPS de datos `<data-vps>`. PostgreSQL no publica puerto; el portal escucha en `127.0.0.1:8097`. SvelteKit corre en el VPS web `<web-vps>`; Plesk sirve HTTPS y reenvía `/admin/` y `/api/public/` al portal por un túnel SSH restringido. Hay copia diaria externa de base y originales con verificación en el VPS web; el respaldo histórico del corte está en el portátil. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md), [cambio de VPS](operations/2026-09-24-vps-cutover.md), [capturador y respaldo](operations/2026-09-25-live-capture-rollout.md) y [release público](operations/2026-09-26-public-site-release.md).
+**Despliegue:** PostgreSQL, trabajador del Manifest, capturador diario y portal Django se ejecutan con Docker Compose. PostgreSQL no publica puerto; el portal escucha solo en `127.0.0.1:8097`. La web SvelteKit se sirve aparte y consume `/api/public/` del portal. Consulta [ADR-0011](adr/0011-separate-vps-for-manifest.md).
 
-**IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal Django 5.2 consulta y administra el gestor y ofrece una API pública de solo lectura; trabajadores separados procesan el Manifest y capturan datos vivos tras cada reset. La web pública SvelteKit consume esa API desde el VPS web. Las fichas de vendedores muestran inventario e historial de ofertas observadas.
+**IMPLEMENTADO:** Python 3.11, PostgreSQL 17 y Docker Compose. El Manifest Manager conserva originales, revisiones e historial; el portal Django 5.2 consulta y administra el gestor y ofrece una API pública de solo lectura; trabajadores separados procesan el Manifest y capturan datos vivos tras cada reset. La web pública SvelteKit consume esa API. Las fichas de vendedores muestran inventario e historial de ofertas observadas.
 
 ```mermaid
 flowchart LR
@@ -16,8 +16,6 @@ flowchart LR
   P --> D
   M --> F[(Originales por fuente e idioma)]
   L --> F
-  D --> C[Copia externa verificada]
-  F --> C
 ```
 
 | Componente | Responsabilidad implementada |
@@ -48,4 +46,4 @@ El portal usa plantillas renderizadas en servidor, sesión Django y CSRF. Su rol
 
 ## Infraestructura y límites
 
-Compose monta el mismo directorio del VPS de datos para PostgreSQL y originales; el portal solo lee los originales del Manifest. Una avería de ese disco puede afectar a ambos, por lo que el respaldo diario se guarda y verifica en el VPS web. El acceso administrativo usa HTTPS, proxy con cabeceras sobrescritas, host y origen CSRF explícitos. PostgreSQL no está expuesto públicamente. `/api/public/` y SvelteKit están desplegados; las listas de campos públicos se rigen por [ADR-0014](adr/0014-public-home-read-contract.md), [ADR-0015](adr/0015-public-discovery-contract.md) y [ADR-0016](adr/0016-public-vendor-history.md). El segundo factor sigue diferido por decisión del usuario.
+Compose monta el mismo directorio de datos para PostgreSQL y originales; el portal solo lee los originales del Manifest. Una avería de ese disco puede afectar a ambos, por lo que conviene mantener copias externas. El acceso administrativo usa HTTPS, proxy con cabeceras sobrescritas, host y origen CSRF explícitos. PostgreSQL no está expuesto públicamente. `/api/public/` y SvelteKit están desplegados; las listas de campos públicos se rigen por [ADR-0014](adr/0014-public-home-read-contract.md), [ADR-0015](adr/0015-public-discovery-contract.md) y [ADR-0016](adr/0016-public-vendor-history.md). El segundo factor sigue diferido por decisión del usuario.

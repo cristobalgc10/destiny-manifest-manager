@@ -1,6 +1,6 @@
 # Fuentes para actividades, resets y vendedores
 
-**Estado:** investigación y primera captura operativa, 25-09-2026. Complementa la [matriz de respuestas públicas](2026-09-24-live-source-coverage.md) y la [prueba OAuth de tres clases](2026-09-25-bungie-oauth-diagnostic.md). El [capturador definitivo](../operations/2026-09-25-live-capture-rollout.md) ya usa las cuatro fuentes prioritarias y conserva originales y vistas derivadas.
+**Estado:** investigación y primera captura operativa, 25-09-2026. Complementa la [matriz de respuestas públicas](2026-09-24-live-source-coverage.md) y la [prueba OAuth de tres clases](2026-09-25-bungie-oauth-diagnostic.md). El capturador definitivo ya usa las cuatro fuentes prioritarias y conserva originales y vistas derivadas.
 
 **Referencia primaria:** [índice oficial de la Bungie.Net API](https://bungie-net.github.io/multi/index.html). Agrupa endpoints y esquemas; cada campo propuesto debe verificarse después en la respuesta real y en el alcance de autorización correspondiente.
 
