@@ -128,3 +128,15 @@ test('observed vendor links retain their historical day and language', () => {
     '/vendors/7?day=2026-09-27&lang=es');
   assert.equal(sourceHref({ url: '/activities/8' }, 'en'), '/activities/8?lang=en');
 });
+
+import { sourcePresentation as presentSource } from '../src/lib/item-detail.js';
+
+test('vendor sources reported unavailable are not presented as observed offers', () => {
+  const source = { type: 'observed_vendor', availability: { status: 'unavailable' } };
+  assert.equal(presentSource({ ...source, current_cycle: true }, 'es'), 'No disponible en este vendedor');
+  assert.equal(presentSource({ ...source, current_cycle: false }, 'es'), 'No disponible en este vendedor en esa captura');
+  assert.equal(presentSource({ ...source, current_cycle: true }, 'en'), 'Unavailable from this vendor');
+  assert.equal(presentSource({ ...source, current_cycle: false }, 'en'), 'Unavailable from this vendor in that capture');
+  assert.equal(presentSource({ type: 'observed_vendor', current_cycle: true, availability: { status: 'available' } }, 'en'), 'Offer observed now');
+  assert.equal(presentSource({ type: 'observed_vendor', current_cycle: false }, 'es'), 'Oferta observada anteriormente');
+});

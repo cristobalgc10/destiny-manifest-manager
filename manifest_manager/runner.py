@@ -13,7 +13,7 @@ from .store import Store
 
 
 def reserve_bytes(store: Store, data_dir: Path) -> int:
-    minimum = int(float(os.getenv("MIN_FREE_GB", "25")) * 1024**3)
+    minimum = int(float(os.getenv("MIN_FREE_GB", "15")) * 1024**3)
     current = store.current_capture_id()
     previous = sum(row["size_bytes"] for row in store.capture_sources(current)) if current else 0
     return max(minimum, previous * 3)

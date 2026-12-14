@@ -10,7 +10,7 @@ from psycopg import sql
 
 CATALOG = (
     "capture", "capture_source", "revision", "presence", "change_event",
-    "catalog_pointer", "import_run", "import_phase", "definition_search",
+    "catalog_pointer", "import_run", "import_phase", "definition_search", "public_item_catalog",
 )
 AUTH_READ = (
     "auth_user", "auth_group", "auth_permission", "auth_user_groups",

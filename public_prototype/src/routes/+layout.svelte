@@ -26,7 +26,7 @@
       <a class:current={path.startsWith('/activities')} href={`/activities?lang=${locale}`}>{labels.activities}</a>
       <a class:current={path.startsWith('/vendors')} href={`/vendors?lang=${locale}`}>{labels.vendors}</a>
       <a class:current={path.startsWith('/calendar')} href={`/calendar?lang=${locale}`}>{labels.calendar}</a>
-      <a class:current={path.startsWith('/items') || (path === '/search' && $page.url.searchParams.get('kind') === 'item')} href={`/search?kind=item&lang=${locale}`}>{labels.items}</a>
+      <a class:current={path.startsWith('/items') || (path === '/search' && $page.url.searchParams.get('kind') === 'item')} href={`/items?lang=${locale}`}>{labels.items}</a>
     </nav>
     <form action="/search" method="GET" role="search" class="public-header-search"><input type="hidden" name="lang" value={locale} /><span aria-hidden="true">⌕</span><input type="search" name="q" minlength="2" maxlength="120" placeholder={labels.search} aria-label={labels.search} /></form>
     <nav class="public-language" aria-label={labels.language}><a class:selected={locale === 'es'} href={languageHref('es', $page.url)}>ES</a><span>/</span><a class:selected={locale === 'en'} href={languageHref('en', $page.url)}>EN</a></nav>

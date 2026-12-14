@@ -4,6 +4,7 @@ from admin_portal.operations.bungie_oauth import connect_page, callback_page, re
 from admin_portal.operations.public_home_view import public_home_view
 from admin_portal.operations.public_detail_view import public_detail_view, public_directory_view, public_vendor_history_view
 from admin_portal.operations.public_search_view import public_search_view
+from admin_portal.operations.public_item_catalog_view import public_item_catalog_view
 from admin_portal.operations.public_item_view import (public_item_view, public_item_raw_view,
                                                        public_item_history_view, public_item_compare_view)
 from admin_portal.operations.public_calendar_view import public_calendar_view
@@ -18,6 +19,7 @@ from admin_portal.operations.views import (
 urlpatterns = [
     path("api/public/home/", public_home_view, name="public_home"),
     path("api/public/search/", public_search_view, name="public_search"),
+    path("api/public/items/", public_item_catalog_view, name="public_item_catalog"),
     path("api/public/items/<str:hash>/", public_item_view, name="public_item"),
     path("api/public/items/<str:hash>/raw/", public_item_raw_view, name="public_item_raw"),
     path("api/public/items/<str:hash>/history/", public_item_history_view, name="public_item_history"),

@@ -6,13 +6,13 @@ import json
 import os
 import re
 import urllib.request
-from datetime import timedelta
+from datetime import date, timedelta
 
 from cryptography.fernet import Fernet
 from django.db import transaction
 from django.utils import timezone
 
-from .models import NotificationDelivery, TelegramSettings
+from .models import LiveObservation, NotificationDelivery, TelegramSettings
 
 
 TOKEN_PATTERN = re.compile(r"[0-9]+:[A-Za-z0-9_-]+\Z")
@@ -71,6 +71,24 @@ def send_test_message() -> bool:
         return False
 
 
+def _cancel_obsolete_live_alert(event: NotificationDelivery) -> bool:
+    parts = event.event_key.split(":")
+    if len(parts) != 4 or parts[0] != "live.pending":
+        return False
+    try:
+        day = date.fromisoformat(parts[1])
+    except ValueError:
+        return False
+    if not LiveObservation.objects.filter(
+        cycle__reset_day=day, source=parts[2], scope_key=parts[3], status="published",
+    ).exists():
+        return False
+    event.status = "cancelled"
+    event.next_attempt_at = None
+    event.save(update_fields=["status", "next_attempt_at"])
+    return True
+
+
 def notify(event_key: str, message: str, kind: str) -> bool:
     if kind not in SWITCHES or len(event_key) > 200:
         raise ValueError("Aviso desconocido")
@@ -81,7 +99,11 @@ def notify(event_key: str, message: str, kind: str) -> bool:
         event, _ = NotificationDelivery.objects.select_for_update().get_or_create(
             pk=event_key, defaults={"message": message[:4096], "kind": kind},
         )
-        if event.status == "sent" or event.attempts >= 3:
+        if event.status in ("sent", "cancelled") or event.attempts >= 3:
+            return False
+        if _cancel_obsolete_live_alert(event):
+            return False
+        if event.kind not in SWITCHES or not getattr(config, SWITCHES[event.kind]):
             return False
         if event.next_attempt_at and event.next_attempt_at > timezone.now():
             return False

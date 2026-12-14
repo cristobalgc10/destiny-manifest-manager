@@ -7,6 +7,7 @@ from manifest_manager.store import Store
 
 from .catalog import _database_url
 from .public_item import load_related, project_item_definition
+from .public_home import safe_media
 
 ITEM_TYPE = "DestinyInventoryItemDefinition"
 PAGE_SIZE = 20
@@ -118,6 +119,39 @@ def _stat_values(body: dict) -> dict[str, object]:
             if isinstance(entry, dict)}
 
 
+def _preview_items(body: dict) -> dict[str, dict]:
+    items = {}
+    for category in (body.get("preview") or {}).get("derivedItemCategories") or []:
+        if not isinstance(category, dict):
+            continue
+        for item in category.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            key = item.get("itemHash")
+            if isinstance(key, int) and not isinstance(key, bool) and 0 < key <= 4294967295:
+                items.setdefault(str(key), item)
+    return items
+
+
+def _preview_changes(old: dict | None, new: dict | None) -> tuple[dict, dict]:
+    if old is None or new is None:
+        return {}, {}
+    before, after = _preview_items(old), _preview_items(new)
+    return ({key: item for key, item in before.items() if key not in after},
+            {key: item for key, item in after.items() if key not in before})
+
+
+def _preview_labels(items: dict, definitions: dict) -> list[dict]:
+    result = []
+    for key, item in items.items():
+        definition = definitions.get((ITEM_TYPE, key))
+        display = (definition or {}).get("displayProperties") or {}
+        result.append({"hash": key, "name": display.get("name") or item.get("itemName") or key,
+                       "icon": safe_media(display.get("icon")) or safe_media(item.get("iconPath")),
+                       "unresolved": definition is None})
+    return result
+
+
 def compare_definitions(hash: str, old_capture: int, new_capture: int,
                         old: dict | None, new: dict | None,
                         old_related: dict, new_related: dict,
@@ -127,6 +161,14 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
     related_summary = []
     unresolved = []
     refs = _references(old or {}) | _references(new or {}) | old_related.keys() | new_related.keys()
+    removed, added = _preview_changes(old, new)
+    # Labels alone are not indirect dependencies. Keep real socket/plug-set references.
+    dependencies = _references(old or {}) | _references(new or {})
+    for body, definitions in ((old, old_related), (new, new_related)):
+        for address in _references(body or {}):
+            if address[0] == "DestinyPlugSetDefinition":
+                dependencies.update(plug_set_option_refs(definitions.get(address) or {}))
+    refs -= {(ITEM_TYPE, key) for key in removed.keys() | added.keys()} - dependencies
     for kind, key in sorted(refs):
         for capture, body, definitions in ((old_capture, old, old_related),
                                            (new_capture, new, new_related)):
@@ -190,7 +232,9 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
                "stats": stats,
                "sockets": sockets,
                "perks": {"old": old_perks, "new": new_perks} if old_perks != new_perks else None,
-               "related": related_summary}
+               "related": related_summary,
+               "preview_items": {"added": _preview_labels(added, new_related),
+                                 "removed": _preview_labels(removed, old_related)}}
     result = {"schema_version": 1, "hash": hash, "old_capture": old_capture,
               "new_capture": new_capture, "old_present": old is not None,
               "new_present": new is not None, "summary": summary,
@@ -222,8 +266,11 @@ def compare_item_captures(hash: str, locale: str, old_capture: int,
             return None
         old_body = old_row["body"] if old_row else None
         new_body = new_row["body"] if new_row else None
-        old_related = load_related(store, locale, old_capture, old_body) if old_body else {}
-        new_related = load_related(store, locale, new_capture, new_body) if new_body else {}
+        removed, added = _preview_changes(old_body, new_body)
+        old_related = load_related(store, locale, old_capture, old_body,
+                                   extra_references=((ITEM_TYPE, key) for key in removed)) if old_body is not None else {}
+        new_related = load_related(store, locale, new_capture, new_body,
+                                   extra_references=((ITEM_TYPE, key) for key in added)) if new_body is not None else {}
         result = compare_definitions(hash, old_capture, new_capture, old_body, new_body,
                                      old_related, new_related, include_technical)
         result["locale"] = locale

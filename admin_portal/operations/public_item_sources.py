@@ -6,11 +6,12 @@ import json
 from datetime import date, datetime
 from datetime import timedelta
 
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 from .live_capture import reset_day
 from .models import LiveActivity, LiveObservation, LiveSale, LiveVendor
 from .public_home import _manifest_label
+from .public_vendor_availability import vendor_availability
 
 
 def direct_reward_item(rewards: object, item_hash: str) -> bool:
@@ -66,7 +67,8 @@ def project_item_sources(sales: list[dict], catalogs: list[dict], activities: li
                        "quantity": sale["quantity"], "costs": sale["costs"],
                        "class_variants": sale["class_variants"], "reset_day": sale["reset_day"],
                        "observed_at": sale["observed_at"],
-                       "manifest_capture_id": sale["manifest_capture_id"]})
+                       "manifest_capture_id": sale["manifest_capture_id"],
+                       "availability": sale.get("availability", {"status": "unknown"})})
     for catalog in catalogs:
         result.append({"type": "manifest_vendor_catalog", "certainty": "possible",
                        "vendor_hash": catalog["vendor_hash"], "name": catalog["name"],
@@ -117,7 +119,20 @@ def _sale_candidates(store, item_hash: str, locale: str, now: datetime) -> list[
                            "scope": scope, "reset_day": observation.cycle.reset_day.isoformat(),
                            "observed_at": observation.published_at.isoformat(),
                            "manifest_capture_id": observation.manifest_capture_id})
-    return latest_vendor_sales(candidates)
+    candidates = latest_vendor_sales(candidates)
+    if candidates:
+        vendor_hashes = {sale['vendor_hash'] for sale in candidates}
+        days = {date.fromisoformat(sale['reset_day']) for sale in candidates}
+        observations = list(LiveObservation.objects.filter(status='published', cycle__reset_day__in=days)
+                            .filter(Q(source='vendors', scope_key='public') |
+                                    Q(source='character_vendors', scope_key__in=[f'class_{i}' for i in range(3)]))
+                            .select_related('cycle').prefetch_related(Prefetch('vendors',
+                                queryset=LiveVendor.objects.filter(vendor_hash__in=vendor_hashes))))
+        availability = {(vendor_hash, day): vendor_availability(observations, vendor_hash, day)
+                        for vendor_hash in vendor_hashes for day in days}
+        for sale in candidates:
+            sale['availability'] = availability[(sale['vendor_hash'], date.fromisoformat(sale['reset_day']))]
+    return candidates
 
 
 def _catalog_candidates(store, item_hash: str, locale: str, capture_id: int) -> list[dict]:

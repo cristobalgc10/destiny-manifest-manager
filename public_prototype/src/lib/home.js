@@ -54,7 +54,7 @@ function weekendWindow(now) {
 
 export function selectHome(data, now, filters = { period: 'Todo', mode: 'all' }) {
   const vendors = data?.vendors ?? [];
-  const available = vendors.filter((vendor) => vendor.enabled === true && vendor.sales?.length);
+  const available = vendors.filter((vendor) => vendor.enabled === true && vendor.availability?.status !== 'unavailable' && vendor.sales?.length);
   const xur = available.find((vendor) => vendor.hash === WEEKEND_XUR && observationCurrent(vendor, data, now) &&
     vendor.sales.some((sale) => observationCurrent(sale, data, now)));
   const ranked = [...available].sort((a, b) => {
