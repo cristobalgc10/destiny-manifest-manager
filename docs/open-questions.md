@@ -17,6 +17,7 @@
 | **IMPLEMENTADO, brecha de control** | `Store.initialize()` puede esperar a una publicación en curso. | `CREATE INDEX IF NOT EXISTS` pide su bloqueo aunque el índice exista, y varios son de `presence` y `change_event`. Reproducido en una réplica. Los índices de `revision` lo evitan porque antes comprueban si existen. |
 | **PENDIENTE EDITORIAL** | Criterio para destacar eventos temporales como Estandarte de Hierro. | Revisar evidencia en el reset semanal; no mostrar un evento como vigente solo por aparecer en una referencia visual. |
 | **Implementación histórica, no actual** | Clean/Hexagonal/DDD, Pydantic, SQLAlchemy async, Alembic, SQLite in-memory como persistencia de pruebas, Telegram/Discord. | El repositorio usa módulos síncronos, `psycopg` y PostgreSQL de prueba. SQLite es formato Bungie y base de fixtures. |
+| **DESCARTADO** | Recuperar versiones del Manifest anteriores a la primera captura propia. | Bungie solo sirve la versión vigente y las copias de Wayback cubren casi solo `en`. [Investigación](research/2026-12-14-manifest-backfill-feasibility.md). |
 | **DESCARTADO** | Deduplicación de contenido entre idiomas. | Experimento histórico comunicado: ahorro aproximado 7,36 %; no consta artefacto reproducible. [ADR-0002](adr/0002-no-cross-locale-deduplication.md). |
 
 La primera captura `es`/`en` es histórica. La decisión vigente, ya implementada, incluye todos los idiomas anunciados por Bungie; no queda decisión abierta sobre limitar idiomas.

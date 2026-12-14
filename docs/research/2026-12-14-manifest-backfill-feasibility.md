@@ -1,6 +1,6 @@
 # Viabilidad de recuperar versiones antiguas del Manifest
 
-**Estado:** investigación, 14-12-2026. Ningún cambio de código. Propuesta abierta: completar el archivo con versiones del Manifest anteriores a la primera captura del proyecto.
+**Estado:** investigación, 14-12-2026. **DESCARTADO** el mismo día: sin originales de Bungie de la mayoría de versiones en los 13 idiomas, no se recuperan versiones anteriores a la primera captura propia (opción D). El documento queda como evidencia por si aparece una fuente nueva.
 
 ## Conclusión comprobable
 
@@ -37,7 +37,7 @@ No es posible reconstruir el histórico completo en los 13 idiomas. Bungie solo 
 | C. **Aportaciones de la comunidad** encima de A, marcadas como no verificables | Puede cubrir huecos y otros idiomas | Moderado: no se pueden autenticar; hay que moderarlas |
 | D. **No recuperar**: dar por hecho que el archivo empieza en la primera captura propia | Ninguno | Ninguno |
 
-Recomendación: empezar por **A**, que es barata, no toca el modelo publicado y deja medir el interés real. B y C se deciden después, con datos.
+Decisión: **D**. El archivo empieza en la primera captura propia. Revisar solo si aparece una fuente con originales de Bungie en todos los idiomas.
 
 ## Reproducir
 
