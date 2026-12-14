@@ -47,12 +47,24 @@ def _body(get_definition, capture_id, locale, table, key):
 
 def definition_reader(store, rows, locale, vendor_hash):
     """Resolve required Manifest definitions in bounded queries per capture."""
-    cache = {}
+    return definitions_for_vendors(store, rows, locale, [vendor_hash])
+
+
+def definitions_for_vendors(store, rows, locale, vendor_hashes, cache=None):
+    """Resolve the definitions of several vendors at once: one query per table and capture.
+
+    Pass the same ``cache`` dict across calls (for example, every day of a month) to skip
+    definitions that were already loaded, or already known to be missing."""
+    wanted = {str(value) for value in vendor_hashes}
+    cache = {} if cache is None else cache
+    looked_up = cache.setdefault('__looked_up__', set())
 
     def fetch(capture, table, keys):
-        keys = sorted({str(key) for key in keys if key is not None})
+        keys = sorted({str(key) for key in keys if key is not None
+                       and (capture, locale, table, str(key)) not in looked_up})
         if not capture or not keys:
             return
+        looked_up.update((capture, locale, table, key) for key in keys)
         records = store.connection.execute(
             """SELECT p.key, r.body FROM presence p JOIN revision r ON r.id=p.revision_id
                WHERE p.locale=%s AND p.type=%s AND p.key=ANY(%s)
@@ -66,17 +78,20 @@ def definition_reader(store, rows, locale, vendor_hash):
         if row.status == 'published' and (row.source, row.scope_key) in VENDOR_SOURCES:
             by_capture[row.manifest_capture_id].append(row)
     for capture, group in by_capture.items():
-        fetch(capture, 'DestinyVendorDefinition', [vendor_hash])
+        fetch(capture, 'DestinyVendorDefinition', wanted)
         item_keys = set()
         destination_keys = set()
-        body = cache.get((capture, locale, 'DestinyVendorDefinition', vendor_hash), {}).get('body', {})
-        locations = body.get('locations') or []
-        if isinstance(body.get('factionHash'), int) and body['factionHash'] > 0:
-            fetch(capture, 'DestinyFactionDefinition', [body['factionHash']])
+        faction_keys = set()
+        for vendor_hash in wanted:
+            body = cache.get((capture, locale, 'DestinyVendorDefinition', vendor_hash), {}).get('body', {})
+            if isinstance(body.get('factionHash'), int) and body['factionHash'] > 0:
+                faction_keys.add(body['factionHash'])
         for row in group:
             for vendor in row.vendors.all():
-                if vendor.vendor_hash != vendor_hash:
+                if vendor.vendor_hash not in wanted:
                     continue
+                body = cache.get((capture, locale, 'DestinyVendorDefinition', vendor.vendor_hash), {}).get('body', {})
+                locations = body.get('locations') or []
                 index = vendor.location_index
                 if isinstance(index, int) and 0 <= index < len(locations):
                     place = locations[index]
@@ -86,6 +101,7 @@ def definition_reader(store, rows, locale, vendor_hash):
                     item_keys.add(sale.item_hash)
                     item_keys.update(cost['itemHash'] for cost in sale.costs if isinstance(cost, dict)
                                      and isinstance(cost.get('itemHash'), int))
+        fetch(capture, 'DestinyFactionDefinition', faction_keys)
         fetch(capture, 'DestinyInventoryItemDefinition', item_keys)
         fetch(capture, 'DestinyDestinationDefinition', destination_keys)
     store.connection.commit()
