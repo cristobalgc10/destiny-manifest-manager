@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
 
 - Weapon and armor catalog at `/items` (`/api/public/items/`) with filters by type, rarity, damage and slot, sorting, and a server-side render test suite.
