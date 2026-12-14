@@ -33,5 +33,5 @@
     <nav class="public-language" aria-label={labels.language}><a class:selected={locale === 'es'} href={languageHref('es', $page.url)}>ES</a><span>/</span><a class:selected={locale === 'en'} href={languageHref('en', $page.url)}>EN</a></nav>
   </header>
   <slot />
-  <footer class="public-footer"><span>UNIVERSO DESTINY · © 2026</span><span>{locale === 'es' ? 'Datos observados y Bungie Manifest' : 'Observed data and Bungie Manifest'}</span><span>{locale === 'es' ? 'Proyecto independiente. No afiliado a Bungie.' : 'Independent project. Not affiliated with Bungie.'}</span><a href="https://github.com/cristobalgc10/destiny-manifest-manager" rel="noopener">{locale === 'es' ? 'Código en GitHub' : 'Source on GitHub'}</a></footer>
+  <footer class="public-footer"><span>UNIVERSO DESTINY · © 2026</span><span>{locale === 'es' ? 'Datos observados y Bungie Manifest' : 'Observed data and Bungie Manifest'}</span><span>{locale === 'es' ? 'Proyecto independiente. No afiliado a Bungie.' : 'Independent project. Not affiliated with Bungie.'}</span><a href={`/developers?lang=${locale}`}>{locale === 'es' ? 'Desarrolladores' : 'Developers'}</a><a href="https://github.com/cristobalgc10/destiny-manifest-manager" rel="noopener">{locale === 'es' ? 'Código en GitHub' : 'Source on GitHub'}</a></footer>
 </div>

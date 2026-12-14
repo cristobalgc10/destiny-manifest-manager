@@ -160,6 +160,14 @@ Read-only, anonymous, `GET` only, served by the Django portal under `/api/public
 
 The `/admin/` routes are the authenticated administration portal and are not part of the public API. Contracts and the allowed-field lists are recorded in [ADR-0014](docs/adr/0014-public-home-read-contract.md), [ADR-0015](docs/adr/0015-public-discovery-contract.md), [ADR-0016](docs/adr/0016-public-vendor-history.md) and [ADR-0018](docs/adr/0018-public-item-detail.md).
 
+## Public API and open data
+
+- **OpenAPI 3.1:** `GET /api/public/openapi.json` describes every public endpoint (parameters, limits, status codes). A test fails if a route and the document drift apart. The site renders it at `/developers`.
+- **CORS:** any origin may `GET`/`HEAD` under `/api/public/` (no credentials).
+- **Open data:** the live worker runs `python manage.py export_open_data` once a day after the daily capture succeeds (failures are logged and never stop the capture; retried hourly). It writes to `DATA_DIR/exports/`: `vendor-history-YYYY-MM.json.gz` (observed vendor sales per reset day; the current and previous month are regenerated, older ones only if missing), `manifest-changes-<capture_id>.json.gz` (item changes of each real Manifest update) and `index.json` (name, size, SHA-256, schema version). Names are in English. Files are served by the portal, which mounts `/data` read-only, at `/api/public/exports/` (index) and `/api/public/exports/<name>`.
+- **Atom feeds:** `/feeds/changes.xml`, `/feeds/xur.xml` and `/feeds/vendors/<hash>.xml` (last 30 entries, `?lang=en` for English).
+- **Etiquette and license:** cache responses, avoid bursts, send a descriptive `User-Agent`. Destiny content is (c) Bungie, Inc.; derived data is offered as-is.
+
 ## Running the tests
 
 Manager and portal (needs Docker; starts a throwaway PostgreSQL):

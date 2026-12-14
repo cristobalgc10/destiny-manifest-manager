@@ -7,6 +7,7 @@ from django.db import transaction
 from .live_capture import reset_day, run_cycle
 from .models import LiveCaptureRequest, LiveCaptureSchedule, LiveObservation, NotificationDelivery
 from .notifications import notify
+from .open_data import export_after_capture
 
 
 PENDING_REASONS = {
@@ -77,3 +78,4 @@ def tick(instant: datetime | None = None) -> None:
     if start <= instant < deadline:
         _alert_pending(day, instant)
         _alert_recovered(day)
+        export_after_capture(day, instant)

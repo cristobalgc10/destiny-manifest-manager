@@ -10,7 +10,7 @@ from contextlib import contextmanager
 import logging
 import os
 
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from manifest_manager.store import Store
 
 from .catalog import _database_url
@@ -56,17 +56,39 @@ def _is_timeout(exc: BaseException) -> bool:
     return isinstance(exc, errors.QueryCanceled)
 
 
+CORS_HEADERS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "Content-Disposition, X-Manifest-Capture, X-Manifest-Locale",
+}
+PREFLIGHT_HEADERS = {
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers": "Accept, Content-Type",
+    "Access-Control-Max-Age": "86400",
+}
+
+
 class PublicGuardMiddleware:
-    """Public routes: 400 on control characters in parameters, 503 on DB timeout."""
+    """Public routes: open GET CORS, 400 on control characters in parameters, 503 on DB timeout.
+
+    CORS is anonymous only (`*`, no credentials) and never covers /admin/."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path.startswith(PUBLIC_PREFIX) and any(
-                has_control_chars(key, *values) for key, values in request.GET.lists()):
-            return JsonResponse({"error": "invalid_input"}, status=400)
-        return self.get_response(request)
+        if not request.path.startswith(PUBLIC_PREFIX):
+            return self.get_response(request)
+        if request.method == "OPTIONS":
+            response = HttpResponse(status=204)
+            for name, value in PREFLIGHT_HEADERS.items():
+                response[name] = value
+        elif any(has_control_chars(key, *values) for key, values in request.GET.lists()):
+            response = JsonResponse({"error": "invalid_input"}, status=400)
+        else:
+            response = self.get_response(request)
+        for name, value in CORS_HEADERS.items():
+            response[name] = value
+        return response
 
     def process_exception(self, request, exception):
         if request.path.startswith(PUBLIC_PREFIX) and _is_timeout(exception):

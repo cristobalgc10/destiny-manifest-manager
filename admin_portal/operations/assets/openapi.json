@@ -1,0 +1,2793 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Universo Destiny public API",
+  "version": "1.0.0",
+  "summary": "Read-only Destiny 2 Manifest archive and daily vendor/activity observations.",
+  "description": "Anonymous, read-only, GET only. Responses are JSON and cached for 60 seconds unless stated. Destiny content and imagery are (c) Bungie, Inc.; derived data is offered as-is. Be gentle: cache, avoid bursts and identify your client with a descriptive User-Agent.",
+  "license": {
+   "name": "MIT (code); Destiny content (c) Bungie",
+   "url": "https://github.com/cristobalgc10/destiny-manifest-manager/blob/main/LICENSE"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://db.universodestiny.com",
+   "description": "Production"
+  }
+ ],
+ "tags": [
+  {
+   "name": "Live"
+  },
+  {
+   "name": "Items"
+  },
+  {
+   "name": "Changes"
+  },
+  {
+   "name": "Search"
+  },
+  {
+   "name": "Discovery"
+  },
+  {
+   "name": "Open data"
+  },
+  {
+   "name": "Meta"
+  }
+ ],
+ "paths": {
+  "/api/public/home/": {
+   "get": {
+    "operationId": "getHome",
+    "summary": "Home projection",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Home"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "Latest observed activities and editorial vendors."
+   }
+  },
+  "/api/public/search/": {
+   "get": {
+    "operationId": "search",
+    "summary": "Search definitions by name or hash",
+    "tags": [
+     "Search"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "minLength": 2,
+       "maxLength": 120
+      },
+      "description": "Name fragment (2-120 chars) or a decimal hash up to 20 digits.",
+      "required": true
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "",
+        "item",
+        "activity",
+        "vendor"
+       ]
+      },
+      "description": "Restrict to one kind."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Search"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "At most 30 results. Invalid filters or query return 400."
+   }
+  },
+  "/api/public/items/": {
+   "get": {
+    "operationId": "listItems",
+    "summary": "Weapon and armor catalog",
+    "tags": [
+     "Items"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "weapons",
+        "armor"
+       ],
+       "default": "weapons"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "maxLength": 120
+      },
+      "description": "Name fragment or exact hash."
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "name",
+        "name_desc",
+        "rarity"
+       ],
+       "default": "name"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000,
+       "default": 1
+      }
+     },
+     {
+      "name": "subtype",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Item sub-type code (weapons 6-14, 17, 18, 22-25, 31, 33; armor 26-30)."
+     },
+     {
+      "name": "tier",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        2,
+        3,
+        4,
+        5,
+        6
+       ]
+      }
+     },
+     {
+      "name": "damage",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "enum": [
+        0,
+        1,
+        2,
+        3
+       ]
+      }
+     },
+     {
+      "name": "slot",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Inventory bucket hash (weapon or armor slots)."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemCatalog"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/items/{hash}/": {
+   "get": {
+    "operationId": "getItem",
+    "summary": "Adaptive item projection",
+    "tags": [
+     "Items"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Item"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/items/{hash}/raw/": {
+   "get": {
+    "operationId": "getItemRaw",
+    "summary": "Raw Manifest JSON of an item",
+    "tags": [
+     "Items"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "capture",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "description": "Manifest capture id; defaults to the current one."
+     },
+     {
+      "name": "download",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "1"
+       ]
+      },
+      "description": "With 1 the response is sent as an attachment."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Manifest definition JSON.",
+      "headers": {
+       "Cache-Control": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "X-Manifest-Capture": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Capture id served."
+       },
+       "X-Manifest-Locale": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Content-Disposition": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Only with download=1."
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RawDefinition"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/items/{hash}/history/": {
+   "get": {
+    "operationId": "getItemHistory",
+    "summary": "Item history across Manifest captures",
+    "tags": [
+     "Items"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647,
+       "default": 1
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemHistory"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/items/{hash}/compare/": {
+   "get": {
+    "operationId": "compareItem",
+    "summary": "Compare an item between two captures",
+    "tags": [
+     "Items"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "old",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "required": true
+     },
+     {
+      "name": "new",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "description": "Must be greater than old.",
+      "required": true
+     },
+     {
+      "name": "technical",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "0",
+        "1"
+       ],
+       "default": "0"
+      },
+      "description": "1 adds raw field changes."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemComparison"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/changes/": {
+   "get": {
+    "operationId": "listChanges",
+    "summary": "Real Manifest updates",
+    "tags": [
+     "Changes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000,
+       "default": 1
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChangesList"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "20 per page, newest first."
+   }
+  },
+  "/api/public/changes/{capture_id}/": {
+   "get": {
+    "operationId": "getChange",
+    "summary": "Changes of one Manifest update",
+    "tags": [
+     "Changes"
+    ],
+    "parameters": [
+     {
+      "name": "capture_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+$"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000,
+       "default": 1
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "",
+        "added",
+        "modified",
+        "removed",
+        "reappeared"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChangesDetail"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "Item definitions that changed, 50 per page, ordered by hash."
+   }
+  },
+  "/api/public/sitemap/{section}/": {
+   "get": {
+    "operationId": "getSitemap",
+    "summary": "Hash listing for sitemaps",
+    "tags": [
+     "Discovery"
+    ],
+    "parameters": [
+     {
+      "name": "section",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "items",
+        "vendors",
+        "activities",
+        "changes"
+       ]
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000,
+       "default": 1
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Sitemap"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "Up to 40000 entries per page."
+   }
+  },
+  "/api/public/calendar/": {
+   "get": {
+    "operationId": "getCalendar",
+    "summary": "Resets and observed activities for one month",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "name": "month",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}$"
+      },
+      "description": "YYYY-MM; defaults to the current month; at most 12 months ahead."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Calendar"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/activities/": {
+   "get": {
+    "operationId": "listActivities",
+    "summary": "Activity directory",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "$ref": "#/components/parameters/page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Directory"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "12 per page."
+   }
+  },
+  "/api/public/activities/{hash}/": {
+   "get": {
+    "operationId": "getActivity",
+    "summary": "Activity detail",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "$ref": "#/components/parameters/day"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActivityDetail"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    }
+   }
+  },
+  "/api/public/vendors/": {
+   "get": {
+    "operationId": "listVendors",
+    "summary": "Vendor directory",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "$ref": "#/components/parameters/page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Directory"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "12 per page."
+   }
+  },
+  "/api/public/vendors/{hash}/": {
+   "get": {
+    "operationId": "getVendor",
+    "summary": "Vendor inventory for a reset day",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "$ref": "#/components/parameters/day"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VendorDetail"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "Latest observed inventory, or the one for `day`."
+   }
+  },
+  "/api/public/vendors/{hash}/history/": {
+   "get": {
+    "operationId": "getVendorHistory",
+    "summary": "Observed vendor offers by day",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/hash"
+     },
+     {
+      "$ref": "#/components/parameters/lang"
+     },
+     {
+      "$ref": "#/components/parameters/page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=60",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VendorHistory"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "20 days per page, newest first."
+   }
+  },
+  "/api/public/exports/": {
+   "get": {
+    "operationId": "getExportIndex",
+    "summary": "Open data export index",
+    "tags": [
+     "Open data"
+    ],
+    "description": "Lists the gzip JSON files produced daily. 404 until the first export has run.",
+    "responses": {
+     "200": {
+      "description": "Index",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=3600",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExportIndex"
+        }
+       }
+      }
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/public/exports/{name}": {
+   "get": {
+    "operationId": "getExportFile",
+    "summary": "Download one export file",
+    "tags": [
+     "Open data"
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^(vendor-history-\\d{4}-(0[1-9]|1[0-2])|manifest-changes-\\d{1,18})\\.json\\.gz$"
+      },
+      "description": "A file name listed in the index."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Gzip-compressed JSON.",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=3600",
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Content-Disposition": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "attachment; filename=..."
+       }
+      },
+      "content": {
+       "application/gzip": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/api/public/openapi.json": {
+   "get": {
+    "operationId": "getOpenApi",
+    "summary": "This OpenAPI document",
+    "tags": [
+     "Meta"
+    ],
+    "responses": {
+     "200": {
+      "description": "OpenAPI 3.1 document.",
+      "headers": {
+       "Cache-Control": {
+        "description": "public, max-age=3600",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "string",
+      "description": "Machine-readable error code",
+      "examples": [
+       "invalid_input"
+      ]
+     }
+    },
+    "required": [
+     "error"
+    ]
+   },
+   "Count": {
+    "type": "object",
+    "properties": {
+     "added": {
+      "type": "integer"
+     },
+     "modified": {
+      "type": "integer"
+     },
+     "removed": {
+      "type": "integer"
+     },
+     "reappeared": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "added",
+     "modified",
+     "removed",
+     "reappeared"
+    ]
+   },
+   "Media": {
+    "type": "string",
+    "description": "Absolute https://www.bungie.net media URL, or an empty string"
+   },
+   "SourceStatus": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "published",
+       "stale",
+       "missing"
+      ]
+     },
+     "observed_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "freshness": {
+      "type": "string"
+     },
+     "current_cycle": {
+      "type": "boolean"
+     },
+     "reset_day": {
+      "type": "string",
+      "format": "date"
+     },
+     "manifest_capture_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "source",
+     "scope",
+     "status",
+     "observed_at",
+     "current_cycle"
+    ]
+   },
+   "Origin": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "public",
+       "account"
+      ]
+     },
+     "class_type": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "observed_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "freshness": {
+      "type": "string"
+     },
+     "manifest_capture_id": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "source",
+     "scope",
+     "observed_at"
+    ]
+   },
+   "Cost": {
+    "type": "object",
+    "properties": {
+     "item_hash": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     }
+    },
+    "required": [
+     "item_hash",
+     "quantity",
+     "name",
+     "icon"
+    ]
+   },
+   "Sale": {
+    "type": "object",
+    "properties": {
+     "index": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "item_hash": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "costs": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Cost"
+      }
+     },
+     "name": {
+      "type": "string"
+     },
+     "name_missing": {
+      "type": "boolean"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "image": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "item_type": {
+      "type": "string"
+     },
+     "item_type_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "tier": {
+      "type": "string"
+     },
+     "tier_type": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "item_class_type": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "category": {
+      "oneOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "key": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "order": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "key",
+         "name",
+         "order"
+        ]
+       }
+      ]
+     },
+     "origins": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Origin"
+      }
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "index",
+     "item_hash",
+     "quantity",
+     "costs",
+     "name",
+     "icon",
+     "origins"
+    ]
+   },
+   "VendorSummary": {
+    "type": "object",
+    "properties": {
+     "hash": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "name_missing": {
+      "type": "boolean"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "image": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "sales": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Sale"
+      }
+     }
+    },
+    "additionalProperties": true,
+    "description": "Vendor card; other allow-listed display fields may be present.",
+    "required": [
+     "hash",
+     "name"
+    ]
+   },
+   "ActivitySummary": {
+    "type": "object",
+    "properties": {
+     "hash": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "name_missing": {
+      "type": "boolean"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "image": {
+      "$ref": "#/components/schemas/Media"
+     }
+    },
+    "additionalProperties": true,
+    "description": "Activity or milestone card; other allow-listed fields (mode, dates, origins) may be present.",
+    "required": [
+     "hash",
+     "name"
+    ]
+   },
+   "Home": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "generated_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "reset_day": {
+      "type": "string",
+      "format": "date"
+     },
+     "counts": {
+      "type": "object",
+      "properties": {
+       "activities": {
+        "type": "integer"
+       },
+       "vendors": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "activities",
+       "vendors"
+      ]
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SourceStatus"
+      }
+     },
+     "activities": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ActivitySummary"
+      }
+     },
+     "vendors": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VendorSummary"
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "generated_at",
+     "reset_day",
+     "counts",
+     "sources",
+     "activities",
+     "vendors"
+    ]
+   },
+   "SearchResult": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "item",
+       "activity",
+       "vendor"
+      ]
+     },
+     "hash": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "url": {
+      "type": "string",
+      "description": "Site-relative path, e.g. /items/123"
+     }
+    },
+    "required": [
+     "kind",
+     "hash",
+     "name",
+     "icon",
+     "url"
+    ]
+   },
+   "Search": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "capture_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SearchResult"
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "capture_id",
+     "results"
+    ]
+   },
+   "Directory": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/VendorSummary"
+        },
+        {
+         "$ref": "#/components/schemas/ActivitySummary"
+        }
+       ]
+      }
+     }
+    },
+    "description": "12 results per page.",
+    "required": [
+     "schema_version",
+     "page",
+     "total",
+     "results"
+    ]
+   },
+   "VendorDetail": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "hash": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "name_missing": {
+      "type": "boolean"
+     },
+     "subtitle": {
+      "type": "string"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "image": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "description": {
+      "type": "string"
+     },
+     "faction": {
+      "oneOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "icon": {
+          "$ref": "#/components/schemas/Media"
+         }
+        },
+        "required": [
+         "name",
+         "description",
+         "icon"
+        ]
+       }
+      ]
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "location_index": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "location": {
+      "type": "string"
+     },
+     "background": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "location_scope": {
+      "type": "string",
+      "enum": [
+       "",
+       "public",
+       "account"
+      ]
+     },
+     "sale_count": {
+      "type": "integer"
+     },
+     "sales": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Sale"
+      }
+     },
+     "source": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "public",
+       "account"
+      ]
+     },
+     "freshness": {
+      "type": "string"
+     },
+     "observed_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "reset_day": {
+      "type": "string",
+      "format": "date"
+     },
+     "requested_day": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date"
+     },
+     "current_cycle": {
+      "type": "boolean"
+     },
+     "manifest_capture_id": {
+      "type": "integer"
+     },
+     "availability": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "coverage": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "source": {
+         "type": "string"
+        },
+        "scope": {
+         "type": "string"
+        },
+        "published": {
+         "type": "boolean"
+        },
+        "vendor_present": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "source",
+        "scope",
+        "published",
+        "vendor_present"
+       ]
+      }
+     },
+     "refreshes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "source": {
+         "type": "string"
+        },
+        "scope": {
+         "type": "string"
+        },
+        "observed_at": {
+         "type": "string",
+         "format": "date-time"
+        }
+       },
+       "required": [
+        "at",
+        "source",
+        "scope",
+        "observed_at"
+       ]
+      }
+     },
+     "next_refresh_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "schema_version",
+     "hash",
+     "name",
+     "sales",
+     "reset_day",
+     "observed_at"
+    ]
+   },
+   "ActivityDetail": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/ActivitySummary"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "schema_version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "schema_version"
+      ]
+     }
+    ]
+   },
+   "VendorHistory": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "hash": {
+      "type": "string"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer",
+      "example": 20
+     },
+     "total": {
+      "type": "integer"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "reset_day": {
+         "type": "string",
+         "format": "date"
+        },
+        "observed_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "sale_count": {
+         "type": "integer"
+        },
+        "enabled": {
+         "type": "boolean"
+        },
+        "location": {
+         "type": "string"
+        },
+        "location_scope": {
+         "type": "string"
+        },
+        "coverage": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "source": {
+            "type": "string"
+           },
+           "scope": {
+            "type": "string"
+           },
+           "published": {
+            "type": "boolean"
+           },
+           "vendor_present": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "source",
+           "scope",
+           "published",
+           "vendor_present"
+          ]
+         }
+        },
+        "availability": {
+         "type": "object",
+         "additionalProperties": true
+        },
+        "sources": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "reset_day",
+        "observed_at",
+        "sale_count",
+        "enabled",
+        "location",
+        "location_scope",
+        "coverage",
+        "availability",
+        "sources"
+       ]
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "hash",
+     "page",
+     "page_size",
+     "total",
+     "results"
+    ]
+   },
+   "Item": {
+    "type": "object",
+    "additionalProperties": true,
+    "required": [
+     "schema_version",
+     "hash",
+     "name",
+     "manifest_capture_id"
+    ],
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "hash": {
+      "type": "string"
+     },
+     "manifest_capture_id": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "flavor_text": {
+      "type": "string"
+     },
+     "redacted": {
+      "type": "boolean"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "image": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "item_type": {
+      "type": "string"
+     },
+     "item_type_code": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "class_type": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "tier": {
+      "type": "string"
+     },
+     "traits": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "stats": {
+      "type": "array",
+      "items": {}
+     },
+     "investment_stats": {
+      "type": "array",
+      "items": {}
+     },
+     "stat_group": {},
+     "perks": {
+      "type": "array",
+      "items": {}
+     },
+     "sockets": {
+      "type": "array",
+      "items": {}
+     },
+     "socket_categories": {
+      "type": "array",
+      "items": {}
+     },
+     "context": {}
+    },
+    "description": "Adaptive item projection built from an allow-list of Manifest fields."
+   },
+   "ItemHistory": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "hash": {
+      "type": "string"
+     },
+     "locale": {
+      "type": "string",
+      "enum": [
+       "es",
+       "en"
+      ]
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer",
+      "example": 20
+     },
+     "total": {
+      "type": "integer"
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "capture_id": {
+         "type": "integer"
+        },
+        "version": {
+         "type": "string"
+        },
+        "detected_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "published_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "added",
+          "modified",
+          "removed",
+          "reappeared",
+          "related_modified",
+          "unchanged"
+         ]
+        },
+        "direct": {
+         "type": "boolean"
+        },
+        "related_count": {
+         "type": "integer"
+        },
+        "present": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "capture_id",
+        "version",
+        "detected_at",
+        "published_at",
+        "kind",
+        "direct",
+        "related_count",
+        "present"
+       ]
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "hash",
+     "locale",
+     "page",
+     "page_size",
+     "total",
+     "events"
+    ]
+   },
+   "ItemComparison": {
+    "type": "object",
+    "additionalProperties": true,
+    "required": [
+     "schema_version",
+     "hash",
+     "old_capture",
+     "new_capture",
+     "summary"
+    ],
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "hash": {
+      "type": "string"
+     },
+     "old_capture": {
+      "type": "integer"
+     },
+     "new_capture": {
+      "type": "integer"
+     },
+     "old_present": {
+      "type": "boolean"
+     },
+     "new_present": {
+      "type": "boolean"
+     },
+     "summary": {
+      "type": "object",
+      "additionalProperties": true
+     },
+     "direct_count": {
+      "type": "integer"
+     },
+     "related_count": {
+      "type": "integer"
+     },
+     "related_changes": {
+      "type": "array",
+      "items": {}
+     },
+     "unresolved_references": {
+      "type": "array",
+      "items": {}
+     },
+     "direct_changes": {
+      "type": "array",
+      "items": {},
+      "description": "Only with technical=1."
+     }
+    }
+   },
+   "CatalogItem": {
+    "type": "object",
+    "properties": {
+     "hash": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "icon": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "image": {
+      "$ref": "#/components/schemas/Media"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "weapons",
+       "armor"
+      ]
+     },
+     "subtype": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "type_name": {
+      "type": "string"
+     },
+     "tier": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "tier_name": {
+      "type": "string"
+     },
+     "class_type": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "damage_type": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "slot": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "hash",
+     "name",
+     "icon",
+     "image",
+     "kind",
+     "subtype",
+     "type_name",
+     "tier",
+     "tier_name",
+     "class_type",
+     "damage_type",
+     "slot"
+    ]
+   },
+   "ItemCatalog": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "capture_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "total": {
+      "type": "integer"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer",
+      "example": 24
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CatalogItem"
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "capture_id",
+     "total",
+     "page",
+     "page_size",
+     "results"
+    ]
+   },
+   "ChangeSummary": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "version": {
+      "type": "string"
+     },
+     "detected_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/Count"
+     },
+     "vendor_counts": {
+      "$ref": "#/components/schemas/Count"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "detected_at",
+     "counts",
+     "vendor_counts"
+    ]
+   },
+   "ChangesList": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer",
+      "example": 20
+     },
+     "total": {
+      "type": "integer"
+     },
+     "archive_started_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "archive_version": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "archive_capture_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ChangeSummary"
+      }
+     }
+    },
+    "description": "Real Manifest updates, newest first. The baseline import and re-imports are excluded.",
+    "required": [
+     "schema_version",
+     "page",
+     "page_size",
+     "total",
+     "archive_started_at",
+     "archive_version",
+     "archive_capture_id",
+     "results"
+    ]
+   },
+   "ChangesDetail": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "capture": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "version": {
+        "type": "string"
+       },
+       "detected_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "baseline": {
+        "type": "boolean"
+       },
+       "reimport": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "version",
+       "detected_at",
+       "baseline",
+       "reimport"
+      ]
+     },
+     "counts": {
+      "$ref": "#/components/schemas/Count"
+     },
+     "vendor_counts": {
+      "$ref": "#/components/schemas/Count"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "",
+       "added",
+       "modified",
+       "removed",
+       "reappeared"
+      ]
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer",
+      "example": 50
+     },
+     "total": {
+      "type": "integer"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "hash": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "added",
+          "modified",
+          "removed",
+          "reappeared"
+         ]
+        },
+        "type": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "icon": {
+         "$ref": "#/components/schemas/Media"
+        },
+        "item_type": {
+         "type": "string"
+        },
+        "tier": {
+         "type": "integer"
+        },
+        "tier_name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "hash",
+        "kind",
+        "type",
+        "name",
+        "icon",
+        "item_type",
+        "tier",
+        "tier_name"
+       ]
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "capture",
+     "counts",
+     "vendor_counts",
+     "kind",
+     "page",
+     "page_size",
+     "total",
+     "results"
+    ]
+   },
+   "Sitemap": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "section": {
+      "type": "string",
+      "enum": [
+       "items",
+       "vendors",
+       "activities",
+       "changes"
+      ]
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer",
+      "example": 40000
+     },
+     "total": {
+      "type": "integer"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "hash": {
+         "type": "string"
+        },
+        "lastmod": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date"
+        }
+       },
+       "required": [
+        "hash",
+        "lastmod"
+       ]
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "section",
+     "page",
+     "page_size",
+     "total",
+     "results"
+    ]
+   },
+   "Calendar": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}$"
+     },
+     "first_month": {
+      "type": "string"
+     },
+     "last_month": {
+      "type": "string"
+     },
+     "days": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "type": "string",
+         "enum": [
+          "observed",
+          "missing",
+          "future"
+         ]
+        },
+        "observed_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "freshness": {
+         "type": "string"
+        },
+        "activities": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "hash": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "observed_at": {
+            "type": "string",
+            "format": "date-time"
+           },
+           "freshness": {
+            "type": "string"
+           },
+           "manifest_capture_id": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "hash",
+           "name",
+           "observed_at",
+           "freshness",
+           "manifest_capture_id"
+          ]
+         }
+        }
+       },
+       "required": [
+        "status",
+        "activities"
+       ]
+      }
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "kind",
+        "at",
+        "day"
+       ],
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "daily_reset",
+          "weekly_reset",
+          "activity_start",
+          "activity_end"
+         ]
+        },
+        "at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "day": {
+         "type": "string",
+         "format": "date"
+        },
+        "hash": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": true
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "month",
+     "first_month",
+     "last_month",
+     "days",
+     "events"
+    ]
+   },
+   "ExportFile": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "size": {
+      "type": "integer"
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "generated_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "schema_version": {
+      "type": "integer"
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "size",
+     "sha256",
+     "generated_at",
+     "schema_version",
+     "description"
+    ]
+   },
+   "ExportIndex": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer"
+     },
+     "generated_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExportFile"
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "generated_at",
+     "files"
+    ]
+   },
+   "RawDefinition": {
+    "type": "object",
+    "additionalProperties": true,
+    "description": "The Manifest definition JSON as stored for the requested capture."
+   }
+  },
+  "parameters": {
+   "lang": {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "type": "string",
+     "enum": [
+      "es",
+      "en"
+     ],
+     "default": "es"
+    },
+    "description": "Content language."
+   },
+   "page": {
+    "name": "page",
+    "in": "query",
+    "schema": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10000,
+     "default": 1
+    }
+   },
+   "day": {
+    "name": "day",
+    "in": "query",
+    "schema": {
+     "type": "string",
+     "format": "date"
+    },
+    "description": "Reset day, YYYY-MM-DD (UTC reset at 17:00)."
+   },
+   "hash": {
+    "name": "hash",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string",
+     "pattern": "^\\d{1,20}$"
+    },
+    "description": "Manifest hash, decimal. Items and vendors accept 0-4294967295; activities up to 20 digits."
+   }
+  },
+  "responses": {
+   "BadRequest": {
+    "description": "Invalid input.",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "NotFound": {
+    "description": "Unknown resource.",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Timeout": {
+    "description": "The database statement timed out; retry later.",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  }
+ }
+}

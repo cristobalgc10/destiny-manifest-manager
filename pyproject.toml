@@ -15,4 +15,4 @@ manifest-manager = "manifest_manager.cli:main"
 include = ["manifest_manager*", "admin_portal*"]
 
 [tool.setuptools.package-data]
-"admin_portal.operations" = ["templates/operations/*.html"]
+"admin_portal.operations" = ["templates/operations/*.html", "assets/*"]

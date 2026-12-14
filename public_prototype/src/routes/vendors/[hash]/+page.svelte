@@ -32,7 +32,7 @@
   }
 </script>
 
-<Seo {locale} path={`/vendors/${vendor?.hash ?? ''}`} title={vendor?.name ?? (es ? 'Vendedor' : 'Vendor')} image={vendor?.background || vendor?.image || vendor?.icon}
+<Seo {locale} path={`/vendors/${vendor?.hash ?? ''}`} feed={vendor?.hash ? { path: `/feeds/vendors/${vendor.hash}.xml`, title: `Universo Destiny · ${vendor.name}` } : null} title={vendor?.name ?? (es ? 'Vendedor' : 'Vendor')} image={vendor?.background || vendor?.image || vendor?.icon}
   description={[vendor?.name, vendor?.subtitle, vendor?.location, es ? 'Inventario de vendedor de Destiny 2 observado, con fecha y origen.' : 'Observed Destiny 2 vendor inventory, with date and source.'].filter(Boolean).join(' · ')} />
 <main class="vendor-page">
   <nav class="vendor-breadcrumb" aria-label={es ? 'Ruta' : 'Breadcrumb'}><a href={`/?lang=${locale}`}>{es ? 'Inicio' : 'Home'}</a><span>/</span><a href={`/vendors?lang=${locale}`}>{es ? 'Vendedores' : 'Vendors'}</a><span>/</span><span>{vendor.name}</span></nav>
