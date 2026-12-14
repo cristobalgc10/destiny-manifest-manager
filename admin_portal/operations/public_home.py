@@ -5,9 +5,8 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from django.db.models import Prefetch
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .live_capture import reset_day
 from .models import LiveActivity, LiveObservation, LiveVendor
 from .public_vendor_availability import vendor_availability
@@ -233,7 +232,7 @@ def project_public_home(observations, now: datetime, locale: str, label, counts=
 
 def build_public_home(now: datetime, locale: str = "es") -> dict:
     observations = _latest_observations()
-    with Store(_database_url()) as store:
+    with public_store() as store:
         cache = {}
 
         def label(capture_id, language, table, key):

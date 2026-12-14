@@ -4,9 +4,8 @@ from datetime import date, datetime
 from collections import defaultdict
 
 from django.db.models import Prefetch
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .live_capture import reset_day
 from .models import LiveObservation, LiveSale, LiveVendor
 from .public_home import _manifest_label, safe_media
@@ -235,6 +234,6 @@ def _manifest_label_from_definition(body, key):
 
 def build_public_vendor(vendor_hash: str, now: datetime, locale: str, day: date | None = None) -> dict | None:
     rows = vendor_rows(vendor_hash, day)
-    with Store(_database_url()) as store:
+    with public_store() as store:
         definition = definition_reader(store, rows, locale, vendor_hash)
         return project_vendor_snapshot(rows, vendor_hash, now, locale, definition, day)

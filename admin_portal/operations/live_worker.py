@@ -12,6 +12,7 @@ from .notifications import notify
 PENDING_REASONS = {
     "insufficient_space": "espacio libre por debajo de la reserva configurada",
     "account_unavailable": "cuenta Bungie no disponible; revisa la vinculación",
+    "database_error": "error de base de datos al publicar; se reintenta con espera creciente",
     "network_error": "fallo de conexión con Bungie",
     "http_error": "Bungie devuelve un error HTTP",
     "bungie_error": "Bungie rechaza la consulta o no ofrece una respuesta válida",

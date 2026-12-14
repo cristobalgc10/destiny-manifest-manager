@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from manifest_manager.diff import field_changes
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .public_item import load_related, project_item_definition
 from .public_home import safe_media
 
@@ -30,7 +29,7 @@ def timeline_rows(rows: list[dict]) -> list[dict]:
 
 
 def build_item_history(hash: str, locale: str, page: int = 1) -> dict | None:
-    with Store(_database_url()) as store:
+    with public_store() as store:
         first = store.connection.execute(
             """SELECT MIN(capture_id) AS id FROM change_event
                WHERE locale=%s AND type=%s AND key=%s""", (locale, ITEM_TYPE, hash)
@@ -247,7 +246,7 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
 
 def compare_item_captures(hash: str, locale: str, old_capture: int,
                           new_capture: int, include_technical: bool = False) -> dict | None:
-    with Store(_database_url()) as store:
+    with public_store() as store:
         metadata = store.connection.execute(
             """SELECT c.id, c.version, c.detected_at, c.published_at,
                  EXISTS(SELECT 1 FROM capture_source s WHERE s.capture_id=c.id AND s.locale=%s) AS has_locale,

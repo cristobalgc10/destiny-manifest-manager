@@ -5,9 +5,8 @@ from __future__ import annotations
 from calendar import monthrange
 from datetime import date, datetime, time, timezone
 
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .models import LiveObservation
 from .public_home import _manifest_label
 
@@ -92,7 +91,7 @@ def build_public_calendar(month: str, locale: str, now: datetime) -> dict:
     latest = base.select_related("cycle").order_by("-cycle__reset_day").first()
     if latest and all(latest.id != row.id for row in observations):
         observations.append(latest)
-    with Store(_database_url()) as store:
+    with public_store() as store:
         def label(capture_id, language, table, key):
             return _manifest_label(store, capture_id, locale, table, key)
         result = project_calendar_month(month, observations, now, label)

@@ -133,7 +133,7 @@ class CatalogViewTests(SimpleTestCase):
         self.assertEqual(build.call_args.args[0], 'es')
 
     def test_invalid_input_is_400_without_touching_the_database(self):
-        with patch('admin_portal.operations.public_item_catalog.Store') as store:
+        with patch('admin_portal.operations.public_db.Store') as store:
             for query in ('lang=fr', 'page=0', 'kind=x', 'tier=9', 'sort=x', 'kind=armor&slot=' + WEAPON_SLOT):
                 response = self.client.get('/api/public/items/?' + query)
                 self.assertEqual(response.status_code, 400, query)
@@ -261,7 +261,7 @@ class CatalogDatabaseTests(TransactionTestCase):
 
     def test_every_request_uses_a_read_only_connection(self):
         self.seed()
-        with patch('admin_portal.operations.public_item_catalog.Store', wraps=Store) as store:
+        with patch('admin_portal.operations.public_db.Store', wraps=Store) as store:
             build_item_catalog('es', {})
         store.assert_called_once()
 
@@ -389,3 +389,68 @@ class BackfillCommandTests(TransactionTestCase):
         for size in (0, 50001, -1):
             with self.assertRaises(CommandError):
                 self.run_command(batch_size=size)
+
+
+class ControlCharacterTests(SimpleTestCase):
+    def test_validate_catalog_rejects_nul_and_control_chars(self):
+        for bad in ('\x00', 'a\x00b', '\x1f', '\n', '\x7f'):
+            with self.assertRaises(ValueError):
+                validate_catalog('es', {'q': bad})
+        with self.assertRaises(ValueError):
+            validate_catalog('es', {'kind': 'weapons\x00'})
+
+    def test_catalog_endpoint_nul_is_400_invalid_input(self):
+        response = self.client.get('/api/public/items/?q=a%00b')
+        self.assertEqual((response.status_code, response.json()), (400, {'error': 'invalid_input'}))
+
+    def test_search_endpoint_nul_is_400_invalid_input(self):
+        response = self.client.get('/api/public/search/?q=ab%00cd')
+        self.assertEqual((response.status_code, response.json()), (400, {'error': 'invalid_input'}))
+
+    def test_validate_search_rejects_control_chars(self):
+        from admin_portal.operations.public_search import validate_search
+        with self.assertRaises(ValueError):
+            validate_search('es', 'ab\x00', '')
+
+    def test_other_public_routes_reject_nul(self):
+        for path in ('/api/public/calendar/?month=2026-09%00', '/api/public/home/?lang=es%00',
+                     '/api/public/items/123/history/?page=1%00'):
+            response = self.client.get(path)
+            self.assertEqual((response.status_code, response.json()), (400, {'error': 'invalid_input'}), path)
+
+
+class StatementTimeoutTests(SimpleTestCase):
+    def test_timeout_returns_503_json_on_public_routes(self):
+        from psycopg.errors import QueryCanceled
+        for path, target in (('/api/public/items/', 'admin_portal.operations.public_item_catalog_view.build_item_catalog'),
+                             ('/api/public/search/?q=abcd', 'admin_portal.operations.public_search_view.search_public_definitions')):
+            with patch(target, side_effect=QueryCanceled('canceling statement due to statement timeout')):
+                response = self.client.get(path)
+            self.assertEqual((response.status_code, response.json()), (503, {'error': 'timeout'}), path)
+
+    def test_non_timeout_errors_are_not_masked(self):
+        with patch('admin_portal.operations.public_item_catalog_view.build_item_catalog', side_effect=RuntimeError):
+            self.client.raise_request_exception = False
+            self.assertEqual(self.client.get('/api/public/items/').status_code, 500)
+
+    def test_public_store_sets_read_only_and_configured_timeout(self):
+        from admin_portal.operations import public_db
+        calls = []
+
+        class Conn:
+            read_only = False
+            def execute(self, sql, params=None):
+                calls.append((sql, params))
+
+        class Fake:
+            def __init__(self, url): self.connection = Conn()
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        with patch.object(public_db, 'Store', Fake), patch.object(public_db, '_database_url', return_value='x'), \
+                patch.dict('os.environ', {'PUBLIC_STATEMENT_TIMEOUT_MS': '1234'}):
+            with public_db.public_store() as store:
+                self.assertTrue(store.connection.read_only)
+        self.assertIn(('1234ms',), [c[1] for c in calls])
+        with patch.dict('os.environ', {'PUBLIC_STATEMENT_TIMEOUT_MS': 'junk'}):
+            self.assertEqual(public_db.statement_timeout_ms(), 3000)

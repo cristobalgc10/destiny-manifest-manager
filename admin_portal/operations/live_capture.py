@@ -1,5 +1,6 @@
 """Idempotent daily acquisition and per-source publication after UTC reset."""
 
+import logging
 import os
 import shutil
 import time
@@ -7,7 +8,7 @@ from datetime import date, datetime, time as clock_time, timedelta, timezone
 from pathlib import Path
 
 from django.conf import settings
-from django.db import transaction
+from django.db import DatabaseError, transaction
 
 from .bungie_account import get_access_token
 from .explorer import capture_context
@@ -17,6 +18,8 @@ from .live_source import LiveSourceError, fetch_source
 from .models import BungieAccount, LiveCycle, LiveObservation, LivePublicationAudit
 
 
+logger = logging.getLogger(__name__)
+MAX_THROTTLE_SECONDS = 300
 MIN_FREE_BYTES = int(float(os.getenv("MIN_FREE_GB", "15")) * 1024**3)
 
 
@@ -39,7 +42,15 @@ def _sources(account):
     return sources
 
 
+def _cap_throttle(seconds, what):
+    if seconds > MAX_THROTTLE_SECONDS:
+        logger.warning("Bungie throttle of %ss capped to %ss (%s)", seconds, MAX_THROTTLE_SECONDS, what)
+        return MAX_THROTTLE_SECONDS
+    return seconds
+
+
 def _retry(observation, instant, reason, retry_after=0):
+    retry_after = _cap_throttle(retry_after, reason)
     delay = max(min(60 * 2 ** min(max(observation.attempts - 1, 0), 4), 900), retry_after)
     observation.status = "pending"
     observation.last_error = reason[:160]
@@ -119,9 +130,12 @@ def run_cycle(day: date, now=lambda: datetime.now(timezone.utc), fetch=fetch_sou
                 observation.coverage = result.coverage
                 observation.save()
             if result.retry_after_seconds:
-                time.sleep(result.retry_after_seconds)
+                time.sleep(_cap_throttle(result.retry_after_seconds, "sleep"))
         except LiveSourceError as exc:
             _retry(observation, instant, str(exc), exc.retry_after_seconds)
+        except DatabaseError:
+            logger.exception("Database error publishing live source %s/%s", source, scope_key)
+            _retry(observation, instant, "database_error")
         except (OSError, ValueError) as exc:
             _retry(observation, instant, str(exc))
         except (AttributeError, KeyError, TypeError):

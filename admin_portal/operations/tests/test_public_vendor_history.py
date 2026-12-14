@@ -19,7 +19,7 @@ class VendorHistoryTests(TestCase):
     @patch('admin_portal.operations.public_vendor_history.project_vendor_snapshot')
     @patch('admin_portal.operations.public_vendor_history.vendor_history_days')
     @patch('admin_portal.operations.public_vendor_history.LiveObservation')
-    @patch('admin_portal.operations.public_vendor_history.Store')
+    @patch('admin_portal.operations.public_db.Store')
     def test_history_pages_days_not_sources(self, store, rows, days, project):
         values = [date(2026, 9, 25) - timedelta(days=i) for i in range(21)]
         days.return_value = (21, values[:20])
