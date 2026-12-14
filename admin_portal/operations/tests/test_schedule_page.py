@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from admin_portal.operations.models import AuditEvent, ManifestSchedule
+from .helpers import login_verified
 
 
 class SchedulePageTests(TestCase):
@@ -14,7 +15,7 @@ class SchedulePageTests(TestCase):
         self.assertEqual(ManifestSchedule.objects.get(pk="manifest").mode, "hourly")
 
     def test_staff_can_set_daily_hours_and_audit_change(self):
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
         response = self.client.post("/admin/schedule/", {
             "enabled": "on", "timezone": "Europe/Madrid", "mode": "daily",
             "interval_hours": "1", "minute": "17", "times": "09:00,21:00",
@@ -29,7 +30,7 @@ class SchedulePageTests(TestCase):
         self.assertContains(self.client.get("/admin/schedule/"), "Próxima comprobación")
 
     def test_invalid_timezone_does_not_replace_schedule(self):
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
         response = self.client.post("/admin/schedule/", {
             "enabled": "on", "timezone": "Nowhere/Invalid", "mode": "daily",
             "interval_hours": "1", "minute": "17", "times": "09:00",

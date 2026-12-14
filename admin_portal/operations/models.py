@@ -117,6 +117,16 @@ class LoginAttempt(models.Model):
     failures = models.PositiveSmallIntegerField(default=0)
     first_at = models.DateTimeField()
     blocked_until = models.DateTimeField(null=True, blank=True)
+    lock_level = models.PositiveSmallIntegerField(db_default=0)  # consecutive OTP locks; reset only by a valid code
+
+
+class TOTPDevice(models.Model):
+    """One TOTP authenticator per user; the secret is Fernet-encrypted at rest."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="totp_device")
+    secret_encrypted = models.TextField()
+    last_used_step = models.BigIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class BungieDiagnosticRun(models.Model):

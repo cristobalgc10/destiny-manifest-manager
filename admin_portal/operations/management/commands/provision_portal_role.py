@@ -59,6 +59,10 @@ class Command(BaseCommand):
             for table in LIVE_READ:
                 cursor.execute(sql.SQL("REVOKE INSERT, UPDATE, DELETE ON TABLE {} FROM {}").format(sql.Identifier(table), role))
                 cursor.execute(sql.SQL("GRANT SELECT ON TABLE {} TO {}").format(sql.Identifier(table), role))
+            # The portal may verify codes (read, advance last_used_step) but never create or replace devices.
+            cursor.execute(sql.SQL("GRANT SELECT ON TABLE {} TO {}").format(sql.Identifier("operations_totpdevice"), role))
+            cursor.execute(sql.SQL("GRANT UPDATE (last_used_step) ON TABLE {} TO {}").format(
+                sql.Identifier("operations_totpdevice"), role))
             cursor.execute(sql.SQL("GRANT UPDATE (last_login) ON TABLE auth_user TO {}").format(role))
             for table in PORTAL_WRITE:
                 cursor.execute(sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {} TO {}").format(sql.Identifier(table), role))

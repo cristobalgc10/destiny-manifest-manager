@@ -10,6 +10,7 @@ from admin_portal.operations.models import AuditEvent
 
 from admin_portal.operations.models import NotificationDelivery, TelegramSettings
 from admin_portal.operations.notifications import notify, save_telegram_settings, send_test_message
+from .helpers import login_verified
 
 
 class FakeResponse(BytesIO):
@@ -27,7 +28,7 @@ class TelegramTests(TestCase):
         self.environment.start()
         self.addCleanup(self.environment.stop)
         self.owner = get_user_model().objects.create_user("owner", password="test-password", is_staff=True)
-        self.client.force_login(self.owner)
+        login_verified(self.client, self.owner)
 
     def _configure(self, **switches):
         save_telegram_settings("123456:abcDEF_123", "-12345", **switches)
