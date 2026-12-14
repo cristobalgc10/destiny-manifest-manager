@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import './arsenal.css';
   import { onMount } from 'svelte';
   import { navigating } from '$app/stores';
@@ -22,10 +23,10 @@
   $: pageCount = catalog ? Math.ceil(catalog.total / catalog.page_size) : 0;
 </script>
 
-<svelte:head>
-  <title>{es ? 'El arsenal: armas y armaduras' : 'The arsenal: weapons and armor'} | Universo Destiny</title>
-  <meta name="description" content={es ? 'Explora armas y armaduras de Destiny 2. Filtra por tipo, rareza, daño o clase y descubre sus ventajas y fuentes.' : 'Explore Destiny 2 weapons and armor. Filter by type, rarity, damage or class and inspect perks and sources.'} /><link rel="preconnect" href="https://www.bungie.net" />
-</svelte:head>
+<Seo {locale} path="/items" query={{ kind: armor ? 'armor' : '', page: filters.page === '1' ? '' : filters.page }}
+  title={es ? 'El arsenal: armas y armaduras' : 'The arsenal: weapons and armor'}
+  description={es ? 'Explora armas y armaduras de Destiny 2. Filtra por tipo, rareza, daño o clase y descubre sus ventajas y fuentes.' : 'Explore Destiny 2 weapons and armor. Filter by type, rarity, damage or class and inspect perks and sources.'} />
+<svelte:head><link rel="preconnect" href="https://www.bungie.net" /></svelte:head>
 
 <main class="arsenal" aria-busy={Boolean($navigating)}>
   <a class="arsenal-skip" href="#arsenal-results">{es ? 'Saltar a los resultados' : 'Skip to results'}</a>

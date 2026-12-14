@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import { onMount } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import { nextResets, formatCountdown, observationCurrent, selectHome } from '$lib/home.js';
@@ -52,7 +53,7 @@
   function itemIcons(row) { return (row?.visible_rewards ?? []).filter((item) => item.icon).slice(0, 4); }
 </script>
 
-<svelte:head><title>{locale === 'es' ? 'Ahora en Destiny 2' : 'Now in Destiny 2'} | Universo Destiny</title><meta name="description" content={locale === 'es' ? 'Actividades, vendedores y ofertas observadas tras el reset de Destiny 2.' : 'Destiny 2 activities, vendors and offers observed after reset.'} /></svelte:head>
+<Seo {locale} path="/" title={locale === 'es' ? 'Ahora en Destiny 2' : 'Now in Destiny 2'} description={locale === 'es' ? 'Actividades, vendedores y ofertas observadas tras el reset de Destiny 2.' : 'Destiny 2 activities, vendors and offers observed after reset.'} />
 
 <main class="live-home">
   <section class="live-cycle-bar" aria-label={copy.cycle}>

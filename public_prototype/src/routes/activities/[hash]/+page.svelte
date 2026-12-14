@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import { onMount } from 'svelte';
   import { observationCurrent } from '$lib/home.js';
   import { formatDetailDate } from '$lib/home-format.js';
@@ -27,7 +28,8 @@
   $: date = (value) => value ? formatDetailDate(value, locale) : t.unknown;
 </script>
 
-<svelte:head><title>{activity?.name ?? t.eyebrow} | Universo Destiny</title></svelte:head>
+<Seo {locale} path={`/activities/${activity?.hash ?? ''}`} title={activity?.name ?? t.eyebrow} image={activity?.image || activity?.icon}
+  description={[activity?.name, locale === 'es' ? 'Actividad de Destiny 2 observada: fechas declaradas, recompensas y modificadores.' : 'Observed Destiny 2 activity: declared dates, rewards and modifiers.'].filter(Boolean).join(' · ')} />
 <main class="home-detail">
   <a class="home-detail-back" href={`/activities?lang=${locale}`}>← {t.back}</a>
   {#if data.unavailable}<p class="home-notice">{t.unavailable}</p>

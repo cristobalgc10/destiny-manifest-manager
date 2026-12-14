@@ -1,4 +1,5 @@
 <script>
+  import Seo from '$lib/Seo.svelte';
   import './search.css';
   export let data;
   $: locale = data.locale;
@@ -7,7 +8,8 @@
   $: type = { item: locale === 'es' ? 'Objeto' : 'Item', activity: locale === 'es' ? 'Actividad' : 'Activity', vendor: locale === 'es' ? 'Vendedor' : 'Vendor' };
 </script>
 
-<svelte:head><title>{title} | Universo Destiny</title></svelte:head>
+<Seo {locale} path="/search" {title} noindex={!!data.q}
+  description={locale === 'es' ? 'Busca objetos, actividades y vendedores del Manifest publicado de Destiny 2.' : 'Find items, activities and vendors in the published Destiny 2 Manifest.'} />
 <main class="public-search-page">
   <div class="page-eyebrow">MANIFEST / DESTINY 2</div>
   <h1>{title}</h1>

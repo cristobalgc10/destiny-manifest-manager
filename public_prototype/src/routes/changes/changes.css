@@ -1,0 +1,10 @@
+.changes-page .changes-note{margin:32px 0;color:#abc5cc}
+.changes-counts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.changes-counts span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a9d6df;border:1px solid #325460;padding:3px 9px}
+.changes-counts span.zero{opacity:.45}
+.changes-pagination{display:flex;justify-content:space-between;align-items:center;margin:28px 0 8px;color:#a4bfc6;font-size:13px}
+.changes-pagination a{color:#f5dc9c;text-decoration:none;border:1px solid #d2b974;padding:9px 16px}
+.changes-badge{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#07171c;background:#d2b974;padding:2px 7px;margin-left:8px}
+.changes-badge.removed{background:#b9786a}.changes-badge.added{background:#7fb99a}.changes-badge.reappeared{background:#8fb0d4}
+.changes-back{display:inline-block;margin-bottom:10px;color:#a9d6df;text-decoration:none;font-size:13px}
+.changes-vendors{display:block;margin-top:6px;font-size:12px;font-style:normal;color:#d6bc80}.changes-archive a{color:#f5dc9c}
