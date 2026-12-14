@@ -36,7 +36,8 @@ jobs:
       - name: Second run is a safe no-op
         run: scripts/dev-setup.sh --no-site
       - name: Login helper prints a code
-        run: scripts/dev-setup.sh login | grep -Eq '^2FA code.*: [0-9]{6}$'
+        run: |
+          scripts/dev-setup.sh login | grep -Eq '^2FA code.*: [0-9]{6}$'
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail 80 portal db
