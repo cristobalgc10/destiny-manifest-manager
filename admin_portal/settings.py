@@ -48,6 +48,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "admin_portal.operations.public_db.PublicGuardMiddleware",
 ]
 ROOT_URLCONF = "admin_portal.urls"
 LANGUAGE_CODE = "es"
@@ -81,7 +82,7 @@ _https = os.getenv("PORTAL_HTTPS", "0") == "1"
 SESSION_COOKIE_SECURE = _https
 CSRF_COOKIE_SECURE = _https
 SECURE_SSL_REDIRECT = _https
-SECURE_HSTS_SECONDS = int(os.getenv("PORTAL_HSTS_SECONDS", "3600")) if _https else 0
+SECURE_HSTS_SECONDS = int(os.getenv("PORTAL_HSTS_SECONDS", "31536000")) if _https else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = _https and os.getenv("PORTAL_HSTS_SUBDOMAINS", "0") == "1"
 SECURE_HSTS_PRELOAD = _https and os.getenv("PORTAL_HSTS_PRELOAD", "0") == "1"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if os.getenv("PORTAL_TRUST_PROXY_HTTPS", "0") == "1" else None

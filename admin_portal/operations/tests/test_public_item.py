@@ -44,7 +44,7 @@ class PublicItemTests(TestCase):
         self.assertEqual(related[("DestinyInventoryItemDefinition", "101")]["displayProperties"]["name"], "Ventaja")
 
     @patch("admin_portal.operations.public_item.item_sources", return_value=[{"type": "collectible_hint", "text": "Fuente: Pase"}])
-    @patch("admin_portal.operations.public_item.Store")
+    @patch("admin_portal.operations.public_db.Store")
     def test_build_item_uses_published_manifest_and_sources(self, store_class, _):
         store = store_class.return_value.__enter__.return_value
         store.current_capture_id.return_value = 2
@@ -55,7 +55,7 @@ class PublicItemTests(TestCase):
         self.assertNotIn("offers", result)
 
     @patch("admin_portal.operations.public_item.item_sources")
-    @patch("admin_portal.operations.public_item.Store")
+    @patch("admin_portal.operations.public_db.Store")
     def test_retired_item_uses_last_presence_without_claiming_current_sources(self, store_class, sources):
         store = store_class.return_value.__enter__.return_value
         store.current_capture_id.return_value = 5
@@ -67,7 +67,7 @@ class PublicItemTests(TestCase):
         self.assertEqual(result["sources"], [])
         sources.assert_not_called()
 
-    @patch("admin_portal.operations.public_item.Store")
+    @patch("admin_portal.operations.public_db.Store")
     def test_raw_item_rejects_nonexistent_capture_before_presence_lookup(self, store_class):
         store = store_class.return_value.__enter__.return_value
         store.connection.execute.return_value.fetchone.return_value = None

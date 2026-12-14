@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store, reject_control_chars
 from .public_home import _manifest_label
 
 
@@ -16,6 +15,7 @@ TABLES = {
 
 
 def validate_search(locale: str, query: str, kind: str) -> tuple[str, str]:
+    reject_control_chars(locale, query, kind)
     query = query.strip()
     if locale not in {"es", "en"} or kind not in {"", "item", "activity", "vendor"}:
         raise ValueError("invalid filter")
@@ -28,7 +28,7 @@ def search_public_definitions(locale: str, query: str, kind: str = "") -> dict:
     query, kind = validate_search(locale, query, kind)
     escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     table = next((name for name, (key, _) in TABLES.items() if key == kind), "")
-    with Store(_database_url()) as store:
+    with public_store() as store:
         capture_id = store.current_capture_id()
         if capture_id is None:
             return {"schema_version": 1, "capture_id": None, "results": []}

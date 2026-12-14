@@ -4,15 +4,14 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .models import LiveObservation, LiveVendor
 from .public_home import _latest_observations, _manifest_label, project_public_home
 
 
 def _project(rows, now, locale, sale_limit=8, row_limit=24):
-    with Store(_database_url()) as store:
+    with public_store() as store:
         labels = {}
 
         def label(capture_id, language, table, key):

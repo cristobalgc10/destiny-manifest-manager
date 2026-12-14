@@ -1,7 +1,6 @@
 """Bounded, allowlisted equipment browsing at one published Manifest capture."""
 
-from manifest_manager.store import Store
-from .catalog import _database_url
+from .public_db import public_store, reject_control_chars
 from .public_home import safe_media
 
 
@@ -13,6 +12,7 @@ PAGE_SIZE = 24
 
 
 def validate_catalog(locale, params):
+    reject_control_chars(locale, *(str(value) for value in params.values()))
     if locale not in {'es', 'en'}:
         raise ValueError('invalid locale')
     result = {'kind': params.get('kind', 'weapons'), 'q': params.get('q', '').strip(),
@@ -43,9 +43,7 @@ def build_item_catalog(locale, params):
     filters = validate_catalog(locale, params)
     result = {'schema_version': 1, 'capture_id': None, 'total': 0, 'page': filters['page'],
               'page_size': PAGE_SIZE, 'results': []}
-    with Store(_database_url()) as store:
-        store.connection.read_only = True
-        store.connection.execute("SET statement_timeout='3000ms'")
+    with public_store() as store:
         capture = store.current_capture_id()
         result['capture_id'] = capture
         if capture is None:

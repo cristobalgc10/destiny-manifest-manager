@@ -493,3 +493,10 @@ class StoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SchemaIndexTests(unittest.TestCase):
+    def test_schema_declares_public_lookup_indexes_idempotently(self):
+        from manifest_manager.store import SCHEMA_SQL
+        self.assertIn("CREATE INDEX IF NOT EXISTS change_event_item_lookup ON change_event(locale, type, key, capture_id)", SCHEMA_SQL)
+        self.assertIn("CREATE INDEX IF NOT EXISTS presence_revision_lookup ON presence(revision_id)", SCHEMA_SQL)

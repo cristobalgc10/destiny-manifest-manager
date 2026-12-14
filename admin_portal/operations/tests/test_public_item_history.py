@@ -58,7 +58,7 @@ class ItemHistoryTests(TestCase):
                          {("DestinyInventoryItemDefinition", "11"),
                           ("DestinyInventoryItemDefinition", "12")})
 
-    @patch("admin_portal.operations.public_item_history.Store")
+    @patch("admin_portal.operations.public_db.Store")
     def test_timeline_counts_change_in_option_of_referenced_plug_set(self, store_class):
         now = datetime(2026, 9, 28, tzinfo=timezone.utc)
         rows = [{"id": 2, "version": "v1", "detected_at": now, "published_at": now,
@@ -76,6 +76,8 @@ class ItemHistoryTests(TestCase):
                 return self.value
         class Connection:
             def execute(self, query, params):
+                if "statement_timeout" in query:
+                    return Cursor(None)
                 if "MIN(capture_id)" in query:
                     return Cursor({"id": 1})
                 if "count(*)" in query:

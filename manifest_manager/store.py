@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS change_event (
     old_revision bigint REFERENCES revision(id), new_revision bigint REFERENCES revision(id),
     PRIMARY KEY (capture_id, locale, type, key)
 );
+CREATE INDEX IF NOT EXISTS change_event_item_lookup ON change_event(locale, type, key, capture_id);
+CREATE INDEX IF NOT EXISTS presence_revision_lookup ON presence(revision_id);
 CREATE TABLE IF NOT EXISTS catalog_pointer (
     id integer PRIMARY KEY CHECK (id = 1), capture_id bigint NOT NULL REFERENCES capture(id)
 );

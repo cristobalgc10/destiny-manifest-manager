@@ -3,9 +3,8 @@
 from datetime import datetime
 
 from django.db.models import Prefetch
-from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .models import LiveCycle, LiveObservation, LiveSale, LiveVendor
 from .public_vendor import VENDOR_SOURCES, definition_reader, project_vendor_snapshot
 
@@ -26,7 +25,7 @@ def vendor_history_days(vendor_hash, page):
 def build_public_vendor_history(vendor_hash: str, page: int, now: datetime, locale: str) -> dict:
     total, days = vendor_history_days(vendor_hash, page)
     results = []
-    with Store(_database_url()) as store:
+    with public_store() as store:
         if days:
             sales = LiveSale.objects.order_by('vendor_sale_index')
             vendors = LiveVendor.objects.filter(vendor_hash=vendor_hash).prefetch_related(Prefetch('sales', queryset=sales))

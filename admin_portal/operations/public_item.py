@@ -7,7 +7,7 @@ from typing import Callable
 from django.utils import timezone
 from manifest_manager.store import Store
 
-from .catalog import _database_url
+from .public_db import public_store
 from .public_home import safe_media
 from .public_item_sources import item_sources
 
@@ -206,7 +206,7 @@ def project_item_definition(hash: str, capture_id: int, row: dict,
 
 
 def build_public_item(hash: str, locale: str) -> dict | None:
-    with Store(_database_url()) as store:
+    with public_store() as store:
         capture_id = store.current_capture_id()
         if capture_id is None:
             return None
@@ -240,7 +240,7 @@ def build_public_item(hash: str, locale: str) -> dict | None:
 
 
 def read_raw_item(hash: str, locale: str, capture_id: int | None = None) -> tuple[dict, int] | None:
-    with Store(_database_url()) as store:
+    with public_store() as store:
         selected = capture_id if capture_id is not None else store.current_capture_id()
         if selected is None:
             return None
