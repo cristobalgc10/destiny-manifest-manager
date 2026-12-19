@@ -15,11 +15,13 @@ import os
 import re
 import tempfile
 import time
+import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 from django.db.models import Prefetch, Q
 
+from .live_capture import reset_day
 from .models import LiveCycle, LiveObservation, LiveSale, LiveVendor
 from .public_changes import KINDS, _counts, iter_capture_changes, list_update_captures
 from .public_db import public_store
@@ -88,11 +90,41 @@ def _day_rows(day: date):
     return list(query.select_related('cycle').prefetch_related(Prefetch('vendors', queryset=vendors)))
 
 
+def _history_header(year: int, month: int) -> str:
+    return ('{"schema_version":%d,"month":"%04d-%02d","locale":"%s","generated_at":'
+            % (SCHEMA_VERSION, year, month, LOCALE))
+
+
+def month_is_frozen(path: Path, year: int, month: int, now: datetime) -> bool:
+    """True when rewriting an exported month would only change its ``generated_at``.
+
+    The projection depends on the clock (``current_cycle``, ``next_refresh_at``), so the file must
+    have been generated after the last cycle of the month ended, with no refresh due since then."""
+    header = _history_header(year, month)
+    try:
+        with gzip.open(path, 'rt', encoding='utf-8') as handle:
+            start = handle.read(len(header) + 64)
+            while handle.read(1 << 20):  # to the end: a damaged file must be rewritten, not frozen
+                pass
+        if not start.startswith(header):
+            return False
+        generated = datetime.fromisoformat(json.JSONDecoder().raw_decode(start, len(header))[0])
+    except (OSError, EOFError, zlib.error, TypeError, ValueError):
+        return False
+    cycle = reset_day(generated)
+    if (cycle.year, cycle.month) <= (year, month):
+        return False
+    return not LiveObservation.objects.filter(
+        Q(published_at__gt=generated)
+        | Q(vendors__next_refresh_at__gt=generated, vendors__next_refresh_at__lte=now),
+        status='published', source__in=['vendors', 'character_vendors'],
+        cycle__reset_day__year=year, cycle__reset_day__month=month).exists()
+
+
 def write_vendor_history(text, year: int, month: int, now: datetime) -> int:
     """Stream one month of observed vendor sales; returns the number of vendor-days written."""
     written = 0
-    text.write('{"schema_version":%d,"month":"%04d-%02d","locale":"%s","generated_at":%s,"days":['
-               % (SCHEMA_VERSION, year, month, LOCALE, _dump(now.isoformat())))
+    text.write(_history_header(year, month) + _dump(now.isoformat()) + ',"days":[')
     first = True
     definitions = {}  # shared by every day of the month: most items repeat from day to day
     with public_store() as store:
@@ -163,12 +195,14 @@ def export_open_data(now: datetime | None = None, directory: Path | None = None)
     directory = directory or exports_dir()
     directory.mkdir(parents=True, exist_ok=True)
     written = []
-    recent = {(now.year, now.month), (now.year - (now.month == 1), (now.month - 2) % 12 + 1)}
+    previous = (now.year - (now.month == 1), (now.month - 2) % 12 + 1)
     for year, month in observed_months():
         name = f'vendor-history-{year:04d}-{month:02d}.json.gz'
-        if (year, month) not in recent and (directory / name).exists():
+        path = directory / name
+        if (year, month) != (now.year, now.month) and path.exists() and (
+                (year, month) != previous or month_is_frozen(path, year, month, now)):
             continue
-        _atomic_write(directory / name, lambda text, y=year, m=month: write_vendor_history(text, y, m, now), True)
+        _atomic_write(path, lambda text, y=year, m=month: write_vendor_history(text, y, m, now), True)
         written.append(name)
     with public_store() as store:
         captures = list_update_captures(store)

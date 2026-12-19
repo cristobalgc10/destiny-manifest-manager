@@ -1,5 +1,6 @@
 import gzip
 import hashlib
+import io
 import json
 import tempfile
 from datetime import date, datetime, timedelta, timezone
@@ -179,6 +180,63 @@ class VendorHistoryExportTests(TestCase):
             open_data.export_open_data(now, Path(tmp))
             (Path(tmp) / 'vendor-history-2025-12.json.gz').write_bytes(gzip.compress(b'{}'))
             self.assertEqual(open_data.export_open_data(now, Path(tmp)), ['vendor-history-2025-12.json.gz'])
+
+    def test_previous_month_is_frozen_once_nothing_in_it_can_change(self):
+        self.make_day(date(2026, 8, 30))
+        self.make_day(date(2026, 8, 31))
+        refresh = datetime(2026, 9, 4, 17, tzinfo=timezone.utc)
+        LiveVendor.objects.update(next_refresh_at=refresh)
+        name = 'vendor-history-2026-08.json.gz'
+
+        def at(month, day, hour=18):
+            return datetime(2026, month, day, hour, tzinfo=timezone.utc)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            steps = [
+                (at(8, 31), [name], 'current month'),
+                (at(9, 1, 10), [name], 'last cycle still open'),
+                (at(9, 1), [name], 'last cycle has just closed'),
+                (at(9, 2), [], 'closed and exported'),
+                (at(9, 4), [name], 'a declared refresh has passed'),
+                (at(9, 5), [], 'closed and exported'),
+                (at(9, 30), [], 'closed and exported'),
+            ]
+            for now, expected, reason in steps:
+                with self.subTest(now=now, reason=reason):
+                    self.assertEqual(open_data.export_open_data(now, directory), expected)
+                    # Frozen or not, the file must say what a full rewrite would say now.
+                    fresh = io.StringIO()
+                    open_data.write_vendor_history(fresh, 2026, 8, now)
+                    actual, rewritten = read_gz(directory / name), json.loads(fresh.getvalue())
+                    actual.pop('generated_at')
+                    rewritten.pop('generated_at')
+                    self.assertEqual(actual, rewritten)
+            index = json.loads((directory / 'index.json').read_text())
+            self.assertEqual([entry['name'] for entry in index['files']], [name])
+
+            (directory / name).unlink()
+            self.assertEqual(open_data.export_open_data(at(9, 30), directory), [name])
+            content = (directory / name).read_bytes()
+            header = open_data._history_header(2026, 8).encode()
+            for damaged in (content[:15], content[:-4], gzip.compress(header + b'null}')):
+                (directory / name).write_bytes(damaged)
+                self.assertEqual(open_data.export_open_data(at(9, 30), directory), [name])
+            self.assertEqual(open_data.export_open_data(at(9, 30), directory), [])
+
+    def test_previous_month_is_rewritten_when_published_after_the_export(self):
+        self.make_day(date(2026, 8, 30))
+        name = 'vendor-history-2026-08.json.gz'
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            generated = datetime(2026, 9, 1, 18, tzinfo=timezone.utc)
+            open_data.export_open_data(generated, directory)
+            self.make_day(date(2026, 8, 31))
+            LiveObservation.objects.filter(cycle__reset_day=date(2026, 8, 31)).update(
+                published_at=generated + timedelta(minutes=1))
+            self.assertEqual(open_data.export_open_data(generated + timedelta(days=1), directory), [name])
+            self.assertEqual([day['reset_day'] for day in read_gz(directory / name)['days']],
+                             ['2026-08-30', '2026-08-31'])
 
 
 class WorkerHookTests(TestCase):

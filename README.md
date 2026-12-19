@@ -114,7 +114,7 @@ curl "https://db.universodestiny.com/api/public/exports/"
 
 **Feeds:** `/feeds/changes.xml`, `/feeds/xur.xml` and `/feeds/vendors/<hash>.xml` on the website (`?lang=en` for English).
 
-**Open data:** `vendor-history-YYYY-MM.json.gz` holds the observed vendor sales for each reset day of a month, and `manifest-changes-<id>.json.gz` holds the item changes of one Manifest update. The files are updated once a day after the daily capture. Only the current and previous month are rewritten, and `index.json` lists every file with its size and SHA-256.
+**Open data:** `vendor-history-YYYY-MM.json.gz` holds the observed vendor sales for each reset day of a month, and `manifest-changes-<id>.json.gz` holds the item changes of one Manifest update. The files are updated once a day after the daily capture. The current month is rewritten every day; the previous month is only rewritten while its content can still change (its last reset day is not over and exported, or a listed vendor refresh has since passed). `index.json` lists every file with its size and SHA-256.
 
 **Please:** cache responses, avoid bursts and send a descriptive `User-Agent`.
 
