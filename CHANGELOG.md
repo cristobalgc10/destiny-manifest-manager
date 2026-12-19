@@ -8,6 +8,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 - Each import run and capture records the `processor_version` that produced it: the package version, plus `+<revision>` when the image is built with `PROCESSOR_REVISION`. Shown by `status` and `snapshots`; captures from before the upgrade stay unknown (`null`). See ADR-0021.
 
+### Changed
+
+- The daily open data export no longer rewrites the previous month once it is closed and its content can no longer change (#20).
+
 ## [1.1.0] - 2026-12-14
 
 ### Added
