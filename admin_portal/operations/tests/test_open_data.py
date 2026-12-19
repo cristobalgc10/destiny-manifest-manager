@@ -224,6 +224,49 @@ class VendorHistoryExportTests(TestCase):
                 self.assertEqual(open_data.export_open_data(at(9, 30), directory), [name])
             self.assertEqual(open_data.export_open_data(at(9, 30), directory), [])
 
+    def test_current_month_only_recomputes_the_days_that_change(self):
+        for number in range(1, 6):
+            self.make_day(date(2026, 9, number))
+        self.make_day(date(2026, 9, 3), vendor_hash='20', sales=0, source='character_vendors', scope='class_0')
+        LiveVendor.objects.filter(observation__cycle__reset_day=date(2026, 9, 2)).update(
+            next_refresh_at=datetime(2026, 9, 7, 17, tzinfo=timezone.utc))
+        name = 'vendor-history-2026-09.json.gz'
+
+        def export(now, directory):
+            with mock.patch.object(open_data, 'project_vendor_snapshot',
+                                   wraps=open_data.project_vendor_snapshot) as project:
+                self.assertEqual(open_data.export_open_data(now, directory), [name])
+            days = sorted({call.args[5].day for call in project.call_args_list})
+            full = io.StringIO()
+            open_data.write_vendor_history(full, 2026, 9, now)
+            with gzip.open(directory / name, 'rt', encoding='utf-8') as handle:
+                self.assertEqual(handle.read(), full.getvalue())
+            return days
+
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.assertEqual(export(datetime(2026, 9, 5, 18, tzinfo=timezone.utc), directory), [1, 2, 3, 4, 5])
+            self.make_day(date(2026, 9, 6))
+            # Day 5 was the open cycle of the previous export.
+            self.assertEqual(export(datetime(2026, 9, 6, 18, tzinfo=timezone.utc), directory), [5, 6])
+            self.make_day(date(2026, 9, 7))
+            self.assertEqual(export(datetime(2026, 9, 7, 18, tzinfo=timezone.utc), directory), [2, 6, 7])
+            LiveObservation.objects.filter(cycle__reset_day=date(2026, 9, 1)).update(
+                published_at=datetime(2026, 9, 7, 19, tzinfo=timezone.utc))
+            self.assertEqual(export(datetime(2026, 9, 7, 20, tzinfo=timezone.utc), directory), [1, 7])
+            LiveObservation.objects.filter(cycle__reset_day=date(2026, 9, 2)).update(status='pending')
+            self.assertEqual(export(datetime(2026, 9, 7, 21, 30, tzinfo=timezone.utc), directory), [7])
+            LiveObservation.objects.filter(cycle__reset_day=date(2026, 9, 2)).update(status='published')
+            # A file from the future cannot be trusted: everything is recomputed.
+            self.assertEqual(export(datetime(2026, 9, 7, 19, 30, tzinfo=timezone.utc), directory),
+                             [1, 2, 3, 4, 5, 6, 7])
+
+    def test_export_has_its_own_statement_timeout(self):
+        for limit, expected in ((open_data.EXPORT_TIMEOUT_MS, '1min'), (None, '3s')):
+            with public_store(*filter(None, [limit])) as store:
+                row = store.connection.execute("SELECT current_setting('statement_timeout') AS value").fetchone()
+            self.assertEqual(row['value'], expected)
+
     def test_previous_month_is_rewritten_when_published_after_the_export(self):
         self.make_day(date(2026, 8, 30))
         name = 'vendor-history-2026-08.json.gz'
@@ -237,6 +280,9 @@ class VendorHistoryExportTests(TestCase):
             self.assertEqual(open_data.export_open_data(generated + timedelta(days=1), directory), [name])
             self.assertEqual([day['reset_day'] for day in read_gz(directory / name)['days']],
                              ['2026-08-30', '2026-08-31'])
+            LiveObservation.objects.filter(cycle__reset_day=date(2026, 8, 31)).update(status='pending')
+            self.assertEqual(open_data.export_open_data(generated + timedelta(days=2), directory), [name])
+            self.assertEqual([day['reset_day'] for day in read_gz(directory / name)['days']], ['2026-08-30'])
 
 
 class WorkerHookTests(TestCase):

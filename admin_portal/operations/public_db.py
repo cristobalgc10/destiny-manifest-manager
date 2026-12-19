@@ -43,11 +43,11 @@ def statement_timeout_ms() -> int:
 
 
 @contextmanager
-def public_store():
+def public_store(timeout_ms: int | None = None):
     with Store(_database_url()) as store:
         store.connection.read_only = True
         store.connection.execute("SELECT set_config('statement_timeout', %s, false)",
-                                 (f"{statement_timeout_ms()}ms",))
+                                 (f"{timeout_ms or statement_timeout_ms()}ms",))
         yield store
 
 

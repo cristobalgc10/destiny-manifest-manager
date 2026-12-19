@@ -10,7 +10,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Changed
 
-- The daily open data export no longer rewrites the previous month once it is closed and its content can no longer change (#20).
+- The daily open data export no longer rewrites the previous month once it is closed and its content can no longer change, and it only recomputes the days of a month that can have changed (#20).
+- The open data export has its own statement timeout (60 s) instead of the 3 s limit of public API requests (#20).
 
 ## [1.1.0] - 2026-12-14
 
