@@ -354,7 +354,7 @@ class BackfillCommandTests(TransactionTestCase):
 
     def rows(self):
         with Store(test_database_url()) as store:
-            result = store.connection.execute('SELECT key, name FROM public_item_catalog ORDER BY key::int').fetchall()
+            result = store.connection.execute('SELECT key, name FROM public_item_catalog ORDER BY key::int, name').fetchall()
             store.connection.commit()
         return [(r['key'], r['name']) for r in result]
 
