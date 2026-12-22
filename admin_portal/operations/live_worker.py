@@ -65,7 +65,8 @@ def tick(instant: datetime | None = None) -> None:
             request.status = "failed"
             request.error = type(exc).__name__[:160]
         else:
-            request.status = "partial" if cycle.observations.filter(status="pending").exists() else "succeeded"
+            unfinished = cycle.observations.exclude(status="published", last_error="").exists()
+            request.status = "partial" if unfinished else "succeeded"
         request.processed_at = instant
         request.save(update_fields=["status", "error", "processed_at"])
 

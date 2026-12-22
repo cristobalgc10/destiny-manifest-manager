@@ -11,10 +11,11 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "live_preview"
 
 class LiveProjectionTests(TestCase):
     def test_public_sample_keeps_all_milestones_and_sales(self):
+        # Recorded on 24 September at 18:56 UTC, so it belongs to that day's cycle.
         milestones = project_source("milestones", (FIXTURES / "milestones.json").read_bytes(), 2,
-                                    "public", date(2026, 9, 25))
+                                    "public", date(2026, 9, 24))
         vendors = project_source("vendors", (FIXTURES / "vendors.json").read_bytes(), 2,
-                                 "public", date(2026, 9, 25))
+                                 "public", date(2026, 9, 24))
         self.assertEqual(len({row["milestone_hash"] for row in milestones.activities}), 12)
         self.assertEqual(sum(len(row["sales"]) for row in vendors.vendors), 19)
         self.assertEqual(milestones.freshness, "observed_unconfirmed")

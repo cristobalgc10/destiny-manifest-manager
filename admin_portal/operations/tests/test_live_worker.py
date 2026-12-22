@@ -56,3 +56,17 @@ class LiveWorkerTests(TestCase):
         tick(datetime(2026, 9, 25, 17, 2, tzinfo=timezone.utc))
         request.refresh_from_db()
         self.assertEqual(request.status, "partial")
+
+    @patch("admin_portal.operations.live_worker.run_cycle")
+    def test_manual_request_reports_partial_when_a_published_source_failed_to_refresh(self, run_cycle):
+        from admin_portal.operations.live_worker import tick
+
+        LiveCaptureSchedule.objects.create(enabled=False)
+        cycle = LiveCycle.objects.create(reset_day=date(2026, 9, 25))
+        LiveObservation.objects.create(cycle=cycle, source="milestones", scope_key="public", status="published",
+                                       last_error="network_error")
+        run_cycle.return_value = cycle
+        request = LiveCaptureRequest.objects.create()
+        tick(datetime(2026, 9, 25, 17, 2, tzinfo=timezone.utc))
+        request.refresh_from_db()
+        self.assertEqual(request.status, "partial")

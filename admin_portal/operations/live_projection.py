@@ -142,13 +142,18 @@ def project_source(source: str, body: bytes, manifest_capture_id: int, scope_key
                        "class_type": (characters.get(character_id) or {}).get("classType"), "data": item}
                       for character_id, char in data.items() if isinstance(char, dict)
                       for item in char.get("availableActivities", []) if isinstance(item, dict)]
-        return Projection(source, scope_key, manifest_capture_id, activities, [],
-                          "observed_unconfirmed", "personal_activity_no_cycle_marker", {},
+        minted = _timestamp(payload.get("responseMintedTimestamp"))
+        freshness, reason = (("confirmed_old", "generated_before_reset") if minted and minted < boundary
+                             else ("observed_unconfirmed", "personal_activity_no_cycle_marker"))
+        return Projection(source, scope_key, manifest_capture_id, activities, [], freshness, reason, {},
                           _interactables(data, characters))
     if source in ("vendors", "character_vendors"):
         rows, dates = _vendors(payload)
-        return Projection(source, scope_key, manifest_capture_id, [], rows,
-                          "observed_unconfirmed", "vendor_refresh_is_not_presence", dates)
+        # Vendor responses carry no generation time, but a refresh already due means they predate the reset.
+        due = any(refresh and refresh <= boundary for refresh in (_timestamp(row["next_refresh_at"]) for row in rows))
+        freshness, reason = (("confirmed_old", "vendor_refresh_already_due") if due
+                             else ("observed_unconfirmed", "vendor_refresh_is_not_presence"))
+        return Projection(source, scope_key, manifest_capture_id, [], rows, freshness, reason, dates)
     raise ValueError("Unsupported source")
 
 

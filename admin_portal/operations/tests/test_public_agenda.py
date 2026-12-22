@@ -1,7 +1,9 @@
 """Acceptance tests for GET /api/public/agenda/ (ADR-0022). Run only against the disposable test database."""
 
 import json
+import os
 import re
+import threading
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -297,6 +299,20 @@ class AgendaCostTests(AgendaCase):
         self.clean()
         self.assertEqual(self.cost(400), small)
         self.assertLessEqual(sum(small), 12)
+
+    def test_slow_observations_time_out_with_503(self):
+        table = LiveObservation._meta.db_table
+        with psycopg.connect(_database_url()) as other, patch.dict(os.environ, PUBLIC_STATEMENT_TIMEOUT_MS="200"):
+            other.execute(f"LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE")
+            # Without the public limit, releasing the lock ends the wait and the request answers 200.
+            timer = threading.Timer(3, other.rollback)
+            timer.start()
+            try:
+                response = self.get()
+            finally:
+                timer.cancel()
+                timer.join()
+        self.assertEqual((response.status_code, response.json()), (503, {"error": "timeout"}))
 
 
 class AgendaRequestTests(SimpleTestCase):

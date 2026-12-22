@@ -10,6 +10,7 @@ from contextlib import contextmanager
 import logging
 import os
 
+from django.db import connection, transaction
 from django.http import HttpResponse, JsonResponse
 from manifest_manager.store import Store
 
@@ -51,9 +52,18 @@ def public_store(timeout_ms: int | None = None):
         yield store
 
 
+@contextmanager
+def public_orm():
+    """Run Django ORM reads under the public statement timeout."""
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SELECT set_config('statement_timeout', %s, true)", [f"{statement_timeout_ms()}ms"])
+        yield
+
+
 def _is_timeout(exc: BaseException) -> bool:
     from psycopg import errors
-    return isinstance(exc, errors.QueryCanceled)
+    # The ORM wraps the driver's error and keeps it as the cause.
+    return isinstance(exc, errors.QueryCanceled) or isinstance(exc.__cause__, errors.QueryCanceled)
 
 
 CORS_HEADERS = {

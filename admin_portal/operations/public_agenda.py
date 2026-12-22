@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from datetime import datetime, time, timedelta, timezone
 
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch
+from django.db.models.functions import JSONObject
 
 from . import agenda
 from .live_capture import reset_day
 from .models import LiveActivity, LiveObservation, LiveVendor
-from .public_db import public_store
+from .public_db import public_orm, public_store
 from .public_home import safe_media
 
 ACTIVITY, VENDOR = "DestinyActivityDefinition", "DestinyVendorDefinition"
@@ -47,12 +48,18 @@ def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, dateti
     day = reset_day(now)
     start = datetime.combine(day, time(17), timezone.utc)
     valid_until = start + timedelta(days=1)
-    observations = list(LiveObservation.objects.filter(
-        cycle__reset_day=day, status="published", source__in=("profile", "character_vendors"),
-        published_at__gte=start, published_at__lt=valid_until,
-    ).prefetch_related(
-        Prefetch("activities", queryset=LiveActivity.objects.only("observation_id", "class_type", "data")),
-        Prefetch("vendors", queryset=LiveVendor.objects.only("observation_id", "vendor_hash", "enabled"))))
+    # Only the fields resolve() reads: the full entries are most of the cost of a request.
+    fields = JSONObject(**{name: F(f"data__{name}") for name in ("activityHash", "isFocusedActivity", "challenges")})
+    with public_orm():
+        observations = list(LiveObservation.objects.filter(
+            cycle__reset_day=day, status="published", source__in=("profile", "character_vendors"),
+            published_at__gte=start, published_at__lt=valid_until,
+        ).prefetch_related(
+            Prefetch("activities", queryset=LiveActivity.objects.only("observation_id", "class_type").annotate(fields=fields)),
+            Prefetch("vendors", queryset=LiveVendor.objects.only("observation_id", "vendor_hash", "enabled"))))
+    for row in observations:
+        for activity in row.activities.all():
+            activity.data = activity.fields
     inputs = agenda.cycle_inputs(day, observations)
     # Each table is read from the Manifest capture its observations were made with.
     origin = {ACTIVITY: [row for row in observations if row.source == "profile"],
