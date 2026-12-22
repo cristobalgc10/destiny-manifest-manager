@@ -12,7 +12,8 @@ para jugar, la selección editorial del juego, el desafío y la recompensa son h
 3. **[Crisol, Estandarte, Pruebas y carreras](crisol.md)** · [listas candidatas](crisol-listas.csv).
 4. **[Ejemplos de agenda por periodo](ejemplos.md)** · seis escenarios y control prospectivo.
 5. **[Carencias, fuentes y permisos](fuentes.md)** · límites de la cuenta, costes y alternativas.
-6. **[Propuesta de resolución y publicación](propuesta.md)** · pendiente de aprobación. Sin contrato cerrado.
+6. **[Propuesta de resolución y publicación](propuesta.md)** · alternativa amplia, sin contrato cerrado.
+7. **[Plan de implementación](plan.md)** · alcance aprobado y diseño pendiente de aprobación.
 
 El documento [4.4.4.1](../agenda-4441.md) y su comprobador son material exploratorio previo.
 Este estudio amplía y corrige su alcance. Destacan la sustitución del antiguo Portal en la interfaz,
