@@ -19,6 +19,7 @@ class Projection:
     freshness: str
     freshness_reason: str
     declared_dates: dict
+    interactables: dict | None = None
 
 
 def _timestamp(value):
@@ -94,6 +95,34 @@ def _vendors(payload: dict):
     return rows, dates
 
 
+def _interactable_pairs(links):
+    """Unique (hash, index) pairs, or None when the list or any entry is unreadable."""
+    if not isinstance(links, list):
+        return None
+    pairs = set()
+    for link in links:
+        if not isinstance(link, dict):
+            return None
+        key, index = link.get("activityInteractableHash"), link.get("activityInteractableElementIndex")
+        if type(key) is not int or not 0 < key < 2 ** 32 or type(index) is not int or index < 0:
+            return None
+        pairs.add((str(key), index))
+    return pairs
+
+
+def _interactables(data: dict, characters: dict):
+    """Pairs by class. A class with unreadable data is left out, so it never looks empty."""
+    by_class = {}
+    for character_id, char in data.items():
+        class_type = (characters.get(character_id) or {}).get("classType")
+        if class_type is None:
+            continue
+        links = char.get("availableActivityInteractables") if isinstance(char, dict) else None
+        by_class.setdefault(str(class_type), []).append(_interactable_pairs(links))
+    return {key: [list(pair) for pair in sorted(set().union(*found))]
+            for key, found in by_class.items() if None not in found} or None
+
+
 def project_source(source: str, body: bytes, manifest_capture_id: int, scope_key: str, reset_day: date) -> Projection:
     document = json.loads(body)
     if document.get("ErrorCode") != 1 or not isinstance(document.get("Response"), dict):
@@ -114,7 +143,8 @@ def project_source(source: str, body: bytes, manifest_capture_id: int, scope_key
                       for character_id, char in data.items() if isinstance(char, dict)
                       for item in char.get("availableActivities", []) if isinstance(item, dict)]
         return Projection(source, scope_key, manifest_capture_id, activities, [],
-                          "observed_unconfirmed", "personal_activity_no_cycle_marker", {})
+                          "observed_unconfirmed", "personal_activity_no_cycle_marker", {},
+                          _interactables(data, characters))
     if source in ("vendors", "character_vendors"):
         rows, dates = _vendors(payload)
         return Projection(source, scope_key, manifest_capture_id, [], rows,

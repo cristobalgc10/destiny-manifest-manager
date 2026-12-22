@@ -68,3 +68,55 @@ class LiveProjectionTests(TestCase):
         result = project_source("profile", json.dumps(document).encode(), 9, "profile", date(2026, 9, 25))
         self.assertEqual([(row["activity_hash"], row["class_type"]) for row in result.activities],
                          [("55", 0), ("66", 1)])
+
+    def test_profile_interactables_are_unique_pairs_by_class(self):
+        def link(key, index):
+            return {"activityInteractableHash": key, "activityInteractableElementIndex": index}
+
+        document = {"ErrorCode": 1, "Response": {
+            "characters": {"data": {"10": {"classType": 0}, "20": {"classType": 1}, "30": {"classType": 2}}},
+            "characterActivities": {"data": {
+                "10": {"availableActivities": [],
+                       "availableActivityInteractables": [link(9, 2), link(9, 0), link(9, 2)]},
+                "20": {"availableActivities": [], "availableActivityInteractables": []},
+                "30": {"availableActivities": []},
+            }},
+        }}
+        result = project_source("profile", json.dumps(document).encode(), 9, "profile", date(2026, 9, 25))
+        self.assertEqual(result.interactables, {"0": [["9", 0], ["9", 2]], "1": []})
+
+    def test_missing_or_malformed_interactables_do_not_block_the_profile(self):
+        for extra in ({}, {"availableActivityInteractables": None}, {"availableActivityInteractables": {"0": 1}}):
+            with self.subTest(extra=extra):
+                document = {"ErrorCode": 1, "Response": {
+                    "characters": {"data": {"10": {"classType": 0}}},
+                    "characterActivities": {"data": {"10": {"availableActivities": [{"activityHash": 55}], **extra}}},
+                }}
+                result = project_source("profile", json.dumps(document).encode(), 9, "profile", date(2026, 9, 25))
+                self.assertIsNone(result.interactables)
+                self.assertEqual([row["activity_hash"] for row in result.activities], ["55"])
+
+    def interactables(self, *characters):
+        document = {"ErrorCode": 1, "Response": {
+            "characters": {"data": {str(n): {"classType": kind} for n, (kind, _) in enumerate(characters)}},
+            "characterActivities": {"data": {
+                str(n): {"availableActivities": [], "availableActivityInteractables": links}
+                for n, (_, links) in enumerate(characters)}},
+        }}
+        return project_source("profile", json.dumps(document).encode(), 9, "profile", date(2026, 9, 25)).interactables
+
+    def test_characters_of_one_class_are_merged(self):
+        link = {"activityInteractableHash": 9, "activityInteractableElementIndex": 2}
+        self.assertEqual(self.interactables((1, [link]), (1, [])), {"1": [["9", 2]]})
+        self.assertIsNone(self.interactables((1, [link]), (1, None)))
+
+    def test_unreadable_entry_marks_the_class_as_not_extracted(self):
+        good = {"activityInteractableHash": 9, "activityInteractableElementIndex": 2}
+        for bad in ("bad", {}, {**good, "activityInteractableElementIndex": None},
+                    {**good, "activityInteractableElementIndex": 2.9},
+                    {**good, "activityInteractableElementIndex": True},
+                    {**good, "activityInteractableElementIndex": -1},
+                    {**good, "activityInteractableHash": float("inf")},
+                    {**good, "activityInteractableHash": 2 ** 32}):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.interactables((0, [good, bad]), (1, [good])), {"1": [["9", 2]]})

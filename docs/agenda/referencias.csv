@@ -1,0 +1,817 @@
+definicion,hash,manifest,nombre
+Objective,372927999,2,Todos los encuentros complet.
+Objective,406803827,2,Desafío de incursión semanal
+Objective,897179824,2,Todos los encuentros complet.
+Objective,897950155,2,Desafío de incursión semanal
+Objective,907263283,2,Actividades
+Objective,1062014463,2,Desafío semanal de mazmorra
+Objective,1283234589,2,Desafío semanal de mazmorra
+Objective,1288508599,2,Desafío semanal de mazmorra
+Objective,1633394671,2,Desafío de incursión semanal
+Objective,1863972407,2,Desafío de incursión semanal
+Objective,2039792527,2,Desafío semanal de mazmorra
+Objective,2243638599,2,Desafío de incursión semanal
+Objective,2367956143,2,Desafío semanal de mazmorra
+Objective,2398860795,2,Desafío de incursión semanal
+Objective,2620817143,2,Todos los encuentros complet.
+Objective,2673092981,2,Actividades
+Objective,2697564403,2,Desafío semanal de mazmorra
+Objective,3039545165,2,Desafío semanal de mazmorra
+Objective,3180884403,2,Desafío de incursión semanal
+Objective,3211393925,2,Desafío semanal de mazmorra
+Objective,3233272263,2,Desafío semanal de mazmorra
+Objective,3511848321,2,Actividades
+Objective,3767289993,2,Desafío de incursión semanal
+Objective,3826130187,2,Desafío de incursión semanal
+Objective,3838169295,2,Desafío semanal de mazmorra
+Objective,4246048527,2,Actividades
+Objective,372927999,3,Todos los encuentros complet.
+Objective,406803827,3,Desafío de incursión semanal
+Objective,897179824,3,Todos los encuentros complet.
+Objective,897950155,3,Desafío de incursión semanal
+Objective,907263283,3,Actividades
+Objective,1062014463,3,Desafío semanal de mazmorra
+Objective,1283234589,3,Desafío semanal de mazmorra
+Objective,1288508599,3,Desafío semanal de mazmorra
+Objective,1633394671,3,Desafío de incursión semanal
+Objective,1863972407,3,Desafío de incursión semanal
+Objective,2039792527,3,Desafío semanal de mazmorra
+Objective,2243638599,3,Desafío de incursión semanal
+Objective,2367956143,3,Desafío semanal de mazmorra
+Objective,2398860795,3,Desafío de incursión semanal
+Objective,2620817143,3,Todos los encuentros complet.
+Objective,2673092981,3,Actividades
+Objective,2697564403,3,Desafío semanal de mazmorra
+Objective,3039545165,3,Desafío semanal de mazmorra
+Objective,3180884403,3,Desafío de incursión semanal
+Objective,3211393925,3,Desafío semanal de mazmorra
+Objective,3233272263,3,Desafío semanal de mazmorra
+Objective,3511848321,3,Actividades
+Objective,3767289993,3,Desafío de incursión semanal
+Objective,3826130187,3,Desafío de incursión semanal
+Objective,3838169295,3,Desafío semanal de mazmorra
+Objective,4246048527,3,Actividades
+ActivityModifier,22073894,2,Te espera un desafío…
+ActivityModifier,36103086,2,Leyenda
+ActivityModifier,40182179,2,Enemigos campeones
+ActivityModifier,77928345,2,Aumento de daño de los combatientes rasos
+ActivityModifier,95459596,2,Lanzacohetes sobrecargado
+ActivityModifier,112345143,2,Cuchillo caliente
+ActivityModifier,138641527,2,Desafío Fuego cruzado
+ActivityModifier,166293531,2,Empatía
+ActivityModifier,186409259,2,Amenaza de arco
+ActivityModifier,191124900,2,Los cuatro principales
+ActivityModifier,197794292,2,Enemigos campeones
+ActivityModifier,201968501,2,Manitas
+ActivityModifier,217815700,2,Qué bruja
+ActivityModifier,274420331,2,Tu único oráculo
+ActivityModifier,313044339,2,Tumba de los Ancianos
+ActivityModifier,372037179,2,Estandarte de Hierro: Erupción
+ActivityModifier,377122366,2,Concursantes: El arte de la pezuña
+ActivityModifier,384012338,2,Te espera un desafío…
+ActivityModifier,426976067,2,Oleada solar
+ActivityModifier,433047189,2,Concentración en hardware
+ActivityModifier,438106166,2,Enemigos campeones
+ActivityModifier,512042454,2,Amenaza de estasis
+ActivityModifier,517070325,2,Abandono: Sin penalización
+ActivityModifier,582228082,2,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,584466411,2,Las sobras
+ActivityModifier,614347129,2,Los caminos
+ActivityModifier,636485977,2,Reglas de Supervivencia
+ActivityModifier,703904464,2,Tierra calcinada
+ActivityModifier,732074628,2,Receptáculos equivalentes
+ActivityModifier,732136790,2,Reglas de la división competitiva
+ActivityModifier,762666189,2,Información sobre la SRL
+ActivityModifier,766975360,2,Desafío Tormento iluminado
+ActivityModifier,787678752,2,Un eslabón de la cadena
+ActivityModifier,792361634,2,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,795009574,2,Ametralladora sobrecargada
+ActivityModifier,941999846,2,Galvanizado
+ActivityModifier,965929096,2,Escasez
+ActivityModifier,998275325,2,Epitafio
+ActivityModifier,1108831612,2,Brutal
+ActivityModifier,1139702033,2,Modificadores expertos
+ActivityModifier,1172122584,2,Potenciadores obtenidos
+ActivityModifier,1204802854,2,Desafío Al completo
+ActivityModifier,1253978620,2,Actividad destacada
+ActivityModifier,1282934989,2,Fusil de francotirador sobrecargado
+ActivityModifier,1305687814,2,Potenciadores obtenidos
+ActivityModifier,1315424373,2,Desafío Esfuerzos coordinados
+ActivityModifier,1326581064,2,Espada sobrecargada
+ActivityModifier,1359116199,2,Reglas de Disputa
+ActivityModifier,1377045711,2,Reglas de Enfrentamiento
+ActivityModifier,1377274412,2,Enemigos con escudos
+ActivityModifier,1396678533,2,Entereza
+ActivityModifier,1456687498,2,Concursantes: Discípulos del relincho
+ActivityModifier,1486810101,2,Equipamiento bloqueado
+ActivityModifier,1498263100,2,Fuerza de la memoria
+ActivityModifier,1505377421,2,Serie de posicionamiento
+ActivityModifier,1508063554,2,Equilibrio
+ActivityModifier,1535174577,2,Negativa
+ActivityModifier,1553052482,2,Desafío Dieta equilibrada
+ActivityModifier,1553444357,2,Mártir
+ActivityModifier,1572570117,2,Estrofa de la orquesta
+ActivityModifier,1593143649,2,Entereza
+ActivityModifier,1616571513,2,Desafío Todos a una
+ActivityModifier,1651706850,2,Enemigos con escudos
+ActivityModifier,1741733430,2,No pasar
+ActivityModifier,1783825372,2,
+ActivityModifier,1792878913,2,Reglas de Caos
+ActivityModifier,1806568190,2,Enemigos campeones
+ActivityModifier,1834872958,2,Potenciadores obtenidos
+ActivityModifier,1874523520,2,Potenciadores obtenidos
+ActivityModifier,1895965859,2,Reglas de Cuenta atrás
+ActivityModifier,1902839616,2,Concursantes: Discípulos del relincho
+ActivityModifier,1922761042,2,Entereza
+ActivityModifier,1926594730,2,Polivalente MA-75
+ActivityModifier,1931480264,2,Mantenlo cargado
+ActivityModifier,1990363418,2,Enemigos campeones
+ActivityModifier,2006149364,2,Enemigos campeones
+ActivityModifier,2070085039,2,De leyenda
+ActivityModifier,2070303007,2,Desafío Equilibrio cósmico
+ActivityModifier,2098788044,2,Catalizador en bucle
+ActivityModifier,2139004924,2,Hoguera
+ActivityModifier,2159250954,2,Hurto taimado
+ActivityModifier,2178457119,2,Fusil de rastreo sobrecargado
+ActivityModifier,2201679031,2,Reglas de Control
+ActivityModifier,2203953934,2,Entereza
+ActivityModifier,2208550513,2,Empatía
+ActivityModifier,2214842664,2,Meteoros
+ActivityModifier,2229025674,2,Concursantes: El arte de la pezuña
+ActivityModifier,2255984700,2,Abajo las defensas
+ActivityModifier,2288210988,2,Enemigos con escudos
+ActivityModifier,2327064309,2,Reglas de Control de impulso
+ActivityModifier,2471054449,2,Psique de Avatara
+ActivityModifier,2500966831,2,Los caminos
+ActivityModifier,2533375223,2,Aumento de salud cuerpo a cuerpo
+ActivityModifier,2578907858,2,Reglas de Acometida
+ActivityModifier,2626004713,2,Hasta la cima
+ActivityModifier,2626834038,2,Fusil de fusión sobrecargado
+ActivityModifier,2650740350,2,Enemigos con escudos
+ActivityModifier,2672226122,2,Destrucción rápida
+ActivityModifier,2675177792,2,Concursantes: El arte de la pezuña
+ActivityModifier,2691200658,2,Oleada de arco
+ActivityModifier,2743796883,2,Guja sobrecargada
+ActivityModifier,2752976185,2,Sin cambios
+ActivityModifier,2768123075,2,Entereza
+ActivityModifier,2768385440,2,Equilibrio precario
+ActivityModifier,2814846409,2,Fuera de su camino
+ActivityModifier,2821522136,2,Desafío Geometría diversa
+ActivityModifier,2833087500,2,Enemigos con escudos
+ActivityModifier,2834033523,2,Ritual de invocación
+ActivityModifier,2835296134,2,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,2841995557,2,Reglas de Gambito
+ActivityModifier,2874799584,2,Entereza
+ActivityModifier,2882208979,2,Multiplicador del Estandarte de Hierro
+ActivityModifier,2890753840,2,Mirada asombrada
+ActivityModifier,2936050162,2,En construcción
+ActivityModifier,2956696667,2,Fervor
+ActivityModifier,2960104736,2,Reglas de Cuenta atrás
+ActivityModifier,3021161702,2,¡Arac-NO!
+ActivityModifier,3076996298,2,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,3101164718,2,Antirradar
+ActivityModifier,3119632620,2,Enemigos con escudos
+ActivityModifier,3132780533,2,Escopeta sobrecargada
+ActivityModifier,3135466059,2,Espera…
+ActivityModifier,3196075844,2,Oleada de vacío
+ActivityModifier,3207332887,2,Reglas de Dominio
+ActivityModifier,3212721586,2,Desconocidos en el tiempo
+ActivityModifier,3230561446,2,Enemigos con escudos
+ActivityModifier,3240131679,2,Modificadores avanzados
+ActivityModifier,3244996239,2,Reglas de Eliminación
+ActivityModifier,3282103678,2,Potenciadores obtenidos
+ActivityModifier,3283187796,2,Entereza
+ActivityModifier,3296644900,2,Reglas de Supremacía
+ActivityModifier,3304335675,2,Pesas de entrenamiento de Shaxx
+ActivityModifier,3307318061,2,Enemigos campeones
+ActivityModifier,3317700736,2,Los caminos
+ActivityModifier,3346897368,2,Atrición
+ActivityModifier,3361897360,2,Copias de copias
+ActivityModifier,3388053151,2,Reglas de Duelo
+ActivityModifier,3398421092,2,Multiplicidad
+ActivityModifier,3425521520,2,Información básica
+ActivityModifier,3456379103,2,Estandarte de Hierro: Tributo
+ActivityModifier,3486817119,2,Reglas de Calcinación por equipos
+ActivityModifier,3499660200,2,Arena
+ActivityModifier,3517267764,2,Amenaza solar
+ActivityModifier,3520387869,2,Reglas de Control de zonas
+ActivityModifier,3523029182,2,Todos para uno
+ActivityModifier,3566681029,2,Escudo de saqueador
+ActivityModifier,3577304467,2,La hierba siempre es más verde
+ActivityModifier,3621023005,2,Desafío Ruta pintoresca
+ActivityModifier,3623371497,2,Modificadores maestros
+ActivityModifier,3629079662,2,Unión
+ActivityModifier,3632655552,2,Lucha eterna
+ActivityModifier,3636591526,2,Conservación de energía
+ActivityModifier,3652821947,2,Amenaza de vacío
+ActivityModifier,3666600199,2,Estandarte de Hierro: Fortaleza
+ActivityModifier,3746163602,2,Potenciadores obtenidos
+ActivityModifier,3758645512,2,Lanzagranadas sobrecargado
+ActivityModifier,3762799504,2,Matchmaking
+ActivityModifier,3786152934,2,Tácticas de combate avanzadas
+ActivityModifier,3787716856,2,Aumento Daodan
+ActivityModifier,3799616428,2,Matchmaking
+ActivityModifier,3805176141,2,Filo de Durandal
+ActivityModifier,3809788899,2,Oleada de estasis
+ActivityModifier,3810297122,2,Oleada de atadura
+ActivityModifier,3825969510,2,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,3893690555,2,Captura de zonas lenta
+ActivityModifier,3899751486,2,Concursantes: Discípulos del relincho
+ActivityModifier,3912996116,2,Castigos aleatorios
+ActivityModifier,3952830384,2,Puntuación del Crisol activada
+ActivityModifier,3958417570,2,Enemigos con escudos
+ActivityModifier,4023623132,2,Rover rojo
+ActivityModifier,4028333781,2,Matchmaking
+ActivityModifier,4038464106,2,Enemigos campeones
+ActivityModifier,4047923249,2,Entereza
+ActivityModifier,4073197101,2,De cero a cien
+ActivityModifier,4075903438,2,Potenciadores obtenidos
+ActivityModifier,4087563963,2,Modificadores maestros
+ActivityModifier,4087969162,2,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,4152669757,2,Manos libres
+ActivityModifier,4211958639,2,Reglas de Grieta
+ActivityModifier,4229728744,2,Matchmaking
+ActivityModifier,4230548176,2,Pestilencia
+ActivityModifier,4232900926,2,Potenciadores obtenidos
+ActivityModifier,4258252763,2,Reglas de Reliquia
+ActivityModifier,4263658911,2,Reglas de Dominio
+ActivityModifier,22073894,3,Te espera un desafío…
+ActivityModifier,36103086,3,Leyenda
+ActivityModifier,40182179,3,Enemigos campeones
+ActivityModifier,77928345,3,Aumento de daño de los combatientes rasos
+ActivityModifier,95459596,3,Lanzacohetes sobrecargado
+ActivityModifier,112345143,3,Cuchillo caliente
+ActivityModifier,138641527,3,Desafío Fuego cruzado
+ActivityModifier,166293531,3,Empatía
+ActivityModifier,186409259,3,Amenaza de arco
+ActivityModifier,191124900,3,Los cuatro principales
+ActivityModifier,197794292,3,Enemigos campeones
+ActivityModifier,201968501,3,Manitas
+ActivityModifier,217815700,3,Qué bruja
+ActivityModifier,274420331,3,Tu único oráculo
+ActivityModifier,313044339,3,Tumba de los Ancianos
+ActivityModifier,372037179,3,Estandarte de Hierro: Erupción
+ActivityModifier,377122366,3,Concursantes: El arte de la pezuña
+ActivityModifier,384012338,3,Te espera un desafío…
+ActivityModifier,426976067,3,Oleada solar
+ActivityModifier,433047189,3,Concentración en hardware
+ActivityModifier,438106166,3,Enemigos campeones
+ActivityModifier,512042454,3,Amenaza de estasis
+ActivityModifier,517070325,3,Abandono: Sin penalización
+ActivityModifier,582228082,3,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,584466411,3,Las sobras
+ActivityModifier,614347129,3,Los caminos
+ActivityModifier,636485977,3,Reglas de Supervivencia
+ActivityModifier,703904464,3,Tierra calcinada
+ActivityModifier,732074628,3,Receptáculos equivalentes
+ActivityModifier,732136790,3,Reglas de la división competitiva
+ActivityModifier,762666189,3,Información sobre la SRL
+ActivityModifier,766975360,3,Desafío Tormento iluminado
+ActivityModifier,787678752,3,Un eslabón de la cadena
+ActivityModifier,792361634,3,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,795009574,3,Ametralladora sobrecargada
+ActivityModifier,941999846,3,Galvanizado
+ActivityModifier,965929096,3,Escasez
+ActivityModifier,998275325,3,Epitafio
+ActivityModifier,1108831612,3,Brutal
+ActivityModifier,1139702033,3,Modificadores expertos
+ActivityModifier,1172122584,3,Potenciadores obtenidos
+ActivityModifier,1204802854,3,Desafío Al completo
+ActivityModifier,1253978620,3,Actividad destacada
+ActivityModifier,1282934989,3,Fusil de francotirador sobrecargado
+ActivityModifier,1305687814,3,Potenciadores obtenidos
+ActivityModifier,1315424373,3,Desafío Esfuerzos coordinados
+ActivityModifier,1326581064,3,Espada sobrecargada
+ActivityModifier,1359116199,3,Reglas de Disputa
+ActivityModifier,1377045711,3,Reglas de Enfrentamiento
+ActivityModifier,1377274412,3,Enemigos con escudos
+ActivityModifier,1396678533,3,Entereza
+ActivityModifier,1456687498,3,Concursantes: Discípulos del relincho
+ActivityModifier,1486810101,3,Equipamiento bloqueado
+ActivityModifier,1498263100,3,Fuerza de la memoria
+ActivityModifier,1505377421,3,Serie de posicionamiento
+ActivityModifier,1508063554,3,Equilibrio
+ActivityModifier,1535174577,3,Negativa
+ActivityModifier,1553052482,3,Desafío Dieta equilibrada
+ActivityModifier,1553444357,3,Mártir
+ActivityModifier,1572570117,3,Estrofa de la orquesta
+ActivityModifier,1593143649,3,Entereza
+ActivityModifier,1616571513,3,Desafío Todos a una
+ActivityModifier,1651706850,3,Enemigos con escudos
+ActivityModifier,1741733430,3,No pasar
+ActivityModifier,1783825372,3,
+ActivityModifier,1792878913,3,Reglas de Caos
+ActivityModifier,1806568190,3,Enemigos campeones
+ActivityModifier,1834872958,3,Potenciadores obtenidos
+ActivityModifier,1874523520,3,Potenciadores obtenidos
+ActivityModifier,1895965859,3,Reglas de Cuenta atrás
+ActivityModifier,1902839616,3,Concursantes: Discípulos del relincho
+ActivityModifier,1922761042,3,Entereza
+ActivityModifier,1926594730,3,Polivalente MA-75
+ActivityModifier,1931480264,3,Mantenlo cargado
+ActivityModifier,1990363418,3,Enemigos campeones
+ActivityModifier,2006149364,3,Enemigos campeones
+ActivityModifier,2070085039,3,De leyenda
+ActivityModifier,2070303007,3,Desafío Equilibrio cósmico
+ActivityModifier,2098788044,3,Catalizador en bucle
+ActivityModifier,2139004924,3,Hoguera
+ActivityModifier,2159250954,3,Hurto taimado
+ActivityModifier,2178457119,3,Fusil de rastreo sobrecargado
+ActivityModifier,2201679031,3,Reglas de Control
+ActivityModifier,2203953934,3,Entereza
+ActivityModifier,2208550513,3,Empatía
+ActivityModifier,2214842664,3,Meteoros
+ActivityModifier,2229025674,3,Concursantes: El arte de la pezuña
+ActivityModifier,2255984700,3,Abajo las defensas
+ActivityModifier,2288210988,3,Enemigos con escudos
+ActivityModifier,2327064309,3,Reglas de Control de impulso
+ActivityModifier,2471054449,3,Psique de Avatara
+ActivityModifier,2500966831,3,Los caminos
+ActivityModifier,2533375223,3,Aumento de salud cuerpo a cuerpo
+ActivityModifier,2578907858,3,Reglas de Acometida
+ActivityModifier,2626004713,3,Hasta la cima
+ActivityModifier,2626834038,3,Fusil de fusión sobrecargado
+ActivityModifier,2650740350,3,Enemigos con escudos
+ActivityModifier,2672226122,3,Destrucción rápida
+ActivityModifier,2675177792,3,Concursantes: El arte de la pezuña
+ActivityModifier,2691200658,3,Oleada de arco
+ActivityModifier,2743796883,3,Guja sobrecargada
+ActivityModifier,2752976185,3,Sin cambios
+ActivityModifier,2768123075,3,Entereza
+ActivityModifier,2768385440,3,Equilibrio precario
+ActivityModifier,2814846409,3,Fuera de su camino
+ActivityModifier,2821522136,3,Desafío Geometría diversa
+ActivityModifier,2833087500,3,Enemigos con escudos
+ActivityModifier,2834033523,3,Ritual de invocación
+ActivityModifier,2835296134,3,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,2841995557,3,Reglas de Gambito
+ActivityModifier,2874799584,3,Entereza
+ActivityModifier,2882208979,3,Multiplicador del Estandarte de Hierro
+ActivityModifier,2890753840,3,Mirada asombrada
+ActivityModifier,2936050162,3,En construcción
+ActivityModifier,2956696667,3,Fervor
+ActivityModifier,2960104736,3,Reglas de Cuenta atrás
+ActivityModifier,3021161702,3,¡Arac-NO!
+ActivityModifier,3076996298,3,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,3101164718,3,Antirradar
+ActivityModifier,3119632620,3,Enemigos con escudos
+ActivityModifier,3132780533,3,Escopeta sobrecargada
+ActivityModifier,3135466059,3,Espera…
+ActivityModifier,3196075844,3,Oleada de vacío
+ActivityModifier,3207332887,3,Reglas de Dominio
+ActivityModifier,3212721586,3,Desconocidos en el tiempo
+ActivityModifier,3230561446,3,Enemigos con escudos
+ActivityModifier,3240131679,3,Modificadores avanzados
+ActivityModifier,3244996239,3,Reglas de Eliminación
+ActivityModifier,3282103678,3,Potenciadores obtenidos
+ActivityModifier,3283187796,3,Entereza
+ActivityModifier,3296644900,3,Reglas de Supremacía
+ActivityModifier,3304335675,3,Pesas de entrenamiento de Shaxx
+ActivityModifier,3307318061,3,Enemigos campeones
+ActivityModifier,3317700736,3,Los caminos
+ActivityModifier,3346897368,3,Atrición
+ActivityModifier,3361897360,3,Copias de copias
+ActivityModifier,3388053151,3,Reglas de Duelo
+ActivityModifier,3398421092,3,Multiplicidad
+ActivityModifier,3425521520,3,Información básica
+ActivityModifier,3456379103,3,Estandarte de Hierro: Tributo
+ActivityModifier,3486817119,3,Reglas de Calcinación por equipos
+ActivityModifier,3499660200,3,Arena
+ActivityModifier,3517267764,3,Amenaza solar
+ActivityModifier,3520387869,3,Reglas de Control de zonas
+ActivityModifier,3523029182,3,Todos para uno
+ActivityModifier,3566681029,3,Escudo de saqueador
+ActivityModifier,3577304467,3,La hierba siempre es más verde
+ActivityModifier,3621023005,3,Desafío Ruta pintoresca
+ActivityModifier,3623371497,3,Modificadores maestros
+ActivityModifier,3629079662,3,Unión
+ActivityModifier,3632655552,3,Lucha eterna
+ActivityModifier,3636591526,3,Conservación de energía
+ActivityModifier,3652821947,3,Amenaza de vacío
+ActivityModifier,3666600199,3,Estandarte de Hierro: Fortaleza
+ActivityModifier,3746163602,3,Potenciadores obtenidos
+ActivityModifier,3758645512,3,Lanzagranadas sobrecargado
+ActivityModifier,3762799504,3,Matchmaking
+ActivityModifier,3786152934,3,Tácticas de combate avanzadas
+ActivityModifier,3787716856,3,Aumento Daodan
+ActivityModifier,3799616428,3,Matchmaking
+ActivityModifier,3805176141,3,Filo de Durandal
+ActivityModifier,3809788899,3,Oleada de estasis
+ActivityModifier,3810297122,3,Oleada de atadura
+ActivityModifier,3825969510,3,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,3893690555,3,Captura de zonas lenta
+ActivityModifier,3899751486,3,Concursantes: Discípulos del relincho
+ActivityModifier,3912996116,3,Castigos aleatorios
+ActivityModifier,3952830384,3,Puntuación del Crisol activada
+ActivityModifier,3958417570,3,Enemigos con escudos
+ActivityModifier,4023623132,3,Rover rojo
+ActivityModifier,4028333781,3,Matchmaking
+ActivityModifier,4038464106,3,Enemigos campeones
+ActivityModifier,4047923249,3,Entereza
+ActivityModifier,4073197101,3,De cero a cien
+ActivityModifier,4075903438,3,Potenciadores obtenidos
+ActivityModifier,4087563963,3,Modificadores maestros
+ActivityModifier,4087969162,3,Potenciadores de frecuencia de aparición de objetos excepcionales obtenidos
+ActivityModifier,4152669757,3,Manos libres
+ActivityModifier,4211958639,3,Reglas de Grieta
+ActivityModifier,4229728744,3,Matchmaking
+ActivityModifier,4230548176,3,Pestilencia
+ActivityModifier,4232900926,3,Potenciadores obtenidos
+ActivityModifier,4258252763,3,Reglas de Reliquia
+ActivityModifier,4263658911,3,Reglas de Dominio
+InventoryItem,34731066,2,Belladona
+InventoryItem,52683113,2,Horno de Fundición
+InventoryItem,88570294,2,Acontecimiento (poco común)
+InventoryItem,94544133,2,Arma de Ocaso (común)
+InventoryItem,116309391,2,Fragmentos Ascendentes (poco común)
+InventoryItem,149110926,2,Comosellame
+InventoryItem,189854537,2,Golpe de Furia
+InventoryItem,190415264,2,Borceguíes Nulidad Ciberserpentina
+InventoryItem,193009988,2,Gamusino Mk. 47
+InventoryItem,213055166,2,Armadura Nube de Tormenta con estadísticas elevadas (común)
+InventoryItem,214545213,2,Hambre Constante
+InventoryItem,276864477,2,Armadura Veritas con estadísticas altas (poco común)
+InventoryItem,299756190,2,Aleación ascendente (poco común)
+InventoryItem,319240191,2,Armadura excepcional
+InventoryItem,337893613,2,Qua Vinctus IV
+InventoryItem,350102826,2,Túnica Himno Triunfal
+InventoryItem,357669417,2,Comosellame
+InventoryItem,374648029,2,Borceguíes Himno Triunfal
+InventoryItem,391069235,2,Crux Celeritas IV
+InventoryItem,393652859,2,Terciopelo-4bl
+InventoryItem,412265080,2,Gigante rugiente
+InventoryItem,428001412,2,Grebas Nulidad Ciberserpentina
+InventoryItem,433193440,2,Peto Eutecnología
+InventoryItem,438540299,2,Veles-X
+InventoryItem,470135362,2,Equipamiento excepcional (común)
+InventoryItem,506612838,2,Botín adicional disponible
+InventoryItem,549507902,2,Armadura Litoglaciar con estadísticas elevadas (poco común)
+InventoryItem,569481511,2,Distintivo Nulidad Ciberserpentina
+InventoryItem,571839605,2,Guanteletes Himno Triunfal
+InventoryItem,591555944,2,Guanteletes Eutecnología
+InventoryItem,593554567,2,Máscara Luminopotente
+InventoryItem,656714423,2,Armadura excepcional
+InventoryItem,656972282,2,Pecados del Padre (poco común)
+InventoryItem,672962726,2,Empuñaduras Nulidad Ciberserpentina
+InventoryItem,697518687,2,Máscara Nulidad Ciberserpentina
+InventoryItem,713132408,2,El Apocalipsis
+InventoryItem,726639044,2,Chaleco Eutecnología
+InventoryItem,735813784,2,Equipamiento poderoso
+InventoryItem,739029152,2,Palíndromo
+InventoryItem,739029153,2,M.D.A.
+InventoryItem,767170345,2,Viejos Tiempos
+InventoryItem,768696858,2,Motín de Llanto
+InventoryItem,775830132,2,Verso del Dolor
+InventoryItem,787024997,2,Una verdad superior
+InventoryItem,810474118,2,Confianza
+InventoryItem,810474119,2,Raciones Extra
+InventoryItem,837298567,2,Lotófago
+InventoryItem,883912469,2,Multiplicador de recompensa x2
+InventoryItem,891765152,2,Adorado
+InventoryItem,914966308,2,Prismas de mejora (poco común)
+InventoryItem,924095500,2,Lotófago
+InventoryItem,938936806,2,Fuego Caballeresco
+InventoryItem,979721268,2,Maldición
+InventoryItem,986920507,2,Banda Himno Triunfal
+InventoryItem,1047792392,2,Borceguíes Luminopotente
+InventoryItem,1064523906,2,Distintivo Himno Triunfal
+InventoryItem,1094998581,2,Colmillo rencoroso
+InventoryItem,1152238701,2,Almete Eutecnología
+InventoryItem,1232186726,2,Borceguíes Eutecnología
+InventoryItem,1239854366,2,Peto Nulidad Ciberserpentina
+InventoryItem,1271275406,2,Sin rencores
+InventoryItem,1346714574,2,Cabeza de Martillo
+InventoryItem,1361871430,2,Veillantif-D
+InventoryItem,1388789482,2,Guanteletes Nulidad Ciberserpentina
+InventoryItem,1405095983,2,Adorado
+InventoryItem,1469372193,2,Billete de Ida
+InventoryItem,1516542120,2,Órbita Congelada
+InventoryItem,1572896086,2,Impacto Recurrente
+InventoryItem,1647090192,2,Banda Nulidad Ciberserpentina
+InventoryItem,1663463040,2,Armaduras excepcionales
+InventoryItem,1683071779,2,Botas Eutecnología
+InventoryItem,1689821714,2,Grebas Luminopotente
+InventoryItem,1690092421,2,Botas Nulidad Ciberserpentina
+InventoryItem,1692109318,2,Salva del Carroñero
+InventoryItem,1692372662,2,Temperamental
+InventoryItem,1692895170,2,Grebas Eutecnología
+InventoryItem,1713388226,2,Ascendencia
+InventoryItem,1715391576,2,Retrógrado Impoluto
+InventoryItem,1716620044,2,Cadena de Mando
+InventoryItem,1800059134,2,Prismas de mejora (común)
+InventoryItem,1810346708,2,Trolero (poco común)
+InventoryItem,1829877749,2,Botas Luminopotente
+InventoryItem,1845714670,2,Armadura excepcional
+InventoryItem,1851922001,2,Guantes Eutecnología
+InventoryItem,1924898304,2,Banda Luminopotente
+InventoryItem,1936503321,2,Capa Eutecnología
+InventoryItem,1942143745,2,Rueca Eclíptica
+InventoryItem,1955241651,2,Guantes Nulidad Ciberserpentina
+InventoryItem,1957301533,2,Terror de Medianoche
+InventoryItem,1962366353,2,Armadura Nube de Tormenta con estadísticas elevadas (peculiar)
+InventoryItem,1966593658,2,Protección Luminopotente
+InventoryItem,1968553944,2,Equipamiento común
+InventoryItem,1973631360,2,Botas Himno Triunfal
+InventoryItem,1974641289,2,Belladona
+InventoryItem,1975004305,2,Yelmo Eutecnología
+InventoryItem,1996201272,2,Malos Presagios
+InventoryItem,2107326067,2,Capa Luminopotente
+InventoryItem,2111625436,2,Aurora del Amanecer
+InventoryItem,2124768546,2,Patrón de arma
+InventoryItem,2127149322,2,Equipamiento de leyenda
+InventoryItem,2147961687,2,Grebas Himno Triunfal
+InventoryItem,2150012406,2,Montante de Joxer
+InventoryItem,2150012407,2,Viento otoñal
+InventoryItem,2150643740,2,Calma Tenebrosa
+InventoryItem,2191451996,2,Oído Absoluto
+InventoryItem,2192886829,2,Distintivo Luminopotente
+InventoryItem,2223968549,2,Motor de Expulsión
+InventoryItem,2270938588,2,Mangas Eutecnología
+InventoryItem,2274706510,2,Dinamo templada
+InventoryItem,2324823787,2,Peto Himno Triunfal
+InventoryItem,2325078119,2,Timonel
+InventoryItem,2359714535,2,Engrama del Estandarte de Hierro
+InventoryItem,2374137962,2,Protección Nulidad Ciberserpentina
+InventoryItem,2414602118,2,Guantes Himno Triunfal
+InventoryItem,2422680742,2,Prismas de mejora (peculiar)
+InventoryItem,2427063084,2,Equipamiento del Crisol
+InventoryItem,2448457944,2,Armadura Litoglaciar con estadísticas elevadas (peculiar)
+InventoryItem,2461640837,2,Salva del Carroñero
+InventoryItem,2466028274,2,Golpe de Furia
+InventoryItem,2480734911,2,Protección Himno Triunfal
+InventoryItem,2490460292,2,Mano firme de Stryker
+InventoryItem,2531614757,2,Mirada Tatara
+InventoryItem,2543274831,2,Golpe de las Nubes (peculiar)
+InventoryItem,2579239008,2,Fuera de los Límites
+InventoryItem,2579239009,2,Tempestad Interminable
+InventoryItem,2624561525,2,Enfrentamiento Prolongado
+InventoryItem,2727863512,2,Capa Himno Triunfal
+InventoryItem,2782701438,2,Arma con Visión profunda
+InventoryItem,2791741337,2,Equipamiento excepcional (poco común)
+InventoryItem,2816737729,2,Yelmo Luminopotente
+InventoryItem,2825391427,2,Condena (poco común)
+InventoryItem,2827141087,2,Centro de Atención
+InventoryItem,2835120910,2,Empuñaduras Luminopotente
+InventoryItem,2883433250,2,Coraza Luminopotente
+InventoryItem,2897411591,2,Túnica Eutecnología
+InventoryItem,2920548486,2,M.D.A.
+InventoryItem,2920648677,2,Único Superviviente
+InventoryItem,2943985226,2,Equipamiento excepcional
+InventoryItem,2978226043,2,Juicio de Kelgorath
+InventoryItem,3001598094,2,21% Delirio
+InventoryItem,3006366312,2,Armadura Veritas con estadísticas altas (común)
+InventoryItem,3008394696,2,Armadura Veritas
+InventoryItem,3055790362,2,Halconero
+InventoryItem,3060820779,2,Arm. con estadísticas elevadas común
+InventoryItem,3085559077,2,Imprudencia Temeraria
+InventoryItem,3153400267,2,Empuñaduras Himno Triunfal
+InventoryItem,3160867727,2,Armadura Nube de Tormenta con estadísticas elevadas (poco común)
+InventoryItem,3204503020,2,Arma con Visión profunda (posibilidad)
+InventoryItem,3210792817,2,Vikala SF4
+InventoryItem,3220608786,2,Equipamiento poderoso
+InventoryItem,3273807888,2,Resonante
+InventoryItem,3285784871,2,Retrógrado Impoluto
+InventoryItem,3303271523,2,Palíndromo
+InventoryItem,3307308272,2,Peto Luminopotente
+InventoryItem,3311376862,2,Equipamiento excepcional (común)
+InventoryItem,3326135421,2,Clavo candente
+InventoryItem,3327901954,2,Bolsa de Emergencia
+InventoryItem,3345056013,2,Túnica Luminopotente
+InventoryItem,3470352892,2,Yelmo Himno Triunfal
+InventoryItem,3537818280,2,Aleación ascendente (común)
+InventoryItem,3610531207,2,Accelerando-42
+InventoryItem,3613444087,2,Calma Tenebrosa
+InventoryItem,3625635456,2,Buen pronóstico
+InventoryItem,3632457717,2,Núcleos de mejora (poco común)
+InventoryItem,3638723317,2,Quietud
+InventoryItem,3649567221,2,Recompensa semanal
+InventoryItem,3654657240,2,Guanteletes Luminopotente
+InventoryItem,3667861447,2,Recurvo Convocado
+InventoryItem,3708636616,2,Último Rito
+InventoryItem,3710069945,2,Núcleos de mejora (común)
+InventoryItem,3718184802,2,Motor de Expulsión
+InventoryItem,3737830979,2,Guantes Luminopotente
+InventoryItem,3796682229,2,Revólver reglamentario
+InventoryItem,3805392714,2,Chaleco Nulidad Ciberserpentina
+InventoryItem,3808930384,2,Equipamiento de incursión
+InventoryItem,3808930390,2,Equipamiento de incursión
+InventoryItem,3855332578,2,Máscara Himno Triunfal
+InventoryItem,3889916466,2,Aleación ascendente (peculiar)
+InventoryItem,3902351469,2,Afinado
+InventoryItem,3908267661,2,Equipamiento poderoso ({var:3726280324} de Poder)
+InventoryItem,3959886874,2,Arma de Ocaso (poco común)
+InventoryItem,3960301269,2,Temperamental
+InventoryItem,3961462214,2,Orquídea encendida
+InventoryItem,3976176219,2,Capa Nulidad Ciberserpentina
+InventoryItem,4038196765,2,Distintivo Eutecnología
+InventoryItem,4046741099,2,Ingrediente Principal
+InventoryItem,4055612125,2,Túnica Nulidad Ciberserpentina
+InventoryItem,4059111040,2,Epitafio del Superviviente
+InventoryItem,4059111041,2,Buen Diablo
+InventoryItem,4071845509,2,Chaleco Himno Triunfal
+InventoryItem,4078840342,2,Banda Eutecnología
+InventoryItem,4113452819,2,Juicio Justo
+InventoryItem,4125943099,2,Armadura Veritas con estadísticas altas (peculiar)
+InventoryItem,4176824345,2,Cuchillo arrojadizo de Randy
+InventoryItem,4182898491,2,Yelmo Nulidad Ciberserpentina
+InventoryItem,4276696962,2,Pitón
+InventoryItem,4276696963,2,Último Hombre en Pie
+InventoryItem,4285848704,2,Protección Eutecnología
+InventoryItem,34731066,3,Belladona
+InventoryItem,52683113,3,Horno de Fundición
+InventoryItem,88570294,3,Acontecimiento (poco común)
+InventoryItem,94544133,3,Arma de Ocaso (común)
+InventoryItem,116309391,3,Fragmentos Ascendentes (poco común)
+InventoryItem,149110926,3,Comosellame
+InventoryItem,189854537,3,Golpe de Furia
+InventoryItem,190415264,3,Borceguíes Nulidad Ciberserpentina
+InventoryItem,193009988,3,Gamusino Mk. 47
+InventoryItem,213055166,3,Armadura Nube de Tormenta con estadísticas elevadas (común)
+InventoryItem,214545213,3,Hambre Constante
+InventoryItem,276864477,3,Armadura Veritas con estadísticas altas (poco común)
+InventoryItem,299756190,3,Aleación ascendente (poco común)
+InventoryItem,319240191,3,Armadura excepcional
+InventoryItem,337893613,3,Qua Vinctus IV
+InventoryItem,350102826,3,Túnica Himno Triunfal
+InventoryItem,357669417,3,Comosellame
+InventoryItem,374648029,3,Borceguíes Himno Triunfal
+InventoryItem,391069235,3,Crux Celeritas IV
+InventoryItem,393652859,3,Terciopelo-4bl
+InventoryItem,412265080,3,Gigante rugiente
+InventoryItem,428001412,3,Grebas Nulidad Ciberserpentina
+InventoryItem,433193440,3,Peto Eutecnología
+InventoryItem,438540299,3,Veles-X
+InventoryItem,470135362,3,Equipamiento excepcional (común)
+InventoryItem,506612838,3,Botín adicional disponible
+InventoryItem,549507902,3,Armadura Litoglaciar con estadísticas elevadas (poco común)
+InventoryItem,569481511,3,Distintivo Nulidad Ciberserpentina
+InventoryItem,571839605,3,Guanteletes Himno Triunfal
+InventoryItem,591555944,3,Guanteletes Eutecnología
+InventoryItem,593554567,3,Máscara Luminopotente
+InventoryItem,656714423,3,Armadura excepcional
+InventoryItem,656972282,3,Pecados del Padre (poco común)
+InventoryItem,672962726,3,Empuñaduras Nulidad Ciberserpentina
+InventoryItem,697518687,3,Máscara Nulidad Ciberserpentina
+InventoryItem,713132408,3,El Apocalipsis
+InventoryItem,726639044,3,Chaleco Eutecnología
+InventoryItem,735813784,3,Equipamiento poderoso
+InventoryItem,739029152,3,Palíndromo
+InventoryItem,739029153,3,M.D.A.
+InventoryItem,767170345,3,Viejos Tiempos
+InventoryItem,768696858,3,Motín de Llanto
+InventoryItem,775830132,3,Verso del Dolor
+InventoryItem,787024997,3,Una verdad superior
+InventoryItem,810474118,3,Confianza
+InventoryItem,810474119,3,Raciones Extra
+InventoryItem,837298567,3,Lotófago
+InventoryItem,883912469,3,Multiplicador de recompensa x2
+InventoryItem,891765152,3,Adorado
+InventoryItem,914966308,3,Prismas de mejora (poco común)
+InventoryItem,924095500,3,Lotófago
+InventoryItem,938936806,3,Fuego Caballeresco
+InventoryItem,979721268,3,Maldición
+InventoryItem,986920507,3,Banda Himno Triunfal
+InventoryItem,1047792392,3,Borceguíes Luminopotente
+InventoryItem,1064523906,3,Distintivo Himno Triunfal
+InventoryItem,1094998581,3,Colmillo rencoroso
+InventoryItem,1152238701,3,Almete Eutecnología
+InventoryItem,1232186726,3,Borceguíes Eutecnología
+InventoryItem,1239854366,3,Peto Nulidad Ciberserpentina
+InventoryItem,1271275406,3,Sin rencores
+InventoryItem,1346714574,3,Cabeza de Martillo
+InventoryItem,1361871430,3,Veillantif-D
+InventoryItem,1388789482,3,Guanteletes Nulidad Ciberserpentina
+InventoryItem,1405095983,3,Adorado
+InventoryItem,1469372193,3,Billete de Ida
+InventoryItem,1516542120,3,Órbita Congelada
+InventoryItem,1572896086,3,Impacto Recurrente
+InventoryItem,1647090192,3,Banda Nulidad Ciberserpentina
+InventoryItem,1663463040,3,Armaduras excepcionales
+InventoryItem,1683071779,3,Botas Eutecnología
+InventoryItem,1689821714,3,Grebas Luminopotente
+InventoryItem,1690092421,3,Botas Nulidad Ciberserpentina
+InventoryItem,1692109318,3,Salva del Carroñero
+InventoryItem,1692372662,3,Temperamental
+InventoryItem,1692895170,3,Grebas Eutecnología
+InventoryItem,1713388226,3,Ascendencia
+InventoryItem,1715391576,3,Retrógrado Impoluto
+InventoryItem,1716620044,3,Cadena de Mando
+InventoryItem,1800059134,3,Prismas de mejora (común)
+InventoryItem,1810346708,3,Trolero (poco común)
+InventoryItem,1829877749,3,Botas Luminopotente
+InventoryItem,1845714670,3,Armadura excepcional
+InventoryItem,1851922001,3,Guantes Eutecnología
+InventoryItem,1924898304,3,Banda Luminopotente
+InventoryItem,1936503321,3,Capa Eutecnología
+InventoryItem,1942143745,3,Rueca Eclíptica
+InventoryItem,1955241651,3,Guantes Nulidad Ciberserpentina
+InventoryItem,1957301533,3,Terror de Medianoche
+InventoryItem,1962366353,3,Armadura Nube de Tormenta con estadísticas elevadas (peculiar)
+InventoryItem,1966593658,3,Protección Luminopotente
+InventoryItem,1968553944,3,Equipamiento común
+InventoryItem,1973631360,3,Botas Himno Triunfal
+InventoryItem,1974641289,3,Belladona
+InventoryItem,1975004305,3,Yelmo Eutecnología
+InventoryItem,1996201272,3,Malos Presagios
+InventoryItem,2107326067,3,Capa Luminopotente
+InventoryItem,2111625436,3,Aurora del Amanecer
+InventoryItem,2124768546,3,Patrón de arma
+InventoryItem,2127149322,3,Equipamiento de leyenda
+InventoryItem,2147961687,3,Grebas Himno Triunfal
+InventoryItem,2150012406,3,Montante de Joxer
+InventoryItem,2150012407,3,Viento otoñal
+InventoryItem,2150643740,3,Calma Tenebrosa
+InventoryItem,2191451996,3,Oído Absoluto
+InventoryItem,2192886829,3,Distintivo Luminopotente
+InventoryItem,2223968549,3,Motor de Expulsión
+InventoryItem,2270938588,3,Mangas Eutecnología
+InventoryItem,2274706510,3,Dinamo templada
+InventoryItem,2324823787,3,Peto Himno Triunfal
+InventoryItem,2325078119,3,Timonel
+InventoryItem,2359714535,3,Engrama del Estandarte de Hierro
+InventoryItem,2374137962,3,Protección Nulidad Ciberserpentina
+InventoryItem,2414602118,3,Guantes Himno Triunfal
+InventoryItem,2422680742,3,Prismas de mejora (peculiar)
+InventoryItem,2427063084,3,Equipamiento del Crisol
+InventoryItem,2448457944,3,Armadura Litoglaciar con estadísticas elevadas (peculiar)
+InventoryItem,2461640837,3,Salva del Carroñero
+InventoryItem,2466028274,3,Golpe de Furia
+InventoryItem,2480734911,3,Protección Himno Triunfal
+InventoryItem,2490460292,3,Mano firme de Stryker
+InventoryItem,2531614757,3,Mirada Tatara
+InventoryItem,2543274831,3,Golpe de las Nubes (peculiar)
+InventoryItem,2579239008,3,Fuera de los Límites
+InventoryItem,2579239009,3,Tempestad Interminable
+InventoryItem,2624561525,3,Enfrentamiento Prolongado
+InventoryItem,2727863512,3,Capa Himno Triunfal
+InventoryItem,2782701438,3,Arma con Visión profunda
+InventoryItem,2791741337,3,Equipamiento excepcional (poco común)
+InventoryItem,2816737729,3,Yelmo Luminopotente
+InventoryItem,2825391427,3,Condena (poco común)
+InventoryItem,2827141087,3,Centro de Atención
+InventoryItem,2835120910,3,Empuñaduras Luminopotente
+InventoryItem,2883433250,3,Coraza Luminopotente
+InventoryItem,2897411591,3,Túnica Eutecnología
+InventoryItem,2920548486,3,M.D.A.
+InventoryItem,2920648677,3,Único Superviviente
+InventoryItem,2943985226,3,Equipamiento excepcional
+InventoryItem,2978226043,3,Juicio de Kelgorath
+InventoryItem,3001598094,3,21% Delirio
+InventoryItem,3006366312,3,Armadura Veritas con estadísticas altas (común)
+InventoryItem,3008394696,3,Armadura Veritas
+InventoryItem,3055790362,3,Halconero
+InventoryItem,3060820779,3,Arm. con estadísticas elevadas común
+InventoryItem,3085559077,3,Imprudencia Temeraria
+InventoryItem,3153400267,3,Empuñaduras Himno Triunfal
+InventoryItem,3160867727,3,Armadura Nube de Tormenta con estadísticas elevadas (poco común)
+InventoryItem,3204503020,3,Arma con Visión profunda (posibilidad)
+InventoryItem,3210792817,3,Vikala SF4
+InventoryItem,3220608786,3,Equipamiento poderoso
+InventoryItem,3273807888,3,Resonante
+InventoryItem,3285784871,3,Retrógrado Impoluto
+InventoryItem,3303271523,3,Palíndromo
+InventoryItem,3307308272,3,Peto Luminopotente
+InventoryItem,3311376862,3,Equipamiento excepcional (común)
+InventoryItem,3326135421,3,Clavo candente
+InventoryItem,3327901954,3,Bolsa de Emergencia
+InventoryItem,3345056013,3,Túnica Luminopotente
+InventoryItem,3470352892,3,Yelmo Himno Triunfal
+InventoryItem,3537818280,3,Aleación ascendente (común)
+InventoryItem,3610531207,3,Accelerando-42
+InventoryItem,3613444087,3,Calma Tenebrosa
+InventoryItem,3625635456,3,Buen pronóstico
+InventoryItem,3632457717,3,Núcleos de mejora (poco común)
+InventoryItem,3638723317,3,Quietud
+InventoryItem,3649567221,3,Recompensa semanal
+InventoryItem,3654657240,3,Guanteletes Luminopotente
+InventoryItem,3667861447,3,Recurvo Convocado
+InventoryItem,3708636616,3,Último Rito
+InventoryItem,3710069945,3,Núcleos de mejora (común)
+InventoryItem,3718184802,3,Motor de Expulsión
+InventoryItem,3737830979,3,Guantes Luminopotente
+InventoryItem,3796682229,3,Revólver reglamentario
+InventoryItem,3805392714,3,Chaleco Nulidad Ciberserpentina
+InventoryItem,3808930384,3,Equipamiento de incursión
+InventoryItem,3808930390,3,Equipamiento de incursión
+InventoryItem,3855332578,3,Máscara Himno Triunfal
+InventoryItem,3889916466,3,Aleación ascendente (peculiar)
+InventoryItem,3902351469,3,Afinado
+InventoryItem,3908267661,3,Equipamiento poderoso ({var:3726280324} de Poder)
+InventoryItem,3959886874,3,Arma de Ocaso (poco común)
+InventoryItem,3960301269,3,Temperamental
+InventoryItem,3961462214,3,Orquídea encendida
+InventoryItem,3976176219,3,Capa Nulidad Ciberserpentina
+InventoryItem,4038196765,3,Distintivo Eutecnología
+InventoryItem,4046741099,3,Ingrediente Principal
+InventoryItem,4055612125,3,Túnica Nulidad Ciberserpentina
+InventoryItem,4059111040,3,Epitafio del Superviviente
+InventoryItem,4059111041,3,Buen Diablo
+InventoryItem,4071845509,3,Chaleco Himno Triunfal
+InventoryItem,4078840342,3,Banda Eutecnología
+InventoryItem,4113452819,3,Juicio Justo
+InventoryItem,4125943099,3,Armadura Veritas con estadísticas altas (peculiar)
+InventoryItem,4176824345,3,Cuchillo arrojadizo de Randy
+InventoryItem,4182898491,3,Yelmo Nulidad Ciberserpentina
+InventoryItem,4276696962,3,Pitón
+InventoryItem,4276696963,3,Último Hombre en Pie
+InventoryItem,4285848704,3,Protección Eutecnología

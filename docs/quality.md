@@ -1,5 +1,9 @@
 # Calidad y pruebas
 
+La [investigación de la agenda](agenda/README.md) reúne el inventario, las fuentes,
+el contraste de rotaciones y sus límites. La [auditoría inicial](agenda-4441.md) documenta la muestra histórica,
+las pruebas sin red y el contraste de solo lectura del reinicio del 22 de diciembre de 2026.
+
 ## Gates automatizados existentes
 
 | Área | Evidencia | Ejecución |

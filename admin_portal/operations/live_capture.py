@@ -127,6 +127,7 @@ def run_cycle(day: date, now=lambda: datetime.now(timezone.utc), fetch=fetch_sou
                 observation.processor_version = PROCESSOR_VERSION
                 observation.manifest_capture_id = manifest_capture_id
                 observation.declared_dates = projection.declared_dates
+                observation.interactables = projection.interactables
                 observation.coverage = result.coverage
                 observation.save()
             if result.retry_after_seconds:
