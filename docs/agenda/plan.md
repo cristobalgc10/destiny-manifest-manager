@@ -1,8 +1,9 @@
 # Plan de implementación de la agenda dinámica
 
 **22 de diciembre de 2026. DECIDIDO.** Alcance, diseño y
-[ADR-0022](../adr/0022-observed-agenda.md) aprobados. La fase 4.4.4.1 está implementada en
-código y sin desplegar; las demás están pendientes. Parte de la [propuesta](propuesta.md) y del
+[ADR-0022](../adr/0022-observed-agenda.md) aprobados. La fase 4.4.4.1 está desplegada desde el
+22 de diciembre. La 4.4.4.2 está implementada en código, sin uso todavía. Las demás están
+pendientes. Parte de la [propuesta](propuesta.md) y del
 [control del día 22](ejemplos.md#resultado-del-22-de-diciembre).
 
 ## Alcance aprobado
@@ -55,6 +56,7 @@ una respuesta sin ese campo se publica igual y los digests de inventario no camb
   - `absent` exige las tres clases presentes en la respuesta. Si falta una, `no_data`.
   - Xûr usa las tres listas de vendedores. Un fallo de OAuth es `no_data`, no ausencia.
   - Un hash desconocido en una familia vigilada se registra para revisión y no se publica.
+  - Un bloque con más o menos hashes de los esperados queda en `no_data`.
 
 **Hecho cuando:** reproduce el 21 y el 22 de diciembre y la muestra de 87 jornadas de
 `tests/fixtures/agenda_2026.csv`, y pasan los casos de martes con hitos repetidos, clase
@@ -82,7 +84,8 @@ a los 1,8 segundos de espera del cliente.
 - Página de solo lectura en el portal: estado de cada bloque, previsto frente a observado
   y hashes sin clasificar.
 - Un aviso por Telegram, con el `notify` actual, por bloque y ciclo cuando difieran. Sin
-  datos de cuenta. `no_data` no genera desacuerdo: de eso ya avisa la captura pendiente.
+  datos de cuenta. Una fuente ausente no genera desacuerdo: de eso ya avisa
+  la captura pendiente. Un bloque con datos que no encajan sí lo genera.
 - Sin interruptores ni edición de reglas. Corregir una regla es un cambio de código.
 
 **Hecho cuando:** una discrepancia simulada envía un único aviso aunque el ciclo se repita,
