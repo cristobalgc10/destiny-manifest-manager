@@ -2,8 +2,8 @@
 
 **22 de diciembre de 2026. DECIDIDO.** Alcance, diseño y
 [ADR-0022](../adr/0022-observed-agenda.md) aprobados. La fase 4.4.4.1 está desplegada desde el
-22 de diciembre. La 4.4.4.2 está implementada en código, sin uso todavía. Las demás están
-pendientes. Parte de la [propuesta](propuesta.md) y del
+22 de diciembre. La 4.4.4.2 y la 4.4.4.3 están implementadas en código, sin desplegar.
+La 4.4.4.4 está pendiente. Parte de la [propuesta](propuesta.md) y del
 [control del día 22](ejemplos.md#resultado-del-22-de-diciembre).
 
 ## Alcance aprobado

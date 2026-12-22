@@ -2,6 +2,7 @@ from django.urls import path
 from admin_portal.operations.security import RateLimitedLoginView, AuditedLogoutView
 from admin_portal.operations.totp import otp_page
 from admin_portal.operations.bungie_oauth import connect_page, callback_page, report_page, account_page
+from admin_portal.operations.public_agenda_view import public_agenda_view
 from admin_portal.operations.public_home_view import public_home_view
 from admin_portal.operations.public_detail_view import public_detail_view, public_directory_view, public_vendor_history_view
 from admin_portal.operations.public_search_view import public_search_view
@@ -32,6 +33,7 @@ urlpatterns = [
     path("api/public/changes/", public_changes_view, name="public_changes"),
     path("api/public/changes/<str:capture_id>/", public_changes_detail_view, name="public_changes_detail"),
     path("api/public/sitemap/<str:section>/", public_sitemap_view, name="public_sitemap"),
+    path("api/public/agenda/", public_agenda_view, name="public_agenda"),
     path("api/public/calendar/", public_calendar_view, name="public_calendar"),
     path("api/public/activities/", public_directory_view, {"kind": "activities"}, name="public_activities"),
     path("api/public/activities/<str:hash>/", public_detail_view, {"kind": "activities"}, name="public_activity"),

@@ -106,6 +106,7 @@ curl "https://db.universodestiny.com/api/public/exports/"
 | `/api/public/activities/`, `/api/public/activities/<hash>/` | Activity directory and detail |
 | `/api/public/vendors/`, `/api/public/vendors/<hash>/` | Vendor directory and detail with current inventory |
 | `/api/public/vendors/<hash>/history/` | Vendor offers observed per reset day |
+| `/api/public/agenda/` | Raids, dungeons, rotations and events observed since the last daily reset |
 | `/api/public/calendar/?month=YYYY-MM` | Resets, declared future dates and past observed activities |
 | `/api/public/changes/`, `/api/public/changes/<id>/` | Manifest updates and the items each one changed |
 | `/api/public/sitemap/<section>/` | Sitemap data for the website |
