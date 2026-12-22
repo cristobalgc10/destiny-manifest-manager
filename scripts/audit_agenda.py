@@ -5,46 +5,22 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
+from admin_portal.operations import agenda
+from admin_portal.operations.agenda import (
+    BANNER, DAILY, DUNGEONS, IRON, MIN_VENDORS, PERMANENT, RAIDS, TRIALS, WEEKLY, XUR,
+)
+
 START = date(2026, 9, 24)
 TARGET = date(2026, 12, 22)
-XUR = "2190858386"
-TRIALS = 2723561970
-IRON = 2870733370
-# Standard hashes first. The other variants share the same rotating challenge.
-RAIDS = (
-    (1042180643,), (2381413764, 2918919505), (910380154,), (107319834, 1507509200),
-    (3881495763, 3022541210), (1541433876, 4129614942), (1441982566, 3889634515),
-    (2122313384,), (1374392663, 3257594522),
-)
-DUNGEONS = (
-    (2032534090,), (313828469, 2716998124), (2582501063,), (2004855007, 2534833093),
-    (1077850348,), (300092127, 4293676253), (4078656646, 1112917203),
-    (3834447244, 3521648250), (2823159265, 3012587626), (1262462921, 2296818662),
-)
-PAIRS = ((0, 1), (2, 3), (4, 5), (6, 7), (0, 8), (2, 9), (4, 1), (6, 3), (5, 8), (7, 9))
-PERMANENT = {1044919065, 3817322389, 2727361621}
-WEEKLY = (2414366406, 2731120265, 3861074991, 2679233434, 1438876571,
-          3866751775, 2855477577, 1784390328, 357861099)
-DAILY = {2459426953, 2585014358, 3078484283, 1548376125, 2792232159,
-         3814447687, 4288724222, 2773684844, 3918309429}
-BANNER = (2570433546, 2684393063, 2454074184)
-# Minimum observed across the 261 archived character vendor lists, diagnostic only.
-MIN_VENDORS = 228
 
 
 def expected(day):
     """Fixed hypotheses from before the December 22 reset, never used to fill gaps."""
-    week = (day - date(2026, 9, 22)).days // 7
-    banner = week % 4 == 0
-    # Week 1 was Momentum Control (index 3). Skip each intervening Banner.
-    weekly_index = (3 + week - 1 - week // 4) % len(WEEKLY)
+    row = agenda.expected(day)
     return {
-        "raids": sorted(RAIDS[i % 9][0] for i in (2 * week, 2 * week + 1)),
-        "dungeons": sorted(DUNGEONS[i][0] for i in PAIRS[(week - 1) % 10]),
-        "weekly": [] if banner else [WEEKLY[weekly_index]],
-        "iron": [BANNER[(week // 4) % 3]] if banner else [],
-        "trials": not banner and day.weekday() in (4, 5, 6, 0),
-        "xur": day.weekday() in (4, 5, 6, 0),
+        "raids": list(row["raids"]), "dungeons": list(row["dungeons"]), "weekly": list(row["weekly"]),
+        "iron": [h for h in row["iron_banner"] if h != IRON],
+        "trials": bool(row["trials"]), "xur": bool(row["xur"]),
     }
 
 
