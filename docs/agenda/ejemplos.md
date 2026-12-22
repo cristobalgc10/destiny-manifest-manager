@@ -85,7 +85,8 @@ comunitario se da aquí por activo. Las distorsiones horarias requieren su propi
 
 ## Control prospectivo del martes 22 de diciembre a las 17:00 UTC
 
-**Sin ejecutar.** A las 18:00 de Madrid vence la semana anterior. Esperar las
+**Ejecutado el 22 de diciembre.** [Resultado](#resultado-del-22-de-diciembre). El texto
+siguiente y la tabla se fijaron antes del corte y no se han modificado. A las 18:00 de Madrid vence la semana anterior. Esperar las
 observaciones habituales desde las 17:01 UTC, comprobar generación de la fuente y
 revisar después de los reintentos. No cambiar el programador. Conservar como
 hipótesis previas al corte los siguientes resultados.
@@ -108,3 +109,30 @@ Para las demás se necesita cotejar los campos de esta tabla. El script de estud
 está congelado al 20 de diciembre. Registrar cada resultado con fecha y fuente,
 incluidos los inconclusos. Una discrepancia no se corrige desplazando la fase
 hasta que encaje. No se ha programado una ejecución automática.
+
+### Resultado del 22 de diciembre
+
+**Todas las previsiones de la tabla se cumplieron.** Lectura de solo lectura de los
+originales publicados el 21 y el 22, con el Manifest 3. Las seis observaciones del 22
+se publicaron al primer intento entre las 17:01:13 y las 17:02:43 UTC.
+
+| Señal | Observado | Resultado |
+| --- | --- | --- |
+| Incursiones | Desafío en Caída del Rey 1374392663 y Jardín 1042180643, igual en las tres clases | Acierto |
+| Mazmorras | Desafío en Profecía 1077850348 y Huésped 300092127, igual en las tres clases | Acierto |
+| Semanal ordinario | Control de impulso 2679233434 | Acierto |
+| Diario | Duelo 3078484283, igual en las tres clases | Acierto |
+| Alerta gran maestro | 461602663 con objetivo 3511848321 en las tres clases, sin foco. El 21 era La Celda sin Sol 3890808539 | Acierto |
+| Destinos | Partición 1026439577 por interactuable, Simulación 2361093350, Altares 998325554 y 998325556 | Acierto. La pareja de Altares solo aparece en una clase |
+| Rotaciones diarias | 201280774 y 508116160 | Acierto |
+| Arena | Anulación Europa 1307933814 en la lista | Acierto |
+| Campañas | Medidas desesperadas y La llegada en Avanzado, Experto y Maestro | Acierto |
+| Temporales | Sin Estandarte, sin Pruebas y sin Xûr en las tres listas de vendedores | Acierto |
+
+**Hitos públicos.** Sin desfase. Los objetivos de incursión corresponden a la misma
+pareja que el perfil: 406803827 en Caída del Rey y 2398860795 en Jardín. El 21 estaban
+en Juramento y Último deseo. El riesgo de los cinco martes anteriores sigue vigente.
+
+**Límites.** Es una sola transición prospectiva por regla. No acredita ciclos completos
+ni la fase tras una actualización. No se cotejó con el selector dentro del juego y
+procede de una única cuenta. No se comprobó el nodo 660525954 del Director.

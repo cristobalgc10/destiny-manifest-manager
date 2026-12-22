@@ -8,6 +8,9 @@ Se mantienen [ADR-0013](adr/0013-live-history-linked-account.md) y
 
 ## Comprobación prospectiva del martes 22 de diciembre de 2026
 
+**Resultado.** Las hipótesis se cumplieron. Detalle y límites en
+[ejemplos](agenda/ejemplos.md#resultado-del-22-de-diciembre).
+
 Hipótesis fijadas antes de consultar el ciclo objetivo. Comparar conjuntos sin imponer
 orden editorial. Una variante maestro cuenta como la misma actividad.
 
