@@ -744,6 +744,39 @@
     "description": "Up to 40000 entries per page."
    }
   },
+  "/api/public/agenda/": {
+   "get": {
+    "operationId": "getAgenda",
+    "summary": "Agenda observed in the current daily cycle",
+    "tags": [
+     "Live"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/lang"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Current agenda",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Agenda"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "503": {
+      "$ref": "#/components/responses/Timeout"
+     }
+    },
+    "description": "Raids, dungeons, rotations and events observed since the last daily reset (17:00 UTC), from one linked account. Cached for up to 60 seconds, never past valid_until. Between the reset and the first capture every block is no_data."
+   }
+  },
   "/api/public/calendar/": {
    "get": {
     "operationId": "getCalendar",
@@ -2711,6 +2744,114 @@
     "type": "object",
     "additionalProperties": true,
     "description": "The Manifest definition JSON as stored for the requested capture."
+   },
+   "Agenda": {
+    "type": "object",
+    "description": "Agenda observed in the current daily cycle. It holds no forecasts.",
+    "additionalProperties": false,
+    "required": [
+     "schema_version",
+     "scope",
+     "valid_until",
+     "blocks"
+    ],
+    "properties": {
+     "schema_version": {
+      "const": 1
+     },
+     "scope": {
+      "const": "account",
+      "description": "Observed from one linked account; other accounts may differ."
+     },
+     "valid_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Next daily reset (17:00 UTC). Discard the response from then on."
+     },
+     "blocks": {
+      "type": "array",
+      "description": "Always every block, in this order.",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "block",
+        "state",
+        "observed_at",
+        "items"
+       ],
+       "properties": {
+        "block": {
+         "type": "string",
+         "enum": [
+          "raids",
+          "dungeons",
+          "featured",
+          "grandmaster",
+          "crucible_weekly",
+          "crucible_daily",
+          "iron_banner",
+          "trials",
+          "partition",
+          "simulation",
+          "altars",
+          "wellspring",
+          "terminal",
+          "nullification",
+          "lightfall",
+          "witch_queen",
+          "xur"
+         ]
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "confirmed",
+          "absent",
+          "no_data"
+         ],
+         "description": "confirmed: observed in this cycle. absent: the cycle's data proves it is not available. no_data: not known; never read it as an absence."
+        },
+        "observed_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time",
+         "description": "When the source was observed; null for no_data."
+        },
+        "items": {
+         "type": "array",
+         "description": "Empty unless state is confirmed.",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "hash",
+           "name",
+           "image"
+          ],
+          "properties": {
+           "hash": {
+            "type": "string",
+            "pattern": "^[0-9]{1,10}$",
+            "description": "Activity hash; vendor hash in the xur block."
+           },
+           "name": {
+            "type": "string",
+            "description": "Localized name, or the hash when the Manifest has none."
+           },
+           "image": {
+            "type": "string",
+            "description": "Absolute Bungie image URL, or an empty string."
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "parameters": {

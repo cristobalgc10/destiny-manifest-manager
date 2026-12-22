@@ -88,6 +88,114 @@ class DailyCaptureTests(TestCase):
 
 
 @override_settings(BUNGIE_API_KEY="test-key")
+class CycleGuardTests(TestCase):
+    """What is published belongs to the cycle, and a failed refresh never withdraws it."""
+
+    DAY = date(2026, 9, 25)
+    RESET = datetime(2026, 9, 25, 17, tzinfo=timezone.utc)
+
+    def setUp(self):
+        BungieAccount.objects.create(pk=1, membership_type=3, membership_id="1", characters={"0": "10"})
+        self.instant = self.RESET + timedelta(minutes=1)
+        self.minted, self.refresh, self.enabled = "2026-09-25T17:00:30Z", "2026-09-26T17:00:00Z", True
+        self.broken, self.called = set(), []
+
+    def fetch(self, name, *_args):
+        from admin_portal.operations.live_source import LiveSourceError
+
+        self.called.append(name)
+        if name in self.broken:
+            raise LiveSourceError("network_error")
+        vendors = {"vendors": {"data": {"7": {"enabled": self.enabled, "nextRefreshDate": self.refresh},
+                                        "8": {"enabled": True, "nextRefreshDate": "2026-09-29T17:00:00Z"}}},
+                   "sales": {"data": {}}}
+        return response({
+            "milestones": {}, "vendors": vendors, "character_vendors": vendors,
+            "profile": {"responseMintedTimestamp": self.minted, "characters": {"data": {"10": {"classType": 0}}},
+                        "characterActivities": {"data": {"10": {"availableActivities": [{"activityHash": 55}]}}}},
+        }[name], self.instant)
+
+    def capture(self, force=False):
+        from admin_portal.operations.live_capture import run_cycle
+
+        self.called.clear()
+        with TemporaryDirectory() as directory, \
+                patch("admin_portal.operations.live_capture.get_access_token", return_value="token"):
+            run_cycle(self.DAY, now=lambda: self.instant, fetch=self.fetch, archive_root=Path(directory),
+                      manifest_capture_id=2, force=force)
+        return {row.source: row for row in LiveObservation.objects.all()}
+
+    def test_profile_generated_before_the_reset_is_retried(self):
+        self.minted = "2026-09-25T16:59:59Z"
+        row = self.capture()["profile"]
+        self.assertEqual((row.status, row.last_error, row.freshness), ("pending", "old_cycle", "confirmed_old"))
+        self.assertEqual(row.activities.count(), 0)
+        self.minted = "2026-09-25T17:00:00Z"
+        self.instant += timedelta(seconds=61)
+        row = self.capture()["profile"]
+        self.assertEqual((row.status, row.last_error, row.freshness), ("published", "", "observed_unconfirmed"))
+
+    def test_vendors_due_exactly_at_the_reset_are_retried(self):
+        self.refresh = "2026-09-25T17:00:00Z"
+        rows = self.capture()
+        for source in ("vendors", "character_vendors"):
+            self.assertEqual((rows[source].status, rows[source].last_error), ("pending", "old_cycle"))
+
+    def test_a_retired_vendor_does_not_block_the_others(self):
+        for refresh, enabled in (("2026-09-20T17:00:00Z", True), ("2026-09-25T17:00:00Z", False)):
+            with self.subTest(refresh=refresh, enabled=enabled):
+                self.refresh, self.enabled = refresh, enabled
+                rows = self.capture(force=True)
+                for source in ("vendors", "character_vendors"):
+                    self.assertEqual((rows[source].status, rows[source].last_error), ("published", ""))
+
+    def test_first_publication_that_cannot_be_saved_stays_pending(self):
+        from django.db import DatabaseError
+
+        save = LiveObservation.save
+
+        def fail_on_publish(row, *args, **kwargs):
+            if row.status == "published" and "update_fields" not in kwargs:
+                raise DatabaseError("deadlock")
+            return save(row, *args, **kwargs)
+        with patch.object(LiveObservation, "save", fail_on_publish), \
+                self.assertLogs("admin_portal.operations.live_capture", "ERROR"):
+            row = self.capture()["profile"]
+        self.assertEqual((row.status, row.published_at, row.last_error), ("pending", None, "database_error"))
+
+    def test_failed_retry_restores_data_withdrawn_by_an_older_version(self):
+        self.capture()
+        LiveObservation.objects.filter(source="profile").update(status="pending")
+        self.broken = {"profile"}
+        row = self.capture()["profile"]
+        self.assertEqual((row.status, row.last_error), ("published", "network_error"))
+
+    def test_missing_markers_still_publish(self):
+        self.minted = self.refresh = None
+        self.assertEqual({row.status for row in self.capture().values()}, {"published"})
+
+    def test_failed_refresh_keeps_the_published_data_and_retries(self):
+        before = self.capture()["profile"]
+        self.instant += timedelta(hours=3)
+        for failure in ("network", "old"):
+            with self.subTest(failure=failure):
+                self.broken = {"profile"} if failure == "network" else set()
+                self.minted = "2026-09-25T16:59:59Z"
+                row = self.capture(force=True)["profile"]
+                self.assertEqual((row.status, row.published_at, row.freshness, row.original_sha256),
+                                 ("published", before.published_at, before.freshness, before.original_sha256))
+                self.assertEqual(row.activities.count(), 1)
+                self.assertEqual(row.last_error, "network_error" if failure == "network" else "old_cycle")
+        self.capture()
+        self.assertEqual(self.called, [])
+        self.minted = "2026-09-25T20:00:00Z"
+        self.instant += timedelta(minutes=16)
+        row = self.capture()["profile"]
+        self.assertEqual(self.called, ["profile"])
+        self.assertEqual((row.last_error, row.next_attempt_at, row.published_at), ("", None, self.instant))
+
+
+@override_settings(BUNGIE_API_KEY="test-key")
 class DailyCaptureRobustnessTests(TestCase):
     def test_database_error_on_publication_is_recorded_and_retried_with_backoff(self):
         from django.db import DatabaseError

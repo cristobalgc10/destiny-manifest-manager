@@ -52,7 +52,10 @@ def _cap_throttle(seconds, what):
 def _retry(observation, instant, reason, retry_after=0):
     retry_after = _cap_throttle(retry_after, reason)
     delay = max(min(60 * 2 ** min(max(observation.attempts - 1, 0), 4), 900), retry_after)
-    observation.status = "pending"
+    # A failed refresh never withdraws what this cycle already published. Ask the database: after a
+    # rolled back publication the instance still carries the values that were not saved.
+    stored = LiveObservation.objects.filter(pk=observation.pk, published_at__isnull=False).exists()
+    observation.status = "published" if stored else "pending"
     observation.last_error = reason[:160]
     observation.next_attempt_at = instant + timedelta(seconds=delay)
     observation.save(update_fields=["status", "last_error", "next_attempt_at"])
@@ -84,7 +87,7 @@ def run_cycle(day: date, now=lambda: datetime.now(timezone.utc), fetch=fetch_sou
     for source, scope_key, path, authenticated in _sources(account):
         observation, _ = LiveObservation.objects.get_or_create(
             cycle=cycle, source=source, scope_key=scope_key, defaults={"scheduled_at": start})
-        if observation.status == "published" and not force:
+        if observation.status == "published" and not observation.next_attempt_at and not force:
             continue
         if observation.next_attempt_at and observation.next_attempt_at > instant and not force:
             continue
@@ -102,10 +105,11 @@ def run_cycle(day: date, now=lambda: datetime.now(timezone.utc), fetch=fetch_sou
             digest = write_original(root, source, scope_key, result.body)
             projection = project_source(source, result.body, manifest_capture_id, scope_key, day)
             if projection.freshness == "confirmed_old":
-                observation.first_valid_at = observation.first_valid_at or result.received_at
-                observation.freshness = "confirmed_old"
-                observation.freshness_reason = projection.freshness_reason
-                observation.save(update_fields=["first_valid_at", "freshness", "freshness_reason"])
+                if observation.published_at is None:
+                    observation.first_valid_at = observation.first_valid_at or result.received_at
+                    observation.freshness = "confirmed_old"
+                    observation.freshness_reason = projection.freshness_reason
+                    observation.save(update_fields=["first_valid_at", "freshness", "freshness_reason"])
                 _retry(observation, instant, "old_cycle", result.retry_after_seconds)
                 continue
             with transaction.atomic():

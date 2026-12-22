@@ -1,6 +1,6 @@
 # ADR-0022: Agenda pública basada en observaciones del ciclo vigente
 
-**Estado:** Accepted; persistencia y resolución implementadas, endpoint y administración pendientes. **Fecha:** 2026-12-22. Amplía [ADR-0013](0013-live-history-linked-account.md) y [ADR-0014](0014-public-home-read-contract.md) sin sustituirlos.
+**Estado:** Accepted; persistencia, resolución y endpoint implementados, administración pendiente. **Fecha:** 2026-12-22. Amplía [ADR-0013](0013-live-history-linked-account.md) y [ADR-0014](0014-public-home-read-contract.md) sin sustituirlos.
 
 ## Contexto
 
@@ -15,6 +15,9 @@ La [investigación de la agenda](../agenda/README.md) identificó rotaciones est
 - **Persistencia:** un campo JSON nullable en `LiveObservation` conserva hash, índice y clase de los interactuables. `PROCESSOR_VERSION` no cambia, porque alteraría los digests de inventario.
 - **Contrato:** `GET /api/public/agenda/`, con esquema versionado, lista permitida de campos y alcance `account` declarado. No expone clase, progreso, requisitos ni identificadores.
 - **Caducidad:** todo vence en el siguiente reinicio de las 17:00 UTC.
+- **Respuestas anteriores al reinicio:** la captura las rechaza con `old_cycle` y las reintenta. En el perfil lo indica `responseMintedTimestamp`; en los vendedores, un vendedor activo cuyo `nextRefreshDate` es justo ese reinicio. Sin esas marcas se publica como hasta ahora. En las 87 jornadas de perfil y las 356 listas de vendedores archivadas no hubo ningún caso.
+- **Recaptura fallida:** conserva lo ya publicado en el ciclo, anota el error, avisa y se reintenta mientras la programación diaria esté activa.
+- **Operaciones destacadas:** si falta en el Manifest el tipo de alguna actividad con foco, el bloque queda sin datos en vez de publicar una lista incompleta.
 
 ## Alternativas consideradas
 

@@ -200,14 +200,20 @@ def resolve(activities, interactables, vendors, types, targets) -> dict:
         blocks[key] = _exactly(source & known, len(steps[0]), whole, extra)
 
     shown = {key for key in focused - untyped - LEGACY_PLAYLISTS if types[key] not in LEGACY_TYPES}
-    # There is no fixed size to check, so a partial capture cannot confirm this list.
-    blocks["featured"] = (_exactly(shown, len(shown) or 1, True, (focused & untyped) - LEGACY_PLAYLISTS)
-                          if complete else Block("no_data", reason="missing_source"))
+    unclassified = (focused & untyped) - LEGACY_PLAYLISTS
+    # There is no fixed size to check, so neither a partial capture nor an unclassified hash can confirm this list.
+    if complete and unclassified:
+        blocks["featured"] = Block("no_data", reason="unrecognized", review=tuple(sorted(shown | unclassified)))
+    else:
+        blocks["featured"] = (_exactly(shown, len(shown) or 1, True) if complete
+                              else Block("no_data", reason="missing_source"))
     blocks["xur"] = _xur(vendors)
     return blocks
 
 
 def mismatches(day: date, blocks: dict) -> list:
     """Blocks that contradict the rotation or no longer fit it. A missing source is neither."""
-    return [key for key, hashes in expected(day).items()
-            if blocks[key].reason != "missing_source" and blocks[key].hashes != hashes]
+    rotation = expected(day)
+    return [key for key, block in blocks.items()
+            if block.reason == "unrecognized" and block.review
+            or block.reason != "missing_source" and key in rotation and block.hashes != rotation[key]]

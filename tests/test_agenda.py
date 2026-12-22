@@ -167,8 +167,12 @@ class ResolutionTests(unittest.TestCase):
         def focus(data):
             data["activities"][0] += [activity(h, focused=True) for h in (88, 89, 743628305)]
             data["types"].update({88: 575572995, 743628305: 3652020199})
-        block = self.resolve(focus)["featured"]
-        self.assertEqual((block.hashes, block.review), ((77,), (89,)))
+            data["types"][89] = 575572995
+        self.assertEqual(self.resolve(focus)["featured"], agenda.Block("confirmed", (77,)))
+
+    def test_untyped_featured_activity_leaves_the_list_unconfirmed(self):
+        block = self.resolve(lambda d: d["activities"][0].append(activity(89, focused=True)))["featured"]
+        self.assertEqual(block, agenda.Block("no_data", reason="unrecognized", review=(77, 89)))
 
     def test_unreadable_activity_only_makes_its_class_incomplete(self):
         for bad in ({}, {"activityHash": None}, {"activityHash": "5"}):
@@ -196,6 +200,23 @@ class ResolutionTests(unittest.TestCase):
         self.assertEqual(sorted(agenda.mismatches(DAY, blocks)), ["partition", "terminal", "xur"])
         gone = [h for h in TUESDAY["present"] if h != 201280774]
         self.assertEqual(agenda.mismatches(DAY, self.resolve(present=gone)), ["wellspring"])
+
+    def test_mismatch_includes_unrecognized_data_where_nothing_was_expected(self):
+        half = self.resolve(present=[*TUESDAY["present"], agenda.IRON])
+        self.assertEqual(agenda.mismatches(DAY, half), ["iron_banner"])
+        disabled = self.resolve(lambda d: d["vendors"][0].update({agenda.XUR: False}))
+        self.assertEqual(agenda.mismatches(DAY, disabled), ["xur"])
+        untyped = self.resolve(lambda d: d["activities"][0].append(activity(89, focused=True)))
+        self.assertIn("featured", agenda.mismatches(DAY, untyped))
+
+    def test_no_featured_activity_is_not_a_mismatch(self):
+        def unfocus(data):
+            for group in data["activities"].values():
+                for entry in group:
+                    entry["isFocusedActivity"] = False
+        blocks = self.resolve(unfocus)
+        self.assertEqual(blocks["featured"].state, "no_data")
+        self.assertNotIn("featured", agenda.mismatches(DAY, blocks))
 
 
 class CycleInputTests(unittest.TestCase):

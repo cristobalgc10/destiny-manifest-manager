@@ -80,7 +80,7 @@ def _cancel_obsolete_live_alert(event: NotificationDelivery) -> bool:
     except ValueError:
         return False
     if not LiveObservation.objects.filter(
-        cycle__reset_day=day, source=parts[2], scope_key=parts[3], status="published",
+        cycle__reset_day=day, source=parts[2], scope_key=parts[3], status="published", last_error="",
     ).exists():
         return False
     event.status = "cancelled"

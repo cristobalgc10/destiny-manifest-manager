@@ -2,8 +2,8 @@
 
 **22 de diciembre de 2026. DECIDIDO.** Alcance, diseño y
 [ADR-0022](../adr/0022-observed-agenda.md) aprobados. La fase 4.4.4.1 está desplegada desde el
-22 de diciembre. La 4.4.4.2 está implementada en código, sin uso todavía. Las demás están
-pendientes. Parte de la [propuesta](propuesta.md) y del
+22 de diciembre. La 4.4.4.2 y la 4.4.4.3 están implementadas en código, sin desplegar.
+La 4.4.4.4 está pendiente. Parte de la [propuesta](propuesta.md) y del
 [control del día 22](ejemplos.md#resultado-del-22-de-diciembre).
 
 ## Alcance aprobado
@@ -78,6 +78,9 @@ escriben antes y la revisión es `/code-review high`.
 **Hecho cuando:** un test recorre toda la respuesta y falla ante un campo no permitido, a
 las 17:00:00 UTC desaparece lo del ciclo anterior, y se mide el tiempo de respuesta frente
 a los 1,8 segundos de espera del cliente.
+
+**Medido** el 22 de diciembre de 2026 en producción, solo con lecturas y sin red ni HTTP: entre
+0,12 y 0,25 segundos en diez respuestas, con 226 actividades distintas en el perfil.
 
 ### 4.4.4.4 · Administración
 
