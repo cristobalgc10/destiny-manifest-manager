@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.test import TestCase, override_settings
 
 from admin_portal.operations.live_source import LiveResponse
-from admin_portal.operations.models import LiveCycle, LiveObservation
+from admin_portal.operations.models import BungieAccount, LiveCycle, LiveObservation
 
 
 def response(payload, instant):
@@ -56,6 +56,35 @@ class DailyCaptureTests(TestCase):
                       archive_root=Path(directory), manifest_capture_id=2)
             self.assertEqual(called, ["milestones", "vendors", "milestones"])
             self.assertEqual(LiveObservation.objects.get(source="milestones").status, "published")
+
+    def test_profile_interactables_are_stored_and_replaced_on_recapture(self):
+        from admin_portal.operations.live_capture import run_cycle
+
+        BungieAccount.objects.create(pk=1, membership_type=3, membership_id="1", characters={})
+        instant = datetime(2026, 9, 25, 17, 1, tzinfo=timezone.utc)
+        character = {"availableActivities": [{"activityHash": 55}], "availableActivityInteractables": [
+            {"activityInteractableHash": 2913103485, "activityInteractableElementIndex": 2}]}
+        sources = {
+            "milestones": {}, "vendors": {"vendors": {"data": {}}, "sales": {"data": {}}},
+            "profile": {"characters": {"data": {"10": {"classType": 1}}},
+                        "characterActivities": {"data": {"10": character}}},
+        }
+
+        def capture():
+            with TemporaryDirectory() as directory, \
+                    patch("admin_portal.operations.live_capture.get_access_token", return_value="token"):
+                run_cycle(date(2026, 9, 25), now=lambda: instant,
+                          fetch=lambda name, *_args: response(sources[name], instant),
+                          archive_root=Path(directory), manifest_capture_id=2, force=True)
+            return LiveObservation.objects.get(source="profile")
+
+        for _ in range(2):
+            row = capture()
+            self.assertEqual((row.status, row.interactables), ("published", {"1": [["2913103485", 2]]}))
+        self.assertIsNone(LiveObservation.objects.get(source="milestones").interactables)
+        del character["availableActivityInteractables"]
+        row = capture()
+        self.assertEqual((row.status, row.interactables, row.activities.count()), ("published", None, 1))
 
 
 @override_settings(BUNGIE_API_KEY="test-key")

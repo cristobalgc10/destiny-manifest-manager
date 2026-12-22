@@ -19,6 +19,7 @@ class Projection:
     freshness: str
     freshness_reason: str
     declared_dates: dict
+    interactables: dict | None = None
 
 
 def _timestamp(value):
@@ -94,6 +95,24 @@ def _vendors(payload: dict):
     return rows, dates
 
 
+def _interactables(data: dict, characters: dict):
+    """Unique [hash, index] pairs by class; a class without a readable list is left out."""
+    result = {}
+    for character_id, char in data.items():
+        links = char.get("availableActivityInteractables") if isinstance(char, dict) else None
+        class_type = (characters.get(character_id) or {}).get("classType")
+        if not isinstance(links, list) or class_type is None:
+            continue
+        pairs = set()
+        for link in links:
+            try:
+                pairs.add((str(int(link["activityInteractableHash"])), int(link["activityInteractableElementIndex"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+        result[str(class_type)] = [list(pair) for pair in sorted(pairs)]
+    return result or None
+
+
 def project_source(source: str, body: bytes, manifest_capture_id: int, scope_key: str, reset_day: date) -> Projection:
     document = json.loads(body)
     if document.get("ErrorCode") != 1 or not isinstance(document.get("Response"), dict):
@@ -114,7 +133,8 @@ def project_source(source: str, body: bytes, manifest_capture_id: int, scope_key
                       for character_id, char in data.items() if isinstance(char, dict)
                       for item in char.get("availableActivities", []) if isinstance(item, dict)]
         return Projection(source, scope_key, manifest_capture_id, activities, [],
-                          "observed_unconfirmed", "personal_activity_no_cycle_marker", {})
+                          "observed_unconfirmed", "personal_activity_no_cycle_marker", {},
+                          _interactables(data, characters))
     if source in ("vendors", "character_vendors"):
         rows, dates = _vendors(payload)
         return Projection(source, scope_key, manifest_capture_id, [], rows,

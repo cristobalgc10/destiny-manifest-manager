@@ -1,12 +1,12 @@
 # ADR-0022: Agenda pública basada en observaciones del ciclo vigente
 
-**Estado:** Proposed. **Fecha:** 2026-12-22. Amplía [ADR-0013](0013-live-history-linked-account.md) y [ADR-0014](0014-public-home-read-contract.md) sin sustituirlos.
+**Estado:** Accepted; persistencia de interactuables implementada, resto pendiente. **Fecha:** 2026-12-22. Amplía [ADR-0013](0013-live-history-linked-account.md) y [ADR-0014](0014-public-home-read-contract.md) sin sustituirlos.
 
 ## Contexto
 
 La [investigación de la agenda](../agenda/README.md) identificó rotaciones estables y el [control del 22 de diciembre](../agenda/ejemplos.md#resultado-del-22-de-diciembre) las acertó. Es una sola transición prospectiva. Además, los hitos públicos repitieron los objetivos del lunes en cinco de doce martes, con fecha nueva y estado `confirmed_current`.
 
-## Decisión propuesta
+## Decisión
 
 - **Solo observado:** la agenda publica lo que muestra la captura del ciclo vigente. Una previsión nunca rellena un hueco ni se presenta como dato.
 - **Fuente:** el perfil decide incursiones y mazmorras destacadas. Los hitos públicos no las confirman por sí solos.

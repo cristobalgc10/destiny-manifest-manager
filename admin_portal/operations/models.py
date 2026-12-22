@@ -193,6 +193,8 @@ class LiveObservation(models.Model):
     manifest_capture_id = models.PositiveBigIntegerField(null=True)
     declared_dates = models.JSONField(default=dict)
     coverage = models.JSONField(default=dict)
+    # {class: [[hash, index], ...]} from the profile; NULL means not extracted.
+    interactables = models.JSONField(null=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["cycle", "source", "scope_key"], name="one_live_source_scope_per_day")]

@@ -1,8 +1,8 @@
 # Plan de implementación de la agenda dinámica
 
-**22 de diciembre de 2026. PROPUESTO.** Nada de este plan está implementado. El alcance
-editorial está aprobado; el diseño y [ADR-0022](../adr/0022-observed-agenda.md) esperan
-aprobación. Parte de la [propuesta](propuesta.md) y del
+**22 de diciembre de 2026. DECIDIDO.** Alcance, diseño y
+[ADR-0022](../adr/0022-observed-agenda.md) aprobados. La fase 4.4.4.1 está implementada en
+código y sin desplegar; las demás están pendientes. Parte de la [propuesta](propuesta.md) y del
 [control del día 22](ejemplos.md#resultado-del-22-de-diciembre).
 
 ## Alcance aprobado
@@ -32,7 +32,7 @@ Cada fase es una rama y un PR, y se puede desplegar sola.
 ### 4.4.4.1 · Datos
 
 - Añadir a `LiveObservation` un campo JSON nullable, `interactables`, con pares únicos
-  de hash, índice y clase. Hoy `project_source` descarta `availableActivityInteractables`,
+  de hash e índice agrupados por clase. Una clase sin lista legible no aparece. Hoy `project_source` descarta `availableActivityInteractables`,
   la única señal de Partición. Es una migración aditiva.
 - Rellenarlo en `project_source` y `run_cycle`. `NULL` significa «no extraído».
 - **No subir `PROCESSOR_VERSION`.** Forma parte del digest de `LiveInventoryVersion` y

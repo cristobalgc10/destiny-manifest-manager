@@ -45,3 +45,13 @@ class ProjectionPersistenceTests(TestCase):
             publish_projection(observation, project_source("vendors", original, 2, "public", day))
         self.assertEqual(LiveSale.objects.count(), 4)
         self.assertEqual(LiveInventoryVersion.objects.count(), 1)
+
+    def test_inventory_digest_is_stable_across_releases(self):
+        original = json.dumps({"ErrorCode": 1, "Response": {
+            "vendors": {"data": {"1": {"enabled": True}}},
+            "sales": {"data": {"1": {"saleItems": {"0": {"itemHash": 5, "vendorItemIndex": 0, "quantity": 1}}}}},
+        }}).encode()
+        cycle = LiveCycle.objects.create(reset_day=date(2026, 9, 25))
+        observation = LiveObservation.objects.create(cycle=cycle, source="vendors", scope_key="public")
+        publish_projection(observation, project_source("vendors", original, 2, "public", cycle.reset_day))
+        self.assertEqual(LiveInventoryVersion.objects.get().digest, "3e6e10c82c068850d4db7b1c60a7f08d9cebcf6a87d150d6059772e0ef8201ab")
