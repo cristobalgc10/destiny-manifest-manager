@@ -31,6 +31,7 @@ incluida una selección vacía. No hay predicción de sus identidades.
    observaciones de perfil y vendedores de las tres clases. Si hay reintentos, repetir
    a las 17:15 UTC o cuando terminen. No forzar capturas.
 3. Ejecutar desde la raíz en un entorno autorizado del gestor con acceso al archivo.
+   La imagen debe incluir `admin_portal/operations/agenda.py`, de donde salen las reglas.
    El intérprete Django recibe el script por entrada estándar. No hace falta
    instalarlo en el servidor. En un contenedor existente se puede conectar la entrada
    a `docker exec -i` con `PYTHONDONTWRITEBYTECODE=1` y

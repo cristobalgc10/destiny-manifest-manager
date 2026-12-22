@@ -170,10 +170,32 @@ class ResolutionTests(unittest.TestCase):
         block = self.resolve(focus)["featured"]
         self.assertEqual((block.hashes, block.review), ((77,), (89,)))
 
-    def test_mismatch_is_reported_only_for_observed_blocks(self):
+    def test_unreadable_activity_only_makes_its_class_incomplete(self):
+        for bad in ({}, {"activityHash": None}, {"activityHash": "5"}):
+            blocks = self.resolve(lambda d: d["activities"][1].append(bad))
+            self.assertEqual((blocks["raids"].state, blocks["xur"].state), ("confirmed", "absent"))
+            self.assertEqual((blocks["trials"].state, blocks["trials"].reason), ("no_data", "missing_source"))
+
+    def test_untyped_hash_is_named_for_review(self):
+        blocks = self.resolve(present=[*TUESDAY["present"], 99], types={99: None})
+        self.assertEqual((blocks["trials"].review, blocks["iron_banner"].review), ((99,), (99,)))
+        blocks = self.resolve(challenged=[*TUESDAY["challenged"], 99], types={99: None})
+        self.assertEqual((blocks["raids"].state, blocks["raids"].review), ("confirmed", (99,)))
+        self.assertEqual(self.resolve(partition=None)["partition"].review, (int(agenda.PARTITION_LINK),))
+
+    def test_partial_lists_are_missing_data(self):
+        def one_class(data):
+            data["activities"] = {0: [a for a in data["activities"][0] if a["activityHash"] != 1042180643]}
+        blocks = self.resolve(one_class)
+        for key in ("raids", "featured"):
+            self.assertEqual(blocks[key], agenda.Block("no_data", reason="missing_source"))
+
+    def test_mismatch_includes_blocks_that_no_longer_fit(self):
         present = [2375923691 if h == 508116160 else h for h in TUESDAY["present"]]
         blocks = self.resolve(present=present, xur=True, partition=99)
-        self.assertEqual(sorted(agenda.mismatches(DAY, blocks)), ["terminal", "xur"])
+        self.assertEqual(sorted(agenda.mismatches(DAY, blocks)), ["partition", "terminal", "xur"])
+        gone = [h for h in TUESDAY["present"] if h != 201280774]
+        self.assertEqual(agenda.mismatches(DAY, self.resolve(present=gone)), ["wellspring"])
 
 
 class CycleInputTests(unittest.TestCase):

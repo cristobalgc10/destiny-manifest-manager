@@ -128,7 +128,7 @@ def _exactly(found, size, complete, unknown=()):
     """Confirm the expected number of hashes; anything else is not published."""
     if len(found) == size:
         return Block("confirmed", tuple(sorted(found)), review=tuple(sorted(unknown)))
-    if not complete and not found and not unknown:
+    if not complete and len(found) < size and not unknown:
         return Block("no_data", reason="missing_source")
     return Block("no_data", reason="unrecognized", review=tuple(sorted({*found, *unknown})))
 
@@ -155,15 +155,17 @@ def resolve(activities, interactables, vendors, types, targets) -> dict:
     types: activity hash -> activity type hash.
     targets: (interactable hash, index) -> activity hash.
     """
-    complete = set(activities) == CLASSES
-    entries = [entry for group in activities.values() for entry in group]
+    everything = [entry for group in activities.values() for entry in group]
+    entries = [entry for entry in everything if type(entry.get("activityHash")) is int]
+    complete = set(activities) == CLASSES and len(entries) == len(everything)
     present = {entry["activityHash"] for entry in entries}
     challenged = {entry["activityHash"] for entry in entries if entry.get("challenges")}
     focused = {entry["activityHash"] for entry in entries if entry.get("isFocusedActivity")}
     untyped = {key for key in present if types.get(key) is None}
 
     def unknown(hashes, kind, known):
-        return {key for key in hashes if types.get(key) == kind and key not in known}
+        # An untyped hash could belong to any family.
+        return {key for key in hashes if types.get(key) in (None, kind) and key not in known}
 
     def canonical(hashes, groups):
         return {group[0] for group in groups if hashes.intersection(group)}
@@ -173,12 +175,11 @@ def resolve(activities, interactables, vendors, types, targets) -> dict:
         blocks[key] = _exactly(canonical(challenged, groups), 2, complete,
                                unknown(challenged, kind, PERMANENT | CANONICAL.keys()))
 
-    # An unclassified or untyped mode could be the event itself, so it rules out an absence.
+    # An unclassified mode could be the event itself, so it rules out an absence.
     new_trials = unknown(present, TRIALS_TYPE, {TRIALS})
-    blocks["trials"] = _absent_if(complete and not untyped, _exactly(present & {TRIALS}, 1, complete, new_trials))
+    blocks["trials"] = _absent_if(complete, _exactly(present & {TRIALS}, 1, complete, new_trials))
     new_iron = unknown(present, IRON_TYPE, {IRON, *BANNER})
-    blocks["iron_banner"] = _absent_if(
-        complete and not untyped, _exactly(present & {IRON, *BANNER}, 2, complete, new_iron))
+    blocks["iron_banner"] = _absent_if(complete, _exactly(present & {IRON, *BANNER}, 2, complete, new_iron))
     new_modes = unknown(present, CRUCIBLE_TYPE, DAILY | OTHER_PVP | set(WEEKLY))
     # The event replaces these playlists, so its presence is what proves they are gone.
     for key, modes, event in (("weekly", WEEKLY, "iron_banner"), ("daily", DAILY, "trials")):
@@ -187,8 +188,9 @@ def resolve(activities, interactables, vendors, types, targets) -> dict:
 
     grandmaster = {entry["activityHash"] for entry in entries for challenge in entry.get("challenges") or ()
                    if (challenge.get("objective") or {}).get("objectiveHash") == GRANDMASTER_OBJECTIVE}
-    linked = {targets.get((key, index)) for pairs in interactables.values()
-              for key, index in pairs if key == PARTITION_LINK} - {None}
+    # An unresolved link is reported by its own hash.
+    linked = {targets.get((key, index)) or int(key) for pairs in interactables.values()
+              for key, index in pairs if key == PARTITION_LINK}
     for key, (_, steps) in ROTATIONS.items():
         source, whole = {"grandmaster": (grandmaster, complete),
                          "partition": (linked, set(interactables) == CLASSES)}.get(key, (present, complete))
@@ -198,12 +200,14 @@ def resolve(activities, interactables, vendors, types, targets) -> dict:
         blocks[key] = _exactly(source & known, len(steps[0]), whole, extra)
 
     shown = {key for key in focused - untyped - LEGACY_PLAYLISTS if types[key] not in LEGACY_TYPES}
-    blocks["featured"] = _exactly(shown, len(shown) or 1, complete, (focused & untyped) - LEGACY_PLAYLISTS)
+    # There is no fixed size to check, so a partial capture cannot confirm this list.
+    blocks["featured"] = (_exactly(shown, len(shown) or 1, True, (focused & untyped) - LEGACY_PLAYLISTS)
+                          if complete else Block("no_data", reason="missing_source"))
     blocks["xur"] = _xur(vendors)
     return blocks
 
 
 def mismatches(day: date, blocks: dict) -> list:
-    """Observed blocks that contradict the rotation. Missing data is not a contradiction."""
+    """Blocks that contradict the rotation or no longer fit it. A missing source is neither."""
     return [key for key, hashes in expected(day).items()
-            if blocks[key].state != "no_data" and blocks[key].hashes != hashes]
+            if blocks[key].reason != "missing_source" and blocks[key].hashes != hashes]

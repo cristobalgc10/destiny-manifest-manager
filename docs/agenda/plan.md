@@ -84,7 +84,8 @@ a los 1,8 segundos de espera del cliente.
 - Página de solo lectura en el portal: estado de cada bloque, previsto frente a observado
   y hashes sin clasificar.
 - Un aviso por Telegram, con el `notify` actual, por bloque y ciclo cuando difieran. Sin
-  datos de cuenta. `no_data` no genera desacuerdo: de eso ya avisa la captura pendiente.
+  datos de cuenta. Una fuente ausente no genera desacuerdo: de eso ya avisa
+  la captura pendiente. Un bloque con datos que no encajan sí lo genera.
 - Sin interruptores ni edición de reglas. Corregir una regla es un cambio de código.
 
 **Hecho cuando:** una discrepancia simulada envía un único aviso aunque el ciclo se repita,
