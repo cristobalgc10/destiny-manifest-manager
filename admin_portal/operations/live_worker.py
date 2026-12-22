@@ -28,8 +28,8 @@ PENDING_REASONS = {
 
 def _alert_pending(day, instant):
     pending = LiveObservation.objects.filter(
-        cycle__reset_day=day, status="pending", scheduled_at__lte=instant - timedelta(hours=1),
-    )
+        cycle__reset_day=day, scheduled_at__lte=instant - timedelta(hours=1),
+    ).exclude(status="published", last_error="")
     for observation in pending:
         reason = PENDING_REASONS.get(observation.last_error, "causa no identificada; revisa el registro administrativo")
         notify(f"live.pending:{day}:{observation.source}:{observation.scope_key}",
@@ -38,8 +38,8 @@ def _alert_pending(day, instant):
 
 
 def _alert_recovered(day):
-    observations = list(LiveObservation.objects.filter(cycle__reset_day=day).values("source", "scope_key", "status"))
-    published = [row for row in observations if row["status"] == "published"]
+    observations = list(LiveObservation.objects.filter(cycle__reset_day=day).values("source", "scope_key", "status", "last_error"))
+    published = [row for row in observations if row["status"] == "published" and not row["last_error"]]
     keys = [f"live.pending:{day}:{row['source']}:{row['scope_key']}" for row in published]
     NotificationDelivery.objects.filter(event_key__in=keys, status__in=("pending", "failed")).update(
         status="cancelled", next_attempt_at=None,

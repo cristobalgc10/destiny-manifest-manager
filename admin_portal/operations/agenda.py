@@ -215,5 +215,5 @@ def mismatches(day: date, blocks: dict) -> list:
     """Blocks that contradict the rotation or no longer fit it. A missing source is neither."""
     rotation = expected(day)
     return [key for key, block in blocks.items()
-            if block.reason == "unrecognized"
+            if block.reason == "unrecognized" and block.review
             or block.reason != "missing_source" and key in rotation and block.hashes != rotation[key]]

@@ -97,7 +97,8 @@ class CycleGuardTests(TestCase):
     def setUp(self):
         BungieAccount.objects.create(pk=1, membership_type=3, membership_id="1", characters={"0": "10"})
         self.instant = self.RESET + timedelta(minutes=1)
-        self.minted, self.refresh, self.broken, self.called = "2026-09-25T17:00:30Z", "2026-09-26T17:00:00Z", set(), []
+        self.minted, self.refresh, self.enabled = "2026-09-25T17:00:30Z", "2026-09-26T17:00:00Z", True
+        self.broken, self.called = set(), []
 
     def fetch(self, name, *_args):
         from admin_portal.operations.live_source import LiveSourceError
@@ -105,7 +106,7 @@ class CycleGuardTests(TestCase):
         self.called.append(name)
         if name in self.broken:
             raise LiveSourceError("network_error")
-        vendors = {"vendors": {"data": {"7": {"enabled": True, "nextRefreshDate": self.refresh},
+        vendors = {"vendors": {"data": {"7": {"enabled": self.enabled, "nextRefreshDate": self.refresh},
                                         "8": {"enabled": True, "nextRefreshDate": "2026-09-29T17:00:00Z"}}},
                    "sales": {"data": {}}}
         return response({
@@ -134,13 +135,40 @@ class CycleGuardTests(TestCase):
         row = self.capture()["profile"]
         self.assertEqual((row.status, row.last_error, row.freshness), ("published", "", "observed_unconfirmed"))
 
-    def test_vendors_due_at_or_before_the_reset_are_retried(self):
-        for refresh in ("2026-09-25T17:00:00Z", "2026-09-24T17:00:00Z"):
-            with self.subTest(refresh=refresh):
-                self.refresh = refresh
+    def test_vendors_due_exactly_at_the_reset_are_retried(self):
+        self.refresh = "2026-09-25T17:00:00Z"
+        rows = self.capture()
+        for source in ("vendors", "character_vendors"):
+            self.assertEqual((rows[source].status, rows[source].last_error), ("pending", "old_cycle"))
+
+    def test_a_retired_vendor_does_not_block_the_others(self):
+        for refresh, enabled in (("2026-09-20T17:00:00Z", True), ("2026-09-25T17:00:00Z", False)):
+            with self.subTest(refresh=refresh, enabled=enabled):
+                self.refresh, self.enabled = refresh, enabled
                 rows = self.capture(force=True)
                 for source in ("vendors", "character_vendors"):
-                    self.assertEqual((rows[source].status, rows[source].last_error), ("pending", "old_cycle"))
+                    self.assertEqual((rows[source].status, rows[source].last_error), ("published", ""))
+
+    def test_first_publication_that_cannot_be_saved_stays_pending(self):
+        from django.db import DatabaseError
+
+        save = LiveObservation.save
+
+        def fail_on_publish(row, *args, **kwargs):
+            if row.status == "published" and "update_fields" not in kwargs:
+                raise DatabaseError("deadlock")
+            return save(row, *args, **kwargs)
+        with patch.object(LiveObservation, "save", fail_on_publish), \
+                self.assertLogs("admin_portal.operations.live_capture", "ERROR"):
+            row = self.capture()["profile"]
+        self.assertEqual((row.status, row.published_at, row.last_error), ("pending", None, "database_error"))
+
+    def test_failed_retry_restores_data_withdrawn_by_an_older_version(self):
+        self.capture()
+        LiveObservation.objects.filter(source="profile").update(status="pending")
+        self.broken = {"profile"}
+        row = self.capture()["profile"]
+        self.assertEqual((row.status, row.last_error), ("published", "network_error"))
 
     def test_missing_markers_still_publish(self):
         self.minted = self.refresh = None

@@ -149,8 +149,9 @@ def project_source(source: str, body: bytes, manifest_capture_id: int, scope_key
                           _interactables(data, characters))
     if source in ("vendors", "character_vendors"):
         rows, dates = _vendors(payload)
-        # Vendor responses carry no generation time, but a refresh already due means they predate the reset.
-        due = any(refresh and refresh <= boundary for refresh in (_timestamp(row["next_refresh_at"]) for row in rows))
+        # Vendor responses carry no generation time, but before the reset the daily vendors are due exactly at it.
+        # Older dates and disabled vendors are ignored: a retired vendor must not block the others.
+        due = any(row["enabled"] is not False and _timestamp(row["next_refresh_at"]) == boundary for row in rows)
         freshness, reason = (("confirmed_old", "vendor_refresh_already_due") if due
                              else ("observed_unconfirmed", "vendor_refresh_is_not_presence"))
         return Projection(source, scope_key, manifest_capture_id, [], rows, freshness, reason, dates)

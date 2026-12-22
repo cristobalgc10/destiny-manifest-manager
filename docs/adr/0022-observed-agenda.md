@@ -15,8 +15,8 @@ La [investigación de la agenda](../agenda/README.md) identificó rotaciones est
 - **Persistencia:** un campo JSON nullable en `LiveObservation` conserva hash, índice y clase de los interactuables. `PROCESSOR_VERSION` no cambia, porque alteraría los digests de inventario.
 - **Contrato:** `GET /api/public/agenda/`, con esquema versionado, lista permitida de campos y alcance `account` declarado. No expone clase, progreso, requisitos ni identificadores.
 - **Caducidad:** todo vence en el siguiente reinicio de las 17:00 UTC.
-- **Respuestas anteriores al reinicio:** la captura las rechaza con `old_cycle` y las reintenta. En el perfil lo indica `responseMintedTimestamp`; en los vendedores, un `nextRefreshDate` que ya venció en el reinicio. Sin esas marcas se publica como hasta ahora. En las 87 jornadas de perfil y las 356 listas de vendedores archivadas no hubo ningún caso.
-- **Recaptura fallida:** conserva lo ya publicado en el ciclo, anota el error y se reintenta.
+- **Respuestas anteriores al reinicio:** la captura las rechaza con `old_cycle` y las reintenta. En el perfil lo indica `responseMintedTimestamp`; en los vendedores, un vendedor activo cuyo `nextRefreshDate` es justo ese reinicio. Sin esas marcas se publica como hasta ahora. En las 87 jornadas de perfil y las 356 listas de vendedores archivadas no hubo ningún caso.
+- **Recaptura fallida:** conserva lo ya publicado en el ciclo, anota el error, avisa y se reintenta mientras la programación diaria esté activa.
 - **Operaciones destacadas:** si falta en el Manifest el tipo de alguna actividad con foco, el bloque queda sin datos en vez de publicar una lista incompleta.
 
 ## Alternativas consideradas

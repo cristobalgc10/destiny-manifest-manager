@@ -52,9 +52,10 @@ def _cap_throttle(seconds, what):
 def _retry(observation, instant, reason, retry_after=0):
     retry_after = _cap_throttle(retry_after, reason)
     delay = max(min(60 * 2 ** min(max(observation.attempts - 1, 0), 4), 900), retry_after)
-    # A failed refresh never withdraws what this cycle already published.
-    if observation.published_at is None:
-        observation.status = "pending"
+    # A failed refresh never withdraws what this cycle already published. Ask the database: after a
+    # rolled back publication the instance still carries the values that were not saved.
+    stored = LiveObservation.objects.filter(pk=observation.pk, published_at__isnull=False).exists()
+    observation.status = "published" if stored else "pending"
     observation.last_error = reason[:160]
     observation.next_attempt_at = instant + timedelta(seconds=delay)
     observation.save(update_fields=["status", "last_error", "next_attempt_at"])

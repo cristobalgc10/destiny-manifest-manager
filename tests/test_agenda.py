@@ -209,6 +209,15 @@ class ResolutionTests(unittest.TestCase):
         untyped = self.resolve(lambda d: d["activities"][0].append(activity(89, focused=True)))
         self.assertIn("featured", agenda.mismatches(DAY, untyped))
 
+    def test_no_featured_activity_is_not_a_mismatch(self):
+        def unfocus(data):
+            for group in data["activities"].values():
+                for entry in group:
+                    entry["isFocusedActivity"] = False
+        blocks = self.resolve(unfocus)
+        self.assertEqual(blocks["featured"].state, "no_data")
+        self.assertNotIn("featured", agenda.mismatches(DAY, blocks))
+
 
 class CycleInputTests(unittest.TestCase):
     def observation(self, source="profile", scope="profile", at=None, status="published", **extra):
