@@ -189,6 +189,17 @@ class AgendaContentTests(AgendaCase):
         self.assertEqual(states.pop("xur"), "confirmed")
         self.assertEqual(set(states.values()), {"no_data"})
 
+    def test_malformed_activity_only_blocks_the_absences(self):
+        self.seed()
+        profile = LiveObservation.objects.get(source="profile")
+        for data in ({}, {"activityHash": None}, {"activityHash": [1]}):
+            with self.subTest(data=data):
+                row = LiveActivity.objects.create(observation=profile, activity_hash="", class_type=0, data=data)
+                blocks = self.blocks()
+                self.assertEqual(blocks["raids"]["state"], "confirmed")
+                self.assertEqual(blocks["trials"]["state"], "no_data")
+                row.delete()
+
 
 class AgendaPrivacyTests(AgendaCase):
     def test_contract_check_rejects_an_extra_field_at_every_level(self):

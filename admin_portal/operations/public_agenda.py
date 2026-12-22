@@ -62,7 +62,9 @@ def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, dateti
     observed = {table: min((row.published_at for row in rows), default=None) for table, rows in origin.items()}
 
     with public_store() as store:
-        seen = {entry["activityHash"] for group in inputs["activities"].values() for entry in group}
+        # Malformed entries are kept in the inputs: resolve() counts them as an incomplete capture.
+        seen = {entry["activityHash"] for group in inputs["activities"].values() for entry in group
+                if type(entry.get("activityHash")) is int}
         types = _definitions(store, capture[ACTIVITY], locale, ACTIVITY, seen, "r.body->'activityTypeHash'")
         links = {int(key) for pairs in inputs["interactables"].values() for key, _ in pairs
                  if key == agenda.PARTITION_LINK}

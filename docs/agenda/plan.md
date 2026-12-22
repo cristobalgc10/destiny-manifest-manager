@@ -79,6 +79,9 @@ escriben antes y la revisión es `/code-review high`.
 las 17:00:00 UTC desaparece lo del ciclo anterior, y se mide el tiempo de respuesta frente
 a los 1,8 segundos de espera del cliente.
 
+**Medido** el 22 de diciembre de 2026 en producción, solo con lecturas y sin red ni HTTP: entre
+0,12 y 0,25 segundos en diez respuestas, con 226 actividades distintas en el perfil.
+
 ### 4.4.4.4 · Administración
 
 - Página de solo lectura en el portal: estado de cada bloque, previsto frente a observado
