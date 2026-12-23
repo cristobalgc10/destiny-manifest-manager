@@ -6,7 +6,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- The website is notified when a Manifest is published and when the daily capture is complete (`WEB_NOTICE_URL`, `WEB_NOTICE_KEY`).
+- The website is notified when a Manifest is published and when the daily activities are read (`WEB_NOTICE_URL`, `WEB_NOTICE_KEY`).
 - `updating` in each agenda block: it waits for the daily capture or for a newer Manifest.
 - Each import run and capture records the `processor_version` that produced it: the package version, plus `+<revision>` when the image is built with `PROCESSOR_REVISION`. Shown by `status` and `snapshots`; captures from before the upgrade stay unknown (`null`). See ADR-0021.
 

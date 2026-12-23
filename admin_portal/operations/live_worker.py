@@ -53,19 +53,17 @@ def _alert_recovered(day):
                f"Datos vivos: captura del {day} recuperada. {len(published)} fuentes publicadas.", "success")
 
 
-# Last completed reading the website was told about. In memory: a restart only repeats one harmless notice.
+# Last activities the website was told about. In memory: a restart only repeats one harmless notice.
 _noticed = None
 
 
 def _notice_web(day):
+    """Tell the website once per reading of the activities. A failed notice is repeated on the next tick."""
     global _noticed
-    rows = list(LiveObservation.objects.filter(cycle__reset_day=day).values_list("status", "last_error", "published_at"))
-    if not rows or any(status != "published" or error for status, error, _ in rows):
-        return
-    completed = max(published for _, _, published in rows)
-    if completed != _noticed:
-        notify_web()
-        _noticed = completed
+    published = LiveObservation.objects.filter(
+        cycle__reset_day=day, source="profile", status="published").values_list("published_at", flat=True).first()
+    if published and published != _noticed and notify_web():
+        _noticed = published
 
 
 def tick(instant: datetime | None = None) -> None:

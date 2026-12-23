@@ -46,7 +46,7 @@ class NotifyWebTests(SimpleTestCase):
     def test_sends_the_key_in_a_header(self):
         url, seen = self.serve(204)
         with patch.dict(os.environ, {"WEB_NOTICE_URL": url, "WEB_NOTICE_KEY": "secreta"}):
-            notify_web()
+            self.assertTrue(notify_web())
         # A form content type would be rejected by the website as cross-site.
         self.assertEqual(seen, [("/avisos/botin", "secreta", "application/json")])
 
@@ -55,7 +55,7 @@ class NotifyWebTests(SimpleTestCase):
         for target in (url, "http://127.0.0.1:9/", "not a url"):
             with patch.dict(os.environ, {"WEB_NOTICE_URL": target, "WEB_NOTICE_KEY": "secreta"}), \
                     self.assertLogs("admin_portal.operations.web_notice", "WARNING") as logs:
-                notify_web()
+                self.assertFalse(notify_web())
             self.assertNotIn("secreta", "".join(logs.output))
 
     def test_does_nothing_until_configured(self):
@@ -96,24 +96,34 @@ class ManifestNoticeTests(TransactionTestCase):
 class DailyNoticeTests(TestCase):
     DAY, AT = date(2026, 9, 25), datetime(2026, 9, 25, 17, 2, tzinfo=timezone.utc)
 
-    @patch("admin_portal.operations.live_worker.export_after_capture")
-    @patch("admin_portal.operations.live_worker.run_cycle")
-    def test_notifies_when_the_day_is_complete_and_again_only_if_it_is_read_again(self, *_):
+    def setUp(self):
         cycle = LiveCycle.objects.create(reset_day=self.DAY)
-        rows = LiveObservation.objects.filter(cycle=cycle)
         for source in ("vendors", "profile"):
-            LiveObservation.objects.create(cycle=cycle, source=source, scope_key="k", status="published", published_at=self.AT)
-        rows.filter(source="profile").update(status="pending")
-        with patch.object(live_worker, "_noticed", None), patch.object(live_worker, "notify_web") as notice:
+            LiveObservation.objects.create(cycle=cycle, source=source, scope_key="k", status="pending")
+        self.profile = LiveObservation.objects.filter(source="profile")
+        for patcher in (patch.object(live_worker, "run_cycle"), patch.object(live_worker, "export_after_capture"),
+                        patch.object(live_worker, "_noticed", None)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_notifies_once_per_reading_of_the_activities_without_waiting_for_vendors(self):
+        with patch.object(live_worker, "notify_web", return_value=True) as notice:
             live_worker.tick(self.AT)
             notice.assert_not_called()
-            rows.update(status="published")
+            self.profile.update(status="published", published_at=self.AT)
             live_worker.tick(self.AT)
             live_worker.tick(self.AT + timedelta(minutes=1))
             notice.assert_called_once_with()
-            rows.filter(source="profile").update(published_at=self.AT + timedelta(minutes=12))
+            self.profile.update(published_at=self.AT + timedelta(minutes=12))
             live_worker.tick(self.AT + timedelta(minutes=13))
             self.assertEqual(notice.call_count, 2)
+
+    def test_failed_notice_is_repeated(self):
+        self.profile.update(status="published", published_at=self.AT)
+        with patch.object(live_worker, "notify_web", side_effect=[False, True]) as notice:
+            for _ in range(3):
+                live_worker.tick(self.AT)
+        self.assertEqual(notice.call_count, 2)
 
 
 class WatchReleaseTests(TransactionTestCase):

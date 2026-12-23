@@ -183,6 +183,7 @@ class CycleGuardTests(TestCase):
         rows = self.capture(manifest=3)
         self.assertEqual(sorted(self.called), ["character_vendors", "milestones", "profile", "vendors"])
         self.assertEqual(rows["vendors"].manifest_capture_id, 3)
+        self.assertEqual(rows["profile"].scheduled_at, self.instant)
         self.assertEqual((rows["profile"].status, rows["profile"].published_at, rows["profile"].manifest_capture_id),
                          ("published", before.published_at, 2))
         self.capture(manifest=3)

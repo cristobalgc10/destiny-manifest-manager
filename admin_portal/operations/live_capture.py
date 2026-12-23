@@ -88,15 +88,16 @@ def run_cycle(day: date, now=lambda: datetime.now(timezone.utc), fetch=fetch_sou
         observation, _ = LiveObservation.objects.get_or_create(
             cycle=cycle, source=source, scope_key=scope_key, defaults={"scheduled_at": start})
         # A new Manifest reads the day again: what it names was unknown to the previous one.
-        if (observation.status == "published" and not observation.next_attempt_at and not force
-                and observation.manifest_capture_id == manifest_capture_id):
-            continue
+        if observation.status == "published" and not observation.next_attempt_at and not force:
+            if observation.manifest_capture_id == manifest_capture_id:
+                continue
+            observation.scheduled_at = instant  # the pending alert counts its hour from here
         if observation.next_attempt_at and observation.next_attempt_at > instant and not force:
             continue
         observation.attempts += 1
         observation.first_attempt_at = observation.first_attempt_at or instant
         observation.last_attempt_at = instant
-        observation.save(update_fields=["attempts", "first_attempt_at", "last_attempt_at"])
+        observation.save(update_fields=["scheduled_at", "attempts", "first_attempt_at", "last_attempt_at"])
         if authenticated and account_error:
             _retry(observation, instant, account_error)
             continue
