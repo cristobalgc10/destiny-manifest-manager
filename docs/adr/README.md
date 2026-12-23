@@ -25,4 +25,4 @@
 | [ADR-0019](0019-admin-totp.md) | Accepted; implementado | Portal administrativo público por HTTPS con segundo factor TOTP obligatorio. |
 | [ADR-0020](0020-open-data-and-api-docs.md) | Accepted; implementado | OpenAPI, CORS, datos abiertos descargables y feeds Atom. |
 | [ADR-0021](0021-processor-version.md) | Accepted; implementado | Versión del procesador en cada ejecución y captura. |
-| [ADR-0022](0022-observed-agenda.md) | Accepted; implementación parcial | Agenda pública basada solo en observaciones del ciclo vigente. |
+| [ADR-0022](0022-observed-agenda.md) | Accepted; implementado | Agenda pública basada solo en observaciones del ciclo vigente. |

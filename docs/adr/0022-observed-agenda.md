@@ -1,6 +1,6 @@
 # ADR-0022: Agenda pública basada en observaciones del ciclo vigente
 
-**Estado:** Accepted; persistencia, resolución y endpoint implementados, administración pendiente. **Fecha:** 2026-12-22. Amplía [ADR-0013](0013-live-history-linked-account.md) y [ADR-0014](0014-public-home-read-contract.md) sin sustituirlos.
+**Estado:** Accepted; persistencia, resolución, endpoint y administración implementados. **Fecha:** 2026-12-22. Amplía [ADR-0013](0013-live-history-linked-account.md) y [ADR-0014](0014-public-home-read-contract.md) sin sustituirlos.
 
 ## Contexto
 

@@ -1,0 +1,13 @@
+{% extends "operations/base.html" %}
+{% block title %}Agenda observada{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="page-kicker">Datos vivos / Reset {{ day|date:"Y-m-d" }}</p><h1>Agenda</h1></div><span class="context-line">Previsto por rotación frente a observado en el ciclo vigente</span></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">Bloque</th><th scope="col">Estado</th><th scope="col">Previsto</th><th scope="col">Observado</th><th scope="col">Por revisar</th><th scope="col">Contraste</th></tr></thead><tbody>
+{% for block in blocks %}<tr><th scope="row">{{ block.label }}</th>
+<td>{% if block.state == 'confirmed' %}Confirmado{% elif block.state == 'absent' %}Ausente{% elif block.reason == 'missing_source' %}Sin datos: falta la fuente{% else %}Sin datos: no encaja{% endif %}</td>
+<td>{% if block.expected is None %}Sin rotación{% else %}{% include "operations/_agenda_items.html" with items=block.expected %}{% endif %}</td>
+<td>{% include "operations/_agenda_items.html" with items=block.observed %}</td>
+<td>{% include "operations/_agenda_items.html" with items=block.review %}</td>
+<td>{% if block.mismatch %}<strong>Difiere</strong>{% elif block.state == 'no_data' or block.expected is None %}Sin contraste{% else %}Coincide{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -4,6 +4,7 @@ from datetime import datetime, time, timedelta, timezone
 
 from django.db import transaction
 
+from .agenda_admin import alert_mismatches
 from .live_capture import reset_day, run_cycle
 from .models import LiveCaptureRequest, LiveCaptureSchedule, LiveObservation, NotificationDelivery
 from .notifications import notify
@@ -79,4 +80,5 @@ def tick(instant: datetime | None = None) -> None:
     if start <= instant < deadline:
         _alert_pending(day, instant)
         _alert_recovered(day)
+        alert_mismatches(day)
         export_after_capture(day, instant)

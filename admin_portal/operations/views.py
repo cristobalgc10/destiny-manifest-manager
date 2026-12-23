@@ -14,11 +14,13 @@ import os
 import re
 from datetime import date, datetime, time, timedelta, timezone as utc_timezone
 
+from .agenda_admin import agenda_report
 from .catalog import capture_list, dashboard_data, run_detail, run_history
 from .explorer import capture_context, capture_changes, comparison, definition
 from .search import search_definitions
 from .forms import ScheduleForm, TelegramForm
 from .jobs import enqueue
+from .live_capture import reset_day
 from .live_labels import enrich_preview
 from .live_preview import PreviewError, load_preview
 from .live_read import live_day
@@ -152,6 +154,14 @@ def live_activities_page(request):
 @login_required
 def live_vendors_page(request):
     return _live_page(request, "operations/live_vendors.html", with_labels=True)
+
+
+@login_required
+def live_agenda_page(request):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    day = reset_day(timezone.now())
+    return render(request, "operations/live_agenda.html", {"day": day, "blocks": agenda_report(day)})
 
 
 @login_required
