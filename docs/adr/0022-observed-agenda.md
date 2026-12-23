@@ -14,6 +14,8 @@ La [investigación de la agenda](../agenda/README.md) identificó rotaciones est
 - **Reglas en código:** las rotaciones se versionan en git y solo alimentan el contraste y los avisos administrativos.
 - **Persistencia:** un campo JSON nullable en `LiveObservation` conserva hash, índice y clase de los interactuables. `PROCESSOR_VERSION` no cambia, porque alteraría los digests de inventario.
 - **Contrato:** `GET /api/public/agenda/`, con esquema versionado, lista permitida de campos y alcance `account` declarado. No expone clase, progreso, requisitos ni identificadores.
+- **Actualización en curso:** `updating` distingue, en cada bloque, lo que falta porque la captura del día no ha llegado o porque el Manifest aún no conoce una actividad observada. Un bloque sin datos por otra causa no lo lleva. No revela qué actividad falta.
+- **Manifest nuevo:** la jornada se publica con el Manifest vigente, sin esperar al nuevo. Cuando se publica otro, las fuentes del ciclo se capturan otra vez y conservan lo anterior si la lectura falla.
 - **Caducidad:** todo vence en el siguiente reinicio de las 17:00 UTC.
 - **Respuestas anteriores al reinicio:** la captura las rechaza con `old_cycle` y las reintenta. En el perfil lo indica `responseMintedTimestamp`; en los vendedores, un vendedor activo cuyo `nextRefreshDate` es justo ese reinicio. Sin esas marcas se publica como hasta ahora. En las 87 jornadas de perfil y las 356 listas de vendedores archivadas no hubo ningún caso.
 - **Recaptura fallida:** conserva lo ya publicado en el ciclo, anota el error, avisa y se reintenta mientras la programación diaria esté activa.

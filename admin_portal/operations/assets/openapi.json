@@ -2777,6 +2777,7 @@
        "required": [
         "block",
         "state",
+        "updating",
         "observed_at",
         "items"
        ],
@@ -2811,6 +2812,10 @@
           "no_data"
          ],
          "description": "confirmed: observed in this cycle. absent: the cycle's data proves it is not available. no_data: not known; never read it as an absence."
+        },
+        "updating": {
+         "type": "boolean",
+         "description": "True while the block waits for today's capture, or for a Manifest that knows an observed activity. Expected to change within the cycle."
         },
         "observed_at": {
          "type": [

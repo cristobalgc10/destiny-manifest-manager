@@ -26,7 +26,7 @@ FEATURED, UNKNOWN_RAID = 77, 987654321
 TIMESTAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?\+00:00"
 
 ROOT = {"schema_version", "scope", "valid_until", "blocks"}
-BLOCK = {"block", "state", "observed_at", "items"}
+BLOCK = {"block", "state", "updating", "observed_at", "items"}
 ITEM = {"hash", "name", "image"}
 NAMES = ["raids", "dungeons", "featured", "grandmaster", "crucible_weekly", "crucible_daily", "iron_banner",
          "trials", "partition", "simulation", "altars", "wellspring", "terminal", "nullification",
@@ -46,6 +46,7 @@ def check_contract(body):
     for block in body["blocks"]:
         need(set(block) == BLOCK, f"block {sorted(block)}")
         need(block["state"] in ("confirmed", "absent", "no_data"), "state")
+        need(type(block["updating"]) is bool, "updating")
         need(bool(block["items"]) == (block["state"] == "confirmed"), "items without confirmation")
         if block["state"] == "no_data":
             need(block["observed_at"] is None, "observed_at without data")
@@ -183,6 +184,24 @@ class AgendaContentTests(AgendaCase):
         self.seed(unnamed={raid})
         item = next(item for item in self.blocks()["raids"]["items"] if item["hash"] == str(raid))
         self.assertEqual((item["name"], item["image"]), (str(raid), ""))
+
+    def test_updating_marks_only_what_a_newer_manifest_or_capture_will_fill(self):
+        def updating():
+            return {name for name, block in self.blocks().items() if block["updating"]}
+
+        raid = agenda.expected(DAY)["raids"][0]
+        self.seed(unnamed={raid})
+        LiveObservation.objects.filter(source="profile").update(
+            interactables={str(n): [[agenda.PARTITION_LINK, 9]] for n in range(3)})
+        self.assertEqual(self.blocks()["partition"]["state"], "no_data")
+        self.assertIn("raids", updating())
+        self.assertFalse(updating() & {"dungeons", "partition", "crucible_weekly", "crucible_daily", "xur"})
+        LiveObservation.objects.filter(source="profile").update(status="pending")
+        self.assertEqual(updating(), set(NAMES) - {"xur"})
+
+    def test_known_day_is_not_updating(self):
+        self.seed()
+        self.assertFalse(any(block["updating"] for block in self.blocks().values()))
 
     def test_missing_profile_is_no_data(self):
         self.seed(xur=True)

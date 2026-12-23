@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.error import URLError
 
 from .archive import file_sha256
 from .cli import ImportBusyError, _run_locked
-from .runner import poll_once
+from .runner import is_current, poll_once
 from .store import Store
-from .source import InsufficientSpaceError
+from .source import InsufficientSpaceError, fetch_metadata
+
+logger = logging.getLogger(__name__)
+
+WATCH_SECONDS = 60
+# Last check that found nothing new. In memory: a restart only costs one more check.
+_last_watch: dict[str, datetime | None] = {"at": None}
 
 
 def _safe_notify(event_key: str, message: str, kind: str) -> None:
@@ -36,11 +43,42 @@ def _verify(store: Store) -> dict:
     return {"checked": checked, "failures": failures}
 
 
+def watch_release(database_url: str, api_key: str, now_utc: datetime) -> None:
+    """Queue an import as soon as Bungie publishes a new version.
+
+    Each day opens five minutes before the 17:00 UTC reset. It closes when that day's activities are in and
+    a later check finds no newer Manifest. Until then every call asks Bungie. Never raises."""
+    from admin_portal.operations.jobs import enqueue
+    from admin_portal.operations.models import LiveObservation, ManifestSchedule
+
+    try:
+        if not ManifestSchedule.objects.filter(pk="manifest", enabled=True).exists():
+            return
+        opens = now_utc.replace(hour=16, minute=55, second=0, microsecond=0)
+        if now_utc < opens:
+            opens -= timedelta(days=1)
+        rows = list(LiveObservation.objects.filter(cycle__reset_day=opens.date()).values_list("status", "published_at"))
+        if rows and all(status == "published" for status, _ in rows):
+            if _last_watch["at"] and _last_watch["at"] >= max(published for _, published in rows):
+                return
+        metadata = fetch_metadata(api_key)
+        with Store(database_url) as store:
+            current = is_current(store, metadata)
+        if current:
+            _last_watch["at"] = now_utc
+        else:
+            # One job per version: if it fails, the regular schedule retries it, not every minute.
+            enqueue("poll", None, request_key=f"manifest:release:{metadata.version}")
+    except Exception as exc:
+        logger.warning("release watch failed: %s", type(exc).__name__)
+
+
 def run_one(database_url: str, data_dir: Path, api_key: str) -> bool:
     """Claim and run at most one due job; return whether one was claimed."""
     from django.utils import timezone
     from admin_portal.operations.jobs import claim_next, finish, reschedule
     from admin_portal.operations.models import ManifestSchedule
+    from admin_portal.operations.web_notice import notify_web
 
     job = claim_next()
     if job is None:
@@ -63,6 +101,7 @@ def run_one(database_url: str, data_dir: Path, api_key: str) -> bool:
         else:
             finish(job.id, "succeeded", result=result)
             if job.kind == "poll" and result["new_capture"] is not None:
+                notify_web()
                 _safe_notify(f"manifest:published:{job.id}", f"Manifest: publicada captura {result['new_capture']}.", "success")
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
@@ -83,6 +122,7 @@ def run_one(database_url: str, data_dir: Path, api_key: str) -> bool:
 def main() -> None:
     import django
     import psycopg
+    from django.utils import timezone
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "admin_portal.settings")
     django.setup()
@@ -102,8 +142,12 @@ def main() -> None:
         recover_running()
         for job_id in interrupted:
             _safe_notify(f"manifest:interrupted:{job_id}", f"Manifest: tarea {job_id} interrumpida.", "interruption")
+        watched = None
         while True:
             queue_due_manifest()
+            if watched is None or time.monotonic() - watched >= WATCH_SECONDS:
+                watched = time.monotonic()
+                watch_release(database_url, api_key, timezone.now())
             try:
                 retry_due_notifications()
             except Exception:

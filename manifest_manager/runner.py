@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .archive import ArchiveInfo, ArchiveReader, file_sha256
 from .metrics import PhaseMetric, emit_metric
-from .source import download_original, fetch_metadata, keep_original, require_space, validate_locale
+from .source import ManifestMetadata, download_original, fetch_metadata, keep_original, require_space, validate_locale
 from .store import Store
 
 
@@ -94,13 +94,17 @@ def import_files(
         raise
 
 
+def is_current(store: Store, metadata: ManifestMetadata) -> bool:
+    captures = store.snapshots()
+    return bool(captures) and captures[0]["version"] == metadata.version and store.latest_sources() == metadata.paths
+
+
 def poll_once(store: Store, data_dir: Path, api_key: str) -> int | None:
     version = "unknown"
     try:
         metadata = fetch_metadata(api_key)
         version = metadata.version
-        captures = store.snapshots()
-        if captures and captures[0]["version"] == metadata.version and store.latest_sources() == metadata.paths:
+        if is_current(store, metadata):
             return None
         reserve = reserve_bytes(store, data_dir)
         require_space(data_dir, reserve)

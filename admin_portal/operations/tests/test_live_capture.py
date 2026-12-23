@@ -115,14 +115,14 @@ class CycleGuardTests(TestCase):
                         "characterActivities": {"data": {"10": {"availableActivities": [{"activityHash": 55}]}}}},
         }[name], self.instant)
 
-    def capture(self, force=False):
+    def capture(self, force=False, manifest=2):
         from admin_portal.operations.live_capture import run_cycle
 
         self.called.clear()
         with TemporaryDirectory() as directory, \
                 patch("admin_portal.operations.live_capture.get_access_token", return_value="token"):
             run_cycle(self.DAY, now=lambda: self.instant, fetch=self.fetch, archive_root=Path(directory),
-                      manifest_capture_id=2, force=force)
+                      manifest_capture_id=manifest, force=force)
         return {row.source: row for row in LiveObservation.objects.all()}
 
     def test_profile_generated_before_the_reset_is_retried(self):
@@ -174,6 +174,32 @@ class CycleGuardTests(TestCase):
         self.minted = self.refresh = None
         self.assertEqual({row.status for row in self.capture().values()}, {"published"})
 
+    def test_new_manifest_reads_the_published_day_again_without_withdrawing_it(self):
+        before = self.capture()["profile"]
+        self.capture()
+        self.assertEqual(self.called, [])
+        self.instant += timedelta(minutes=12)
+        self.broken = {"profile"}
+        rows = self.capture(manifest=3)
+        self.assertEqual(sorted(self.called), ["character_vendors", "milestones", "profile", "vendors"])
+        self.assertEqual(rows["vendors"].manifest_capture_id, 3)
+        self.assertEqual(rows["profile"].scheduled_at, self.instant)
+        self.assertEqual((rows["profile"].status, rows["profile"].published_at, rows["profile"].manifest_capture_id),
+                         ("published", before.published_at, 2))
+        self.capture(manifest=3)
+        self.assertEqual(self.called, [])
+        self.broken = set()
+        self.instant += timedelta(seconds=60)
+        self.assertEqual(self.capture(manifest=3)["profile"].manifest_capture_id, 3)
+        self.assertEqual(self.called, ["profile"])
+
+    def test_pending_sources_are_retried_every_minute(self):
+        self.broken = {"profile"}
+        for _ in range(8):
+            row = self.capture()["profile"]
+            self.assertEqual(row.next_attempt_at, self.instant + timedelta(seconds=60))
+            self.instant += timedelta(seconds=60)
+
     def test_failed_refresh_keeps_the_published_data_and_retries(self):
         before = self.capture()["profile"]
         self.instant += timedelta(hours=3)
@@ -197,7 +223,7 @@ class CycleGuardTests(TestCase):
 
 @override_settings(BUNGIE_API_KEY="test-key")
 class DailyCaptureRobustnessTests(TestCase):
-    def test_database_error_on_publication_is_recorded_and_retried_with_backoff(self):
+    def test_database_error_on_publication_is_recorded_and_retried(self):
         from django.db import DatabaseError
         from admin_portal.operations.live_capture import run_cycle
 

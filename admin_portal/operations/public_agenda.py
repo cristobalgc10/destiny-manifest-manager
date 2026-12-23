@@ -81,6 +81,14 @@ def resolve_cycle(store, inputs: dict, capture: dict, locale: str) -> dict:
     return agenda.resolve(**inputs, types=types, targets=targets)
 
 
+def _updating(block, bodies: dict, captured: bool) -> bool:
+    """Whether the block waits for today's capture or for a Manifest that knows its activities."""
+    if block.state == "absent":
+        return False
+    pending = block.hashes if block.state == "confirmed" else block.review
+    return not captured or any(key not in bodies for key in pending if key != int(agenda.PARTITION_LINK))
+
+
 def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, datetime]:
     """Return the response body and the instant it stops being valid."""
     day = reset_day(now)
@@ -89,7 +97,8 @@ def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, dateti
     with public_store() as store:
         resolved = resolve_cycle(store, inputs, capture, locale)
         bodies = {table: _definitions(store, capture[table], locale, table, {
-            key for name, block in resolved.items() if (name == "xur") == (table == VENDOR) for key in block.hashes})
+            key for name, block in resolved.items() if (name == "xur") == (table == VENDOR)
+            for key in (*block.hashes, *block.review)})
             for table in (ACTIVITY, VENDOR)}
 
     blocks = []
@@ -97,6 +106,7 @@ def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, dateti
         block, table = resolved[key], VENDOR if key == "xur" else ACTIVITY
         blocks.append({
             "block": name, "state": block.state,
+            "updating": _updating(block, bodies[table], observed[table] is not None),
             "observed_at": None if block.state == "no_data" else observed[table].isoformat(),
             "items": [_item(table, value, bodies[table].get(value, {})) for value in block.hashes]})
     return {"schema_version": 1, "scope": "account", "valid_until": valid_until.isoformat(),
