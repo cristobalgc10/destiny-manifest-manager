@@ -9,12 +9,13 @@ from .live_capture import reset_day, run_cycle
 from .models import LiveCaptureRequest, LiveCaptureSchedule, LiveObservation, NotificationDelivery
 from .notifications import notify
 from .open_data import export_after_capture
+from .web_notice import notify_web
 
 
 PENDING_REASONS = {
     "insufficient_space": "espacio libre por debajo de la reserva configurada",
     "account_unavailable": "cuenta Bungie no disponible; revisa la vinculación",
-    "database_error": "error de base de datos al publicar; se reintenta con espera creciente",
+    "database_error": "error de base de datos al publicar; se reintenta cada minuto",
     "network_error": "fallo de conexión con Bungie",
     "http_error": "Bungie devuelve un error HTTP",
     "bungie_error": "Bungie rechaza la consulta o no ofrece una respuesta válida",
@@ -52,6 +53,21 @@ def _alert_recovered(day):
                f"Datos vivos: captura del {day} recuperada. {len(published)} fuentes publicadas.", "success")
 
 
+# Last completed reading the website was told about. In memory: a restart only repeats one harmless notice.
+_noticed = None
+
+
+def _notice_web(day):
+    global _noticed
+    rows = list(LiveObservation.objects.filter(cycle__reset_day=day).values_list("status", "last_error", "published_at"))
+    if not rows or any(status != "published" or error for status, error, _ in rows):
+        return
+    completed = max(published for _, _, published in rows)
+    if completed != _noticed:
+        notify_web()
+        _noticed = completed
+
+
 def tick(instant: datetime | None = None) -> None:
     instant = instant or datetime.now(timezone.utc)
     with transaction.atomic():
@@ -78,6 +94,7 @@ def tick(instant: datetime | None = None) -> None:
     if schedule.enabled and start <= instant < deadline:
         run_cycle(day, now=lambda: instant)
     if start <= instant < deadline:
+        _notice_web(day)
         _alert_pending(day, instant)
         _alert_recovered(day)
         alert_mismatches(day)

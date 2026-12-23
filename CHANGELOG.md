@@ -6,10 +6,14 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- The website is notified when a Manifest is published and when the daily capture is complete (`WEB_NOTICE_URL`, `WEB_NOTICE_KEY`).
+- `updating` in each agenda block: it waits for the daily capture or for a newer Manifest.
 - Each import run and capture records the `processor_version` that produced it: the package version, plus `+<revision>` when the image is built with `PROCESSOR_REVISION`. Shown by `status` and `snapshots`; captures from before the upgrade stay unknown (`null`). See ADR-0021.
 
 ### Changed
 
+- From 16:55 UTC the worker asks Bungie for a new Manifest every minute until the day is complete, and pending live sources are retried every minute.
+- A new Manifest captures the current day again.
 - The daily open data export no longer rewrites the previous month once it is closed and its content can no longer change, and it only recomputes the days of a month that can have changed (#20).
 - The open data export has its own statement timeout (60 s) instead of the 3 s limit of public API requests (#20).
 
