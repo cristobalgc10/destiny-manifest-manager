@@ -25,7 +25,7 @@ flowchart LR
 | `manifest_manager/cli.py` | Comandos de consulta, importación manual y sondeo; `run` horario heredado permanece para compatibilidad. |
 | `manifest_manager/worker.py` | Cola persistida, horario editable, bloqueo único, reintentos y avisos posteriores al resultado. Compose ejecuta `work`. |
 | `admin_portal/operations/` | Sesión, horario, estado, acciones, explorador, auditoría, Telegram y búsqueda histórica. Las peticiones HTTP no importan Manifest. |
-| `admin_portal/operations/live_*`, `public_home.py`, `agenda.py`, `public_agenda.py`, `public_vendor.py`, `public_vendor_history.py` | Capturas diarias y respuestas públicas con campos permitidos. La ficha de vendedor conserva categorías, procedencia y fecha exacta; el histórico pagina días. Los originales autenticados siguen privados. |
+| `admin_portal/operations/live_*`, `public_home.py`, `agenda.py`, `public_agenda.py`, `agenda_admin.py`, `public_vendor.py`, `public_vendor_history.py` | Capturas diarias y respuestas públicas con campos permitidos. La ficha de vendedor conserva categorías, procedencia y fecha exacta; el histórico pagina días. Los originales autenticados siguen privados. |
 | `admin_portal/operations/public_item*.py` | Proyección pública v2 de objetos de inventario, fuentes de obtención graduadas, JSON por captura y comparación histórica paginada. |
 | `admin_portal/operations/public_changes.py`, `public_item_catalog*.py` | Catálogo filtrable de armas y armaduras, páginas de cambios por actualización del Manifest y datos de sitemap. |
 | `admin_portal/operations/public_db.py` | Conexión pública de solo lectura con `statement_timeout`, middleware que rechaza caracteres de control (`400`), responde `503` ante consultas demasiado largas y añade CORS a `/api/public/`. |

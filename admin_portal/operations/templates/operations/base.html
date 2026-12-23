@@ -32,6 +32,7 @@
         <a href="/admin/live/" {% if request.resolver_match.url_name == 'portal_live' %}aria-current="page"{% endif %}>Resumen</a>
         <a href="/admin/live/activities/" {% if request.resolver_match.url_name == 'portal_live_activities' %}aria-current="page"{% endif %}>Actividades</a>
         <a href="/admin/live/vendors/" {% if request.resolver_match.url_name == 'portal_live_vendors' %}aria-current="page"{% endif %}>Vendedores</a>
+        <a href="/admin/live/agenda/" {% if request.resolver_match.url_name == 'portal_live_agenda' %}aria-current="page"{% endif %}>Agenda</a>
         <a href="/admin/live/history/" {% if request.resolver_match.url_name == 'portal_live_history' %}aria-current="page"{% endif %}>Historial</a>
         <span class="admin-nav-label">Configuración</span>
         <a href="/admin/schedule/" {% if request.resolver_match.url_name == 'portal_schedule' %}aria-current="page"{% endif %}>Horario</a>

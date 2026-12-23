@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from django.db.models import F, Prefetch
 from django.db.models.functions import JSONObject
@@ -43,17 +43,15 @@ def _item(table, key, body):
     return {"hash": str(key), "name": display.get("name") or str(key), "image": safe_media(image)}
 
 
-def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, datetime]:
-    """Return the response body and the instant it stops being valid."""
-    day = reset_day(now)
+def read_cycle(day: date) -> tuple[dict, dict, dict]:
+    """Inputs for resolve(), and the Manifest capture and observation time behind each table."""
     start = datetime.combine(day, time(17), timezone.utc)
-    valid_until = start + timedelta(days=1)
     # Only the fields resolve() reads: the full entries are most of the cost of a request.
     fields = JSONObject(**{name: F(f"data__{name}") for name in ("activityHash", "isFocusedActivity", "challenges")})
     with public_orm():
         observations = list(LiveObservation.objects.filter(
             cycle__reset_day=day, status="published", source__in=("profile", "character_vendors"),
-            published_at__gte=start, published_at__lt=valid_until,
+            published_at__gte=start, published_at__lt=start + timedelta(days=1),
         ).prefetch_related(
             Prefetch("activities", queryset=LiveActivity.objects.only("observation_id", "class_type").annotate(fields=fields)),
             Prefetch("vendors", queryset=LiveVendor.objects.only("observation_id", "vendor_hash", "enabled"))))
@@ -67,18 +65,29 @@ def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, dateti
     capture = {table: max((row.manifest_capture_id for row in rows if row.manifest_capture_id), default=None)
                for table, rows in origin.items()}
     observed = {table: min((row.published_at for row in rows), default=None) for table, rows in origin.items()}
+    return inputs, capture, observed
 
+
+def resolve_cycle(store, inputs: dict, capture: dict, locale: str) -> dict:
+    # Malformed entries are kept in the inputs: resolve() counts them as an incomplete capture.
+    seen = {entry["activityHash"] for group in inputs["activities"].values() for entry in group
+            if type(entry.get("activityHash")) is int}
+    types = _definitions(store, capture[ACTIVITY], locale, ACTIVITY, seen, "r.body->'activityTypeHash'")
+    links = {int(key) for pairs in inputs["interactables"].values() for key, _ in pairs
+             if key == agenda.PARTITION_LINK}
+    targets = {(str(key), index): entry.get("activityHash")
+               for key, body in _definitions(store, capture[ACTIVITY], locale, INTERACTABLE, links).items()
+               for index, entry in enumerate(body.get("entries") or ())}
+    return agenda.resolve(**inputs, types=types, targets=targets)
+
+
+def build_public_agenda(now: datetime, locale: str = "es") -> tuple[dict, datetime]:
+    """Return the response body and the instant it stops being valid."""
+    day = reset_day(now)
+    valid_until = datetime.combine(day + timedelta(days=1), time(17), timezone.utc)
+    inputs, capture, observed = read_cycle(day)
     with public_store() as store:
-        # Malformed entries are kept in the inputs: resolve() counts them as an incomplete capture.
-        seen = {entry["activityHash"] for group in inputs["activities"].values() for entry in group
-                if type(entry.get("activityHash")) is int}
-        types = _definitions(store, capture[ACTIVITY], locale, ACTIVITY, seen, "r.body->'activityTypeHash'")
-        links = {int(key) for pairs in inputs["interactables"].values() for key, _ in pairs
-                 if key == agenda.PARTITION_LINK}
-        targets = {(str(key), index): entry.get("activityHash")
-                   for key, body in _definitions(store, capture[ACTIVITY], locale, INTERACTABLE, links).items()
-                   for index, entry in enumerate(body.get("entries") or ())}
-        resolved = agenda.resolve(**inputs, types=types, targets=targets)
+        resolved = resolve_cycle(store, inputs, capture, locale)
         bodies = {table: _definitions(store, capture[table], locale, table, {
             key for name, block in resolved.items() if (name == "xur") == (table == VENDOR) for key in block.hashes})
             for table in (ACTIVITY, VENDOR)}

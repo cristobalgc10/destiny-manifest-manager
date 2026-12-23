@@ -17,7 +17,7 @@ from admin_portal.operations.public_openapi_view import public_openapi_view
 
 from admin_portal.operations.views import (
     brand_image, captures_page, changes_page, compare_page, dashboard, definition_page, explore_page, jobs_page,
-    live_activities_page, live_capture_request, live_history_page, live_original, live_overview_page, live_schedule_update, live_vendors_page,
+    live_activities_page, live_agenda_page, live_capture_request, live_history_page, live_original, live_overview_page, live_schedule_update, live_vendors_page,
     request_action, run_page, runs_page, schedule_page, telegram_page, telegram_test,
 )
 
@@ -53,6 +53,7 @@ urlpatterns = [
     path("admin/live/", live_overview_page, name="portal_live"),
     path("admin/live/activities/", live_activities_page, name="portal_live_activities"),
     path("admin/live/vendors/", live_vendors_page, name="portal_live_vendors"),
+    path("admin/live/agenda/", live_agenda_page, name="portal_live_agenda"),
     path("admin/live/history/", live_history_page, name="portal_live_history"),
     path("admin/live/capture/", live_capture_request, name="portal_live_capture"),
     path("admin/live/schedule/", live_schedule_update, name="portal_live_schedule"),
