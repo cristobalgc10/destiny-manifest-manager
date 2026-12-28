@@ -2,8 +2,8 @@
 
 from .public_changes import TIMELINE
 from .public_db import public_store
-from .public_home import _latest_observations
-from .models import LiveActivity, LiveVendor
+from .public_home import _latest_observations, _vendors_with_sales
+from .models import LiveActivity
 
 SECTIONS = ('items', 'vendors', 'activities', 'changes')
 PAGE_SIZE = 40_000
@@ -24,18 +24,12 @@ def _date(value):
 
 
 def _live_hashes(section):
-    observations = _latest_observations(vendor_hashes=set())
+    observations = _latest_observations()
     if section == 'vendors':
-        return sorted(set(LiveVendor.objects.filter(observation__in=observations, observation__status='published',
-                                                    enabled=True, sales__isnull=False)
-                          .values_list('vendor_hash', flat=True)))
-    found = set()
-    for hashes in LiveActivity.objects.filter(observation__in=observations, observation__status='published') \
-            .exclude(observation__source='profile').values_list('milestone_hash', 'activity_hash'):
-        key = hashes[0] or hashes[1]
-        if key:
-            found.add(key)
-    return sorted(found)
+        return sorted(_vendors_with_sales(observations).values_list('vendor_hash', flat=True).distinct())
+    rows = LiveActivity.objects.filter(observation__in=[row for row in observations if row.source != 'profile'])
+    return sorted({milestone or activity for milestone, activity in
+                   rows.values_list('milestone_hash', 'activity_hash').distinct()} - {''})
 
 
 def build_sitemap(section, params):

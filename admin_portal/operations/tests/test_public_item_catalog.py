@@ -434,23 +434,11 @@ class StatementTimeoutTests(SimpleTestCase):
             self.assertEqual(self.client.get('/api/public/items/').status_code, 500)
 
     def test_public_store_sets_read_only_and_configured_timeout(self):
+        from psycopg.errors import ReadOnlySqlTransaction
         from admin_portal.operations import public_db
-        calls = []
-
-        class Conn:
-            read_only = False
-            def execute(self, sql, params=None):
-                calls.append((sql, params))
-
-        class Fake:
-            def __init__(self, url): self.connection = Conn()
-            def __enter__(self): return self
-            def __exit__(self, *a): return False
-
-        with patch.object(public_db, 'Store', Fake), patch.object(public_db, '_database_url', return_value='x'), \
-                patch.dict('os.environ', {'PUBLIC_STATEMENT_TIMEOUT_MS': '1234'}):
-            with public_db.public_store() as store:
-                self.assertTrue(store.connection.read_only)
-        self.assertIn(('1234ms',), [c[1] for c in calls])
+        with patch.dict('os.environ', {'PUBLIC_STATEMENT_TIMEOUT_MS': '1234'}), public_db.public_store() as store:
+            self.assertEqual(store.connection.execute('SHOW statement_timeout').fetchone()['statement_timeout'], '1234ms')
+            with self.assertRaises(ReadOnlySqlTransaction):
+                store.connection.execute('CREATE TABLE public_must_not_create (id int)')
         with patch.dict('os.environ', {'PUBLIC_STATEMENT_TIMEOUT_MS': 'junk'}):
             self.assertEqual(public_db.statement_timeout_ms(), 3000)

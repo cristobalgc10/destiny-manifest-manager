@@ -8,12 +8,12 @@ from django.test import TransactionTestCase
 from manifest_manager.store import Store
 
 from admin_portal.operations import open_data
-from admin_portal.operations.models import LiveObservation, LiveSale, LiveVendor
+from admin_portal.operations.models import LiveObservation, LiveVendor
 from admin_portal.operations.public_db import public_store
 from admin_portal.operations.public_vendor import (definition_reader, definitions_for_vendors,
                                                     project_vendor_snapshot)
 
-from .helpers import reset_manifest_store
+from .helpers import inventory, reset_manifest_store
 from .test_worker import test_database_url
 
 
@@ -31,13 +31,8 @@ class BatchedDefinitionsTests(TransactionTestCase):
         xur = LiveVendor.objects.get()
         # A second vendor that sells part of Xûr's stock and one with no Manifest definition.
         for vendor_hash, count in (("3361454721", 5), ("4242", 2)):
-            clone = LiveVendor.objects.create(observation=xur.observation, vendor_hash=vendor_hash,
-                                              enabled=True, location_index=0)
-            LiveSale.objects.bulk_create([
-                LiveSale(vendor=clone, vendor_item_index=sale.vendor_item_index,
-                         vendor_sale_index=sale.vendor_sale_index, item_hash=sale.item_hash,
-                         quantity=sale.quantity, costs=sale.costs)
-                for sale in xur.sales.order_by("vendor_sale_index")[:count]])
+            LiveVendor.objects.create(observation=xur.observation, vendor_hash=vendor_hash, enabled=True,
+                                      location_index=0, inventory_version=inventory(xur.sales[:count]))
         self.day = LiveObservation.objects.get(source="vendors").cycle.reset_day
         self.now = datetime(2030, 1, 1, tzinfo=timezone.utc)
 

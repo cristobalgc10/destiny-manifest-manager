@@ -73,7 +73,13 @@ services:
     volumes:
       - ${MANIFEST_DATA_DIR:?Set MANIFEST_DATA_DIR to an absolute path on the Docker host}:/data:ro
     entrypoint: ["gunicorn"]
-    command: ["admin_portal.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "45"]
+    # The access log has the time of each answer and nothing about the visitor (scripts/latency_report.py).
+    command: ["admin_portal.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "45",
+              "--logger-class", "admin_portal.access_log.AccessLogger",
+              "--access-logfile", "-", "--access-logformat", "%(t)s %(m)s %(U)s %(s)s %(B)s %(D)s"]
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}
     ports:
       - "127.0.0.1:8097:8000"
     healthcheck:

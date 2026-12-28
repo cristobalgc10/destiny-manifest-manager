@@ -5,6 +5,7 @@ from __future__ import annotations
 from manifest_manager.diff import field_changes
 
 from .public_db import public_store
+from .public_definitions import Definitions
 from .public_item import load_related, project_item_definition
 from .public_home import safe_media
 
@@ -51,20 +52,12 @@ def build_item_history(hash: str, locale: str, page: int = 1) -> dict | None:
             (*params, PAGE_SIZE, (page - 1) * PAGE_SIZE),
         ).fetchall()
         refs = {row["id"]: _references(row["body"] or {}) for row in rows}
-        plug_wanted = sorted((capture, key) for capture, addresses in refs.items()
-                             for kind, key in addresses if kind == "DestinyPlugSetDefinition")
-        if plug_wanted:
-            plug_rows = store.connection.execute(
-                """WITH wanted(capture_id, key) AS (SELECT * FROM unnest(%s::bigint[], %s::text[]))
-                   SELECT w.capture_id, r.body FROM wanted w
-                   JOIN presence p ON p.locale=%s AND p.type='DestinyPlugSetDefinition' AND p.key=w.key
-                     AND p.from_capture<=w.capture_id
-                     AND (p.until_capture IS NULL OR p.until_capture>w.capture_id)
-                   JOIN revision r ON r.id=p.revision_id""",
-                ([capture for capture, _ in plug_wanted], [key for _, key in plug_wanted], locale),
-            ).fetchall()
-            for plug_row in plug_rows:
-                refs[plug_row["capture_id"]].update(plug_set_option_refs(plug_row["body"]))
+        plug_sets = Definitions(store)
+        plug_sets.load((locale, kind, key, capture) for capture, addresses in refs.items()
+                       for kind, key in addresses if kind == "DestinyPlugSetDefinition")
+        for (_, _, _, capture), plug_set in plug_sets.found.items():
+            if plug_set:
+                refs[capture].update(plug_set_option_refs(plug_set["body"]))
         wanted = set().union(*refs.values()) if refs else set()
         if wanted:
             ordered = sorted(wanted)
@@ -159,23 +152,24 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
     related = []
     related_summary = []
     unresolved = []
-    refs = _references(old or {}) | _references(new or {}) | old_related.keys() | new_related.keys()
+    old_refs, new_refs = _references(old or {}), _references(new or {})
+    refs = old_refs | new_refs | old_related.keys() | new_related.keys()
     removed, added = _preview_changes(old, new)
     # Labels alone are not indirect dependencies. Keep real socket/plug-set references.
-    dependencies = _references(old or {}) | _references(new or {})
-    for body, definitions in ((old, old_related), (new, new_related)):
-        for address in _references(body or {}):
+    dependencies = old_refs | new_refs
+    for direct_refs, definitions in ((old_refs, old_related), (new_refs, new_related)):
+        for address in direct_refs:
             if address[0] == "DestinyPlugSetDefinition":
                 dependencies.update(plug_set_option_refs(definitions.get(address) or {}))
     refs -= {(ITEM_TYPE, key) for key in removed.keys() | added.keys()} - dependencies
     for kind, key in sorted(refs):
-        for capture, body, definitions in ((old_capture, old, old_related),
-                                           (new_capture, new, new_related)):
-            if body is not None and (kind, key) in _references(body) and (kind, key) not in definitions:
+        for capture, direct_refs, definitions in ((old_capture, old_refs, old_related),
+                                                  (new_capture, new_refs, new_related)):
+            if (kind, key) in direct_refs and (kind, key) not in definitions:
                 unresolved.append({"capture_id": capture, "type": kind, "key": key})
         before = old_related.get((kind, key))
         after = new_related.get((kind, key))
-        if before is not None and after is not None:
+        if before is not None and after is not None and before is not after:
             changes = field_changes(before, after)
             if changes:
                 entry = {"type": kind, "key": key, "count": len(changes)}
@@ -244,6 +238,23 @@ def compare_definitions(hash: str, old_capture: int, new_capture: int,
     return result
 
 
+def _read_changed_whole(definitions, locale, old_capture, old_related, new_capture, new_related):
+    """Share the body of each definition that is the same revision and read the others whole: any field may differ."""
+    def record(address, capture):
+        return definitions.get(locale, *address, capture)
+
+    changed = []
+    for address in old_related.keys() & new_related.keys():
+        if record(address, old_capture)["revision_id"] == record(address, new_capture)["revision_id"]:
+            new_related[address] = old_related[address]
+        else:
+            changed.append(address)
+    definitions.load([(locale, *address, capture) for address in changed
+                      for capture in (old_capture, new_capture)], whole=True)
+    for capture, related in ((old_capture, old_related), (new_capture, new_related)):
+        related.update((address, record(address, capture)["body"]) for address in changed)
+
+
 def compare_item_captures(hash: str, locale: str, old_capture: int,
                           new_capture: int, include_technical: bool = False) -> dict | None:
     with public_store() as store:
@@ -266,10 +277,12 @@ def compare_item_captures(hash: str, locale: str, old_capture: int,
         old_body = old_row["body"] if old_row else None
         new_body = new_row["body"] if new_row else None
         removed, added = _preview_changes(old_body, new_body)
-        old_related = load_related(store, locale, old_capture, old_body,
+        definitions = Definitions(store)
+        old_related = load_related(definitions, locale, old_capture, old_body,
                                    extra_references=((ITEM_TYPE, key) for key in removed)) if old_body is not None else {}
-        new_related = load_related(store, locale, new_capture, new_body,
+        new_related = load_related(definitions, locale, new_capture, new_body,
                                    extra_references=((ITEM_TYPE, key) for key in added)) if new_body is not None else {}
+        _read_changed_whole(definitions, locale, old_capture, old_related, new_capture, new_related)
         result = compare_definitions(hash, old_capture, new_capture, old_body, new_body,
                                      old_related, new_related, include_technical)
         result["locale"] = locale

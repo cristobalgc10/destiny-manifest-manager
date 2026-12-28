@@ -16,7 +16,7 @@ MAX_PAGE = 1000
 # Only definitions with a searchable name are public; definition_search is a small
 # name projection keyed by revision, so counting never has to read revision JSON.
 NAMED = ("JOIN definition_search ds ON ds.revision_id=COALESCE(e.new_revision, e.old_revision) "
-         "AND ds.name<>''")
+         "AND ds.locale=e.locale AND ds.type=e.type AND ds.name<>''")
 
 
 def _positive_int(value, maximum, label):
@@ -48,16 +48,18 @@ def validate_changes_detail(locale, params):
     return page, kind
 
 
-def _counts(store, capture_ids, locale, type_name=ITEM_TYPE):
-    result = {capture_id: dict.fromkeys(KINDS, 0) for capture_id in capture_ids}
+def _counts(store, capture_ids, locale):
+    """Named items, and named vendors, that each capture changed in each way."""
+    result = {type_name: {capture_id: dict.fromkeys(KINDS, 0) for capture_id in capture_ids}
+              for type_name in (ITEM_TYPE, VENDOR_TYPE)}
     rows = store.connection.execute(
-        f"""SELECT e.capture_id, e.kind, count(*) AS total FROM change_event e {NAMED}
-            WHERE e.capture_id=ANY(%s) AND e.locale=%s AND e.type=%s GROUP BY e.capture_id, e.kind""",
-        (list(capture_ids), locale, type_name)).fetchall()
+        f"""SELECT e.type, e.capture_id, e.kind, count(*) AS total FROM change_event e {NAMED}
+            WHERE e.capture_id=ANY(%s) AND e.locale=%s AND e.type=ANY(%s) GROUP BY e.type, e.capture_id, e.kind""",
+        (list(capture_ids), locale, list(result))).fetchall()
     for row in rows:
         if row['kind'] in KINDS:
-            result[row['capture_id']][row['kind']] = row['total']
-    return result
+            result[row['type']][row['capture_id']][row['kind']] = row['total']
+    return result[ITEM_TYPE], result[VENDOR_TYPE]
 
 
 def build_changes_list(locale, params):
@@ -71,8 +73,7 @@ def build_changes_list(locale, params):
             f'SELECT id, version, detected_at FROM {TIMELINE} WHERE NOT baseline AND NOT reimport '
             'ORDER BY id DESC LIMIT %s OFFSET %s', (LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE)).fetchall()
         ids = [row['id'] for row in captures]
-        counts = _counts(store, ids, locale) if ids else {}
-        vendors = _counts(store, ids, locale, VENDOR_TYPE) if ids else {}
+        counts, vendors = _counts(store, ids, locale) if ids else ({}, {})
     return {'schema_version': 1, 'page': page, 'page_size': LIST_PAGE_SIZE, 'total': total,
             'archive_started_at': start['detected_at'].isoformat() if start else None,
             'archive_version': start['version'] if start else None,
@@ -89,18 +90,19 @@ def build_changes_detail(capture_id, locale, params):
             f'SELECT id, version, detected_at, baseline, reimport FROM {TIMELINE} WHERE id=%s', (capture_id,)).fetchone()
         if capture is None:
             return None
-        counts = _counts(store, [capture_id], locale)[capture_id]
-        vendor_counts = _counts(store, [capture_id], locale, VENDOR_TYPE)[capture_id]
+        counts, vendor_counts = (found[capture_id] for found in _counts(store, [capture_id], locale))
+        # The page is chosen before revision is read: the first capture alone has tens of thousands of changes.
         rows = store.connection.execute(
-            f"""SELECT e.key, e.kind, r.body#>>'{{displayProperties,name}}' AS name,
+            f"""WITH page AS MATERIALIZED (
+                  SELECT e.key, e.kind, ds.revision_id FROM change_event e {NAMED}
+                  WHERE e.capture_id=%s AND e.locale=%s AND e.type=%s AND (%s='' OR e.kind=%s)
+                  ORDER BY e.key LIMIT %s OFFSET %s)
+                SELECT page.key, page.kind, r.body#>>'{{displayProperties,name}}' AS name,
                        r.body#>>'{{displayProperties,icon}}' AS icon,
                        r.body->>'itemTypeDisplayName' AS item_type,
                        r.body#>>'{{inventory,tierType}}' AS tier,
                        r.body#>>'{{inventory,tierTypeName}}' AS tier_name
-                FROM change_event e {NAMED}
-                JOIN revision r ON r.id=ds.revision_id
-                WHERE e.capture_id=%s AND e.locale=%s AND e.type=%s AND (%s='' OR e.kind=%s)
-                ORDER BY e.key LIMIT %s OFFSET %s""",
+                FROM page JOIN revision r ON r.id=page.revision_id ORDER BY page.key""",
             (capture_id, locale, ITEM_TYPE, kind, kind, DETAIL_PAGE_SIZE, (page - 1) * DETAIL_PAGE_SIZE)).fetchall()
     return {'schema_version': 1, 'capture': {'id': capture['id'], 'version': capture['version'],
                                              'detected_at': capture['detected_at'].isoformat(),

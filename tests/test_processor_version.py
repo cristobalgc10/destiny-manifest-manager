@@ -100,7 +100,7 @@ class ProcessorVersionStoreTests(unittest.TestCase):
         with Store(os.environ["TEST_DATABASE_URL"]) as store:
             self._fresh(store)
             with psycopg.connect(os.environ["TEST_DATABASE_URL"]) as publisher:
-                publisher.execute("LOCK TABLE capture, import_run IN ROW EXCLUSIVE MODE")
+                publisher.execute("LOCK TABLE capture, import_run, revision IN ROW EXCLUSIVE MODE")
                 store.connection.execute("SET lock_timeout = '500ms'")
                 store.connection.commit()
                 store.initialize()

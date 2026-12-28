@@ -84,12 +84,16 @@ class ItemHistoryTests(TestCase):
                     return Cursor({"n": 2})
                 if "SELECT c.id, c.version" in query:
                     return Cursor(rows)
-                if "SELECT w.capture_id, r.body" in query:
-                    return Cursor([{"capture_id": 2, "body": {"reusablePlugItems": [{"plugItemHash": 11}]}}])
+                if "WITH wanted(locale, type, key, capture_id)" in query:
+                    return Cursor([{"locale": "es", "type": "DestinyPlugSetDefinition", "key": "30",
+                                    "capture_id": 2, "revision_id": 5}])
+                if "FROM revision r WHERE r.id=ANY" in query:
+                    return Cursor([{"id": 5, "body": '{"reusablePlugItems": [{"plugItemHash": 11}]}'}])
                 if "SELECT e.capture_id" in query:
                     return Cursor([{"capture_id": 2, "type": "DestinyInventoryItemDefinition", "key": "11"}])
                 raise AssertionError(query)
         store_class.return_value.__enter__.return_value.connection = Connection()
+        store_class.return_value.__enter__.return_value.revisions = {}
         history = build_item_history("77", "es")
         self.assertEqual(history["events"][0]["kind"], "related_modified")
         self.assertEqual(history["events"][0]["related_count"], 1)

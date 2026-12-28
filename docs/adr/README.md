@@ -26,3 +26,4 @@
 | [ADR-0020](0020-open-data-and-api-docs.md) | Accepted; implementado | OpenAPI, CORS, datos abiertos descargables y feeds Atom. |
 | [ADR-0021](0021-processor-version.md) | Accepted; implementado | Versión del procesador en cada ejecución y captura. |
 | [ADR-0022](0022-observed-agenda.md) | Accepted; implementado | Agenda pública basada solo en observaciones del ciclo vigente. |
+| [ADR-0023](0023-public-read-path.md) | Accepted; segunda entrega pendiente | Lectura pública por lotes, ventas sin duplicar y registro de tiempos. |

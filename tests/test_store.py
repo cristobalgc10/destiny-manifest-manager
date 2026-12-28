@@ -403,6 +403,41 @@ class StoreTests(unittest.TestCase):
                 )
                 self.assertEqual(store.current_capture_id(), snapshots[2])
 
+    def test_mentions_match_exact_hashes_and_odd_definitions_do_not_stop_a_publication(self):
+        """The indexes evaluate these expressions while the capture is published, over whatever Bungie sends."""
+        from manifest_manager.store import REWARD_ITEMS, VENDOR_ITEMS
+
+        odd = [None, 7, True, "900", [], {}, [None, 3, "900", [[]]], [{"itemHash": None}], [{"itemHash": "900"}],
+               [{"itemHash": "9" * 5000}], [{"itemHash": {"itemHash": "900"}}], [{"other": 900}]]
+        tables = {
+            "DestinyVendorDefinition": [{"itemList": [{"itemHash": 900}, {"itemHash": 4294967295}]}]
+            + [{"itemList": value} for value in odd] + [{}],
+            "DestinyActivityDefinition": [{"rewards": [{"rewardItems": [{"itemHash": 901}, {"itemHash": 900}]}]}]
+            + [{"rewards": [{"rewardItems": value}]} for value in odd]
+            + [{"rewards": value} for value in odd] + [{"description": "900", "itemHash": 900}],
+            "DestinyMilestoneDefinition": [{"rewards": {"1": {"rewardEntries": {"2": {"rewardItems": [{"itemHash": 900}]}}}}}],
+        }
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"MIN_FREE_GB": "0"}):
+            root = Path(tmp)
+            archive = make_archive(root, {name: list(enumerate(rows, 1)) for name, rows in tables.items()})
+            with Store(os.environ["TEST_DATABASE_URL"]) as store:
+                store.initialize()
+                store.connection.execute("TRUNCATE capture, import_run, stage_row, revision, presence, change_event, catalog_pointer, import_phase RESTART IDENTITY CASCADE")
+                store.connection.commit()
+                import_files(store, "v1", {"es": archive, "en": archive}, {"es": "/es", "en": "/en"}, root / "data")
+
+                def mentions(expression, item):
+                    return store.connection.execute(
+                        f"SELECT type, key FROM revision WHERE locale='es' AND type=ANY(%s) AND {expression} @> ARRAY[%s] "
+                        "ORDER BY type, key",
+                        ([name for name in tables if ("Vendor" in name) == (expression == VENDOR_ITEMS)], item)).fetchall()
+
+                self.assertEqual(mentions(VENDOR_ITEMS, "900"), [{"type": "DestinyVendorDefinition", "key": "1"}])
+                self.assertEqual(mentions(VENDOR_ITEMS, "4294967295"), [{"type": "DestinyVendorDefinition", "key": "1"}])
+                self.assertEqual(mentions(VENDOR_ITEMS, "90"), [])
+                self.assertEqual(mentions(REWARD_ITEMS, "900"), [{"type": "DestinyActivityDefinition", "key": "1"},
+                                                                 {"type": "DestinyMilestoneDefinition", "key": "1"}])
+
     def test_rejects_incomplete_language_without_publishing(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = make_archive(Path(tmp), {"Items": [(1, {"name": "A"})]})
@@ -500,3 +535,5 @@ class SchemaIndexTests(unittest.TestCase):
         from manifest_manager.store import SCHEMA_SQL
         self.assertIn("CREATE INDEX IF NOT EXISTS change_event_item_lookup ON change_event(locale, type, key, capture_id)", SCHEMA_SQL)
         self.assertIn("CREATE INDEX IF NOT EXISTS presence_revision_lookup ON presence(revision_id)", SCHEMA_SQL)
+        self.assertIn("CREATE INDEX IF NOT EXISTS revision_vendor_items ON revision", SCHEMA_SQL)
+        self.assertIn("CREATE INDEX IF NOT EXISTS revision_reward_items ON revision", SCHEMA_SQL)

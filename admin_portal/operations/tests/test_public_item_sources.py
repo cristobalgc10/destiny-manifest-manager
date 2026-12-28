@@ -1,6 +1,5 @@
 import os
-from datetime import date
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -10,42 +9,71 @@ os.environ.setdefault("DATABASE_URL", "postgresql://test:test@localhost/test")
 import django
 django.setup()
 
+from django.test import TransactionTestCase
+from admin_portal.operations.models import LiveCycle, LiveObservation, LiveVendor, Sale
+from admin_portal.operations.public_db import public_store
 from admin_portal.operations.public_item_sources import (
-    project_item_sources, direct_reward_item, visible_reward_item, latest_vendor_sales, item_sources,
-    activity_reward_is_public, vendor_offer_url,
+    project_item_sources, visible_reward_item, item_sources, vendor_offer_url,
 )
+from manifest_manager.store import Store
+
+from .helpers import inventory
+from .test_worker import test_database_url
+
+
+class ObservedSaleTests(TransactionTestCase):
+    """Which offers count, and in which order, is decided by the database."""
+
+    now = datetime(2026, 9, 28, 19, tzinfo=timezone.utc)
+
+    def setUp(self):
+        with Store(test_database_url()) as store:
+            store.initialize()
+
+    def observe(self, day, scope, vendor_hash, items, **vendor):
+        cycle, _ = LiveCycle.objects.get_or_create(reset_day=day)
+        row, _ = LiveObservation.objects.get_or_create(
+            cycle=cycle, scope_key=scope, source="vendors" if scope == "public" else "character_vendors",
+            defaults={"status": "published", "published_at": datetime.combine(day, time(17, 5), timezone.utc)})
+        LiveVendor.objects.create(observation=row, vendor_hash=vendor_hash, **{"enabled": True} | vendor,
+                                  inventory_version=inventory([Sale(index + 5, index, str(item), 1, [])
+                                                               for index, item in items]))
+
+    def offers(self):
+        with public_store() as store:
+            return [(row["reset_day"][-2:], row["vendor_hash"], row["index"], row["class_variants"] or row["source_scope"])
+                    for row in item_sources(store, "77", "es", 2, self.now)]
+
+    def test_latest_day_of_each_vendor_and_class_in_a_fixed_order(self):
+        today, yesterday = date(2026, 9, 28), date(2026, 9, 27)
+        # Inserted backwards: the order of the answer must not depend on the order of the rows.
+        self.observe(today, "class_1", "7", [(1, 77)])
+        self.observe(today, "public", "7", [(4, 77), (3, 5), (1, 77)])
+        self.observe(yesterday, "class_2", "7", [(0, 77)])
+        self.observe(yesterday, "public", "7", [(2, 77)])
+        self.observe(today, "class_2", "7", [(0, 5)])
+        self.observe(today, "class_0", "7", [(1, 77)])
+        self.observe(today, "public", "12", [(9, 77)])
+        self.assertEqual(self.offers(), [("28", "12", 9, "public"), ("28", "7", 1, "public"), ("28", "7", 1, [0]),
+                                         ("28", "7", 1, [1]), ("28", "7", 4, "public"), ("27", "7", 0, [2])])
+
+    def test_only_exact_hashes_of_enabled_vendors_in_the_last_thirty_days(self):
+        self.observe(date(2026, 9, 28), "public", "7", [(0, 770), (1, 177)])
+        self.observe(date(2026, 9, 28), "public", "8", [(0, 77)], enabled=False)
+        self.observe(date(2026, 8, 28), "public", "9", [(0, 77)])
+        self.assertEqual(self.offers(), [])
+        self.observe(date(2026, 8, 29), "public", "9", [(0, 77)])
+        self.assertEqual(self.offers(), [("29", "9", 0, "public")])
 
 
 class PublicItemSourceTests(TestCase):
-    @patch("admin_portal.operations.public_item_sources._activity_candidates", return_value=[])
-    @patch("admin_portal.operations.public_item_sources._catalog_candidates", return_value=[])
-    @patch("admin_portal.operations.public_item_sources._sale_candidates", return_value=[])
+    @patch("admin_portal.operations.public_item_sources._manifest_mentions", return_value=([], []))
+    @patch("admin_portal.operations.public_item_sources._observed_rewards", return_value=[])
+    @patch("admin_portal.operations.public_item_sources._observed_sales", return_value=[])
     def test_item_sources_uses_collectible_hint_without_claiming_current_sale(self, *_):
         result = item_sources(object(), "77", "es", 2, datetime(2026, 9, 28, 19, tzinfo=timezone.utc),
                               "Fuente: Pase")
         self.assertEqual(result, [{"type": "collectible_hint", "certainty": "hint", "text": "Fuente: Pase"}])
-
-    def test_latest_vendor_sales_keeps_both_indices_on_latest_day(self):
-        sales = [
-            {"vendor_hash": "7", "scope": "public", "reset_day": "2026-09-28", "index": 1},
-            {"vendor_hash": "7", "scope": "public", "reset_day": "2026-09-28", "index": 2},
-            {"vendor_hash": "7", "scope": "public", "reset_day": "2026-09-27", "index": 3},
-            {"vendor_hash": "7", "scope": "account", "reset_day": "2026-09-27", "index": 4},
-        ]
-        self.assertEqual([row["index"] for row in latest_vendor_sales(sales)], [1, 2, 4])
-
-    def test_latest_vendor_sales_keeps_each_class_even_on_different_days(self):
-        sales = [{"vendor_hash": "7", "scope": "account", "class_variants": [0],
-                  "reset_day": "2026-09-28", "index": 1},
-                 {"vendor_hash": "7", "scope": "account", "class_variants": [1],
-                  "reset_day": "2026-09-27", "index": 2}]
-        self.assertEqual([row["index"] for row in latest_vendor_sales(sales)], [1, 2])
-
-    def test_direct_reward_matches_exact_hash_only(self):
-        rewards = {"0": {"rewardItems": [{"itemHash": 900, "quantity": 1}]}}
-        self.assertTrue(direct_reward_item(rewards, "900"))
-        self.assertFalse(direct_reward_item(rewards, "901"))
-        self.assertFalse(direct_reward_item({"description": "900"}, "900"))
 
     def test_visible_reward_requires_positive_quantity(self):
         data = {"visibleRewards": [{"rewardItems": [
@@ -53,9 +81,8 @@ class PublicItemSourceTests(TestCase):
             {"itemQuantity": {"itemHash": 901, "quantity": 1}}]}]}
         self.assertFalse(visible_reward_item(data, "900"))
         self.assertTrue(visible_reward_item(data, "901"))
-        self.assertFalse(activity_reward_is_public({**data, "isVisible": False}, "8", {"8"}, "901"))
-        self.assertFalse(activity_reward_is_public(data, "8", {"9"}, "901"))
-        self.assertTrue(activity_reward_is_public(data, "8", {"8"}, "901"))
+        self.assertFalse(visible_reward_item({**data, "isVisible": False}, "901"))
+        self.assertFalse(visible_reward_item(None, "901"))
 
     def test_historical_vendor_offer_link_preserves_observed_day(self):
         self.assertEqual(vendor_offer_url("7", date(2026, 9, 27)), "/vendors/7?day=2026-09-27")

@@ -52,12 +52,26 @@ docker compose run --rm --entrypoint python live-worker manage.py clear_otp_lock
 After pulling a new version, in this order:
 
 1. Make sure `.env` has `PORTAL_TOTP_ENCRYPTION_KEY` (a dedicated Fernet key, see above). `portal` and `live-worker` refuse to start without it.
-2. `PROCESSOR_REVISION=$(git rev-parse --short HEAD) docker compose build` (the revision is recorded with each new capture; plain `docker compose build` records only the package version), then apply the schema: `docker compose run --rm --entrypoint python manager manage.py migrate`.
+2. `PROCESSOR_REVISION=$(git rev-parse --short HEAD) docker compose build` (the revision is recorded with each new capture; plain `docker compose build` records only the package version), then apply the schema of the Manifest tables and of the portal: `docker compose run --rm manager status` and `docker compose run --rm --entrypoint python manager manage.py migrate`. Run both before starting the new portal: its pages are slow without the new indexes. Building an index stops new captures from being saved meanwhile, never the public pages.
 3. Run `provision_portal_role` again (same form) so the portal role can read new tables, such as the TOTP device table.
 4. Enroll the administrator before the next login: `... live-worker manage.py enroll_totp <username>`.
 5. `docker compose up -d` to restart the services. If a release adds an index table, run its backfill (`backfill_definition_search`, `backfill_item_catalog`); both are resumable.
 
 The Manifest worker checks Bungie hourly (minute 17 UTC initially; the schedule is stored in PostgreSQL and editable in the portal) and reads every entry in `mobileWorldContentPaths`. If the version, a path or the set of languages changes, it prepares a complete new capture. Each original is stored under `archives/<locale>/`. An incomplete or invalid language stops publication of all of them; failures are recorded in `import_run` and never alter the published catalog.
+
+## Response times
+
+The portal logs the time, method, route, status, size and duration of each answer, and nothing about the visitor: no address, browser or query string. Docker keeps up to 100 MB of that log. To summarize it by route, and to compare the first minute of each hour with the rest:
+
+```sh
+docker compose logs --no-log-prefix --since 24h portal | python scripts/latency_report.py
+```
+
+The durations do not include the wait for a free worker, so look also at the share of time that the workers are busy.
+
+## After restoring a database backup
+
+Restart the portal (`docker compose restart portal`). Each web process remembers the definitions it has read by revision id, and a restored database can use the same ids for other definitions.
 
 ## CLI commands
 

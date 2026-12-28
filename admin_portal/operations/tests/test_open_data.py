@@ -12,11 +12,11 @@ from manifest_manager.store import Store
 
 from admin_portal.operations import open_data
 from admin_portal.operations.catalog import _database_url
-from admin_portal.operations.models import LiveCycle, LiveObservation, LiveSale, LiveVendor
+from admin_portal.operations.models import LiveCycle, LiveObservation, LiveVendor, Sale
 from admin_portal.operations.public_changes import iter_capture_changes, list_update_captures
 from admin_portal.operations.public_db import public_store
 
-from .helpers import reset_manifest_store
+from .helpers import inventory, reset_manifest_store
 from .test_public_changes import ChangesDatabaseTests
 from .test_worker import test_database_url
 
@@ -131,9 +131,8 @@ class VendorHistoryExportTests(TestCase):
         cycle, _ = LiveCycle.objects.get_or_create(reset_day=day)
         when = datetime.combine(day, datetime.min.time(), timezone.utc) + timedelta(hours=18)
         row = LiveObservation.objects.create(cycle=cycle, source=source, scope_key=scope, status=status, published_at=when)
-        vendor = LiveVendor.objects.create(observation=row, vendor_hash=vendor_hash, enabled=True)
-        LiveSale.objects.bulk_create([LiveSale(vendor=vendor, vendor_item_index=i, vendor_sale_index=i,
-                                               item_hash=str(100 + i), quantity=1, costs=[]) for i in range(sales)])
+        LiveVendor.objects.create(observation=row, vendor_hash=vendor_hash, enabled=True, inventory_version=inventory(
+            [Sale(i, i, str(100 + i), 1, []) for i in range(sales)]))
 
     def test_months_and_file_content(self):
         self.make_day(date(2026, 8, 31))

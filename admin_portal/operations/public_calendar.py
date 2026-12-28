@@ -6,8 +6,11 @@ from calendar import monthrange
 from datetime import date, datetime, time, timezone
 
 
+from django.db.models import Prefetch
+
 from .public_db import public_store
-from .models import LiveObservation
+from .models import LiveActivity, LiveObservation
+from .public_definitions import Definitions
 from .public_home import _manifest_label
 
 
@@ -86,15 +89,19 @@ def build_public_calendar(month: str, locale: str, now: datetime) -> dict:
     year, number = validate_month(month, now, first_month)
     first_day = date(year, number, 1)
     last_day = date(year, number, monthrange(year, number)[1])
-    observations = list(base.filter(cycle__reset_day__range=(first_day, last_day))
-                        .select_related("cycle").prefetch_related("activities"))
-    latest = base.select_related("cycle").order_by("-cycle__reset_day").first()
+    base = base.select_related("cycle").defer("coverage", "interactables")
+    observations = list(base.filter(cycle__reset_day__range=(first_day, last_day)).prefetch_related(
+        Prefetch("activities", LiveActivity.objects.defer("data").order_by("pk"))))
+    latest = base.order_by("-cycle__reset_day").first()
     if latest and all(latest.id != row.id for row in observations):
         observations.append(latest)
     with public_store() as store:
+        definitions = Definitions(store)
+
         def label(capture_id, language, table, key):
-            return _manifest_label(store, capture_id, locale, table, key)
-        result = project_calendar_month(month, observations, now, label)
+            return _manifest_label(definitions, capture_id, locale, table, key)
+
+        result = definitions.resolve(lambda: project_calendar_month(month, observations, now, label))
     result["first_month"] = first_month
     max_index = now.year * 12 + now.month + 12
     result["last_month"] = f"{(max_index - 1) // 12:04d}-{(max_index - 1) % 12 + 1:02d}"

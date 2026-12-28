@@ -11,7 +11,7 @@ def live_day(day: date | None = None) -> dict | None:
     if cycle is None:
         return None
     observations = list(LiveObservation.objects.filter(cycle=cycle).prefetch_related(
-        "activities", "vendors__sales").order_by("source", "scope_key"))
+        "activities", "vendors__inventory_version").order_by("source", "scope_key"))
     activities, vendors, sources = [], [], {}
     for observation in observations:
         key = f"{observation.source}:{observation.scope_key}"

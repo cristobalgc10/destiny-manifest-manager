@@ -5,8 +5,25 @@ from datetime import datetime
 from django.db.models import Prefetch
 
 from .public_db import public_store
-from .models import LiveCycle, LiveObservation, LiveSale, LiveVendor
-from .public_vendor import VENDOR_SOURCES, definition_reader, project_vendor_snapshot
+from .models import LiveCycle, LiveObservation, LiveVendor, SaleList
+from .public_definitions import Definitions
+from .public_vendor import IN_VENDOR_SOURCES, UNUSED_FIELDS, project_vendor_snapshot, reader
+
+# Offers are the same when project_vendor_snapshot() would show them once. It also compares their category, which
+# follows from vendor_item_index: Bungie has always sent there the same number as vendor_sale_index.
+SALE_COUNTS = """WITH seen AS (
+      SELECT * FROM unnest(%s::bigint[], %s::bigint[], %s::bigint[]) AS s(version_id, cycle_id, capture_id)),
+    offer AS MATERIALIZED (
+      SELECT v.id AS version_id, e.vendor_sale_index, e.item_hash, e.quantity,
+        jsonb_path_query_array(e.costs, '$[*].itemHash') AS items,
+        jsonb_path_query_array(e.costs, '$[*].quantity') AS amounts
+      FROM operations_liveinventoryversion v, jsonb_to_recordset(v.entries)
+        AS e(vendor_sale_index int, item_hash text, quantity int, costs jsonb)
+      WHERE v.id IN (SELECT version_id FROM seen))
+    SELECT cycle_id, count(*) AS total FROM (
+      SELECT DISTINCT cycle_id, capture_id, vendor_sale_index, item_hash, quantity, items, amounts
+      FROM seen JOIN offer USING (version_id)) AS shown
+    GROUP BY cycle_id"""
 
 
 def vendor_history_days(vendor_hash, page):
@@ -22,27 +39,43 @@ def vendor_history_days(vendor_hash, page):
     return query.count(), list(query.values_list('reset_day', flat=True)[(page - 1) * 20:page * 20])
 
 
+def _count_sales(store, rows) -> dict:
+    """Offers of each reset day, counted in the database: a page covers thousands of them."""
+    seen = [(vendor.inventory_version_id, row.cycle_id, row.manifest_capture_id)
+            for row in rows for vendor in row.vendors.all()]
+    if not seen:
+        return {}
+    totals = store.connection.execute(SALE_COUNTS, [list(column) for column in zip(*seen)]).fetchall()
+    days = {row.cycle_id: row.cycle.reset_day for row in rows}
+    return {days[row['cycle_id']]: row['total'] for row in totals}
+
+
 def build_public_vendor_history(vendor_hash: str, page: int, now: datetime, locale: str) -> dict:
     total, days = vendor_history_days(vendor_hash, page)
     results = []
     with public_store() as store:
         if days:
-            sales = LiveSale.objects.order_by('vendor_sale_index')
-            vendors = LiveVendor.objects.filter(vendor_hash=vendor_hash).prefetch_related(Prefetch('sales', queryset=sales))
-            rows = list(LiveObservation.objects.filter(status='published', cycle__reset_day__in=days)
-                        .select_related('cycle').prefetch_related(Prefetch('vendors', queryset=vendors)))
-            definition = definition_reader(store, rows, locale, vendor_hash)
+            vendors = LiveVendor.objects.filter(vendor_hash=vendor_hash)
+            rows = list(LiveObservation.objects.filter(IN_VENDOR_SOURCES, status='published', cycle__reset_day__in=days)
+                        .select_related('cycle').defer(*UNUSED_FIELDS)
+                        .prefetch_related(Prefetch('vendors', queryset=vendors)))
             by_day = {day: [] for day in days}
             for row in rows:
-                if (row.source, row.scope_key) in VENDOR_SOURCES:
-                    by_day[row.cycle.reset_day].append(row)
-            for day in days:
-                snapshot = project_vendor_snapshot(by_day[day], vendor_hash, now, locale, definition, day)
+                by_day[row.cycle.reset_day].append(row)
+                for vendor in row.vendors.all():
+                    vendor.sales = SaleList()  # the summary only needs how many: see _count_sales()
+            sale_counts = _count_sales(store, rows)
+            definitions = Definitions(store)
+            get_definition = reader(definitions)
+            snapshots = definitions.resolve(lambda: [
+                project_vendor_snapshot(by_day[day], vendor_hash, now, locale, get_definition, day) for day in days])
+            for day, snapshot in zip(days, snapshots):
                 if snapshot is None:
                     continue
                 results.append({key: snapshot[key] for key in ('reset_day', 'observed_at', 'sale_count',
                                 'enabled', 'location', 'location_scope', 'coverage', 'availability')}
-                               | {'sources': [entry['source'] + '/' + entry['scope'] for entry in snapshot['coverage']
+                               | {'sale_count': sale_counts.get(day, 0),
+                                  'sources': [entry['source'] + '/' + entry['scope'] for entry in snapshot['coverage']
                                               if entry['vendor_present']]})
     return {'schema_version': 1, 'hash': vendor_hash, 'page': page, 'page_size': 20,
             'total': total, 'results': results}

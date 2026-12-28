@@ -1,8 +1,10 @@
 import uuid
 from datetime import timedelta
+from typing import NamedTuple
 
 from django.conf import settings
 from django.db import models
+from django.utils.functional import cached_property
 
 
 class ItemCatalogEntry(models.Model):
@@ -209,10 +211,34 @@ class LivePublicationAudit(models.Model):
     manifest_capture_id = models.PositiveBigIntegerField(null=True)
 
 
+class Sale(NamedTuple):
+    """One offer, as every reader sees it."""
+
+    vendor_item_index: int
+    vendor_sale_index: int
+    item_hash: str
+    quantity: int | None
+    costs: list
+
+
+class SaleList(tuple):
+    """Offers in shop order. ``all()`` reads like the other relations of an observation."""
+
+    def all(self):
+        return self
+
+
 class LiveInventoryVersion(models.Model):
+    """The offers of a vendor, stored once for all the days that repeat them (ADR-0023)."""
+
     digest = models.CharField(max_length=64, unique=True)
     processor_version = models.PositiveSmallIntegerField()
     entries = models.JSONField(default=list)
+
+    @cached_property
+    def sales(self):
+        return SaleList(sorted((Sale(*(entry[field] for field in Sale._fields)) for entry in self.entries),
+                               key=lambda sale: sale.vendor_sale_index))
 
 
 class LiveActivity(models.Model):
@@ -234,13 +260,20 @@ class LiveVendor(models.Model):
     next_refresh_at = models.DateTimeField(null=True)
     inventory_version = models.ForeignKey(LiveInventoryVersion, null=True, on_delete=models.PROTECT)
 
+    @cached_property
+    def sales(self):
+        """Load many with prefetch_related("inventory_version")."""
+        return self.inventory_version.sales if self.inventory_version else SaleList()
+
     class Meta:
         constraints = [models.UniqueConstraint(fields=["observation", "vendor_hash"], name="one_live_vendor_per_observation")]
         indexes = [models.Index(fields=["vendor_hash", "observation"])]
 
 
 class LiveSale(models.Model):
-    vendor = models.ForeignKey(LiveVendor, on_delete=models.CASCADE, related_name="sales")
+    """Copy of LiveInventoryVersion that nothing reads: it only allows going back to the previous release (ADR-0023)."""
+
+    vendor = models.ForeignKey(LiveVendor, on_delete=models.CASCADE, related_name="+")
     vendor_item_index = models.IntegerField()
     vendor_sale_index = models.IntegerField(null=True)
     item_hash = models.CharField(max_length=20)
