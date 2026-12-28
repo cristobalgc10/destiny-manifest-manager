@@ -24,12 +24,12 @@ Las rutas se midieron en un solo proceso. La columna «después» es la mediana 
 | Búsqueda «casco» | 33 → 4 | 60 ms | 6 ms | 86 ms |
 | Cambios de una actualización | 5 → 4 | 126 ms | 81 ms | 376 ms |
 | Catálogo de armas | 4 → 4 | 48 ms | 29 ms | 32 ms |
-| Arma (Conejo de Jade) | 47 → 11 | 634 ms | 67 ms | 336 ms |
-| Casco (Corazacráneos Infranqueable) | 45 → 11 | 402 ms | 32 ms | 40 ms |
+| Casco con 1.351 definiciones (Corazacráneos Infranqueable) | 47 → 11 | 634 ms | 67 ms | 336 ms |
+| Arma (Conejo de Jade) | 45 → 11 | 402 ms | 32 ms | 40 ms |
 | Moneda extraña | 12 → 7 | 228 ms | 29 ms | 93 ms |
 | Reconfigurar estilo, la peor ficha encontrada | 7.825 → 9 | 18.700 ms | 22 ms | 693 ms |
-| Comparar un arma entre dos capturas | 8 → 8 | 1.258 ms | 117 ms | 229 ms |
-| Historia de un arma | 6 → 6 | 64 ms | 26 ms | 79 ms |
+| Comparar ese casco entre dos capturas | 8 → 8 | 1.258 ms | 117 ms | 229 ms |
+| Historia de ese casco | 6 → 6 | 64 ms | 26 ms | 79 ms |
 | Sitemap de vendedores | 13 → 2 | 44 ms | 11 ms | 12 ms |
 
 La primera visita de la portada incluye el arranque del proceso. Ninguna página de las pruebas pasa de 14 consultas.

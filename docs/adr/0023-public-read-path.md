@@ -7,7 +7,7 @@
 Las páginas públicas tardaban demasiado por cómo leían, no por falta de procesos:
 
 - **Una consulta por definición.** El Calendario hacía 352 consultas, el directorio de vendedores 207 y la peor ficha de objeto, 7.825. El número crecía con las ventas, las opciones y los días.
-- **Definiciones completas** para mostrar un nombre y un icono. Una ficha de arma leía 6,5 MB de JSON y usaba 0,34 MB.
+- **Definiciones completas** para mostrar un nombre y un icono. La ficha de un casco leía 1.351 definiciones, 6,6 MB de JSON; con los campos necesarios son 1,2 MB.
 - **Ventas guardadas dos veces.** `LiveInventoryVersion` conserva cada inventario distinto una sola vez. `LiveSale` lo copia para cada vendedor y día, ocupa unas cuarenta veces más y era lo que leían las páginas.
 - **Búsquedas inversas sin índice.** Saber qué vendedor o actividad menciona un objeto recorría todas las definiciones de esos tipos.
 - **Sin medida.** No había registro de tiempos de respuesta.
