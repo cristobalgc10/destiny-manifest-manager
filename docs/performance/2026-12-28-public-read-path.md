@@ -49,6 +49,8 @@ En 1.072 peticiones seguidas, el p95 de cada ruta quedó por debajo de 400 ms: 1
 
 ## En producción
 
+### Las mismas páginas, de una en una
+
 El mismo día se guardaron 101 respuestas del portal anterior y, dos minutos después de desplegar el nuevo, se pidieron otra vez las mismas, de una en una. En total tardaron 120 s antes y 10,7 s después.
 
 | Ruta | Mediana antes → después | Máximo antes → después |
@@ -64,6 +66,24 @@ El mismo día se guardaron 101 respuestas del portal anterior y, dos minutos des
 
 El contenido fue el mismo en 97. Las otras cuatro son páginas del directorio de vendedores: muestran las mismas ofertas, pero ahora con todas las clases que las ven. Antes podía faltar alguna, porque el orden no estaba definido.
 
+Solo una ruta salió más lenta: el JSON original de un objeto pasó de 47 a 63 ms, con una única petición.
+
+### Con tráfico real
+
+En los 25 primeros minutos no se cumplieron los dos objetivos de p95:
+
+| Medida | Objetivo | Resultado |
+| --- | ---: | ---: |
+| p95 de las fichas de objeto | menos de 400 ms | 820 ms |
+| p95 de los historiales de vendedor | menos de 400 ms | 430 ms |
+| p95 de las fichas de vendedor | menos de 400 ms | 252 ms |
+| p95 del primer minuto de la hora | menos de 1 s | 1,4 s |
+| Respuestas de más de 5 s | menos del 0,1 % | cumplido |
+
+En ese primer minuto hubo un error 503: la consulta que lee las definiciones de una ficha grande superó su límite de 5 s. Minutos después, la misma consulta tardó 0,2 s.
+
+Influyen dos causas. La memoria del portal estaba a medio llenar, así que muchas fichas se leían por primera vez. Además, la CPU estaba saturada, sobre todo por procesos ajenos a este proyecto: una instrucción trivial llegó a tardar 200 ms.
+
 ## Las respuestas no cambian
 
 Se compararon 338 rutas reales con las del código anterior y las 338 dieron el mismo contenido. Para poder comparar se fijó en el código anterior el orden de las listas, que no estaba definido, y las fuentes de cada objeto se compararon sin tener en cuenta su orden. Las ventas reconstruidas desde `LiveInventoryVersion` coinciden con las 828.053 de `LiveSale`.
@@ -77,6 +97,6 @@ Se compararon 338 rutas reales con las del código anterior y las 338 dieron el 
 ## Límites
 
 - La réplica solo tiene dos idiomas. En producción las tablas del Manifest son mayores y las lecturas en frío, más lentas.
-- El ensayo de CPU escasa imita el primer minuto de cada hora, pero no lo reproduce. El objetivo de 1 s en ese minuto solo se puede comprobar en producción.
-- Falta la medida posterior al despliegue. Se hará con `scripts/latency_report.py`, que lee el registro de tiempos del portal. Ese registro no incluye la espera hasta que un proceso queda libre.
+- El ensayo de CPU escasa imita el primer minuto de cada hora, pero no lo reproduce.
+- La medida con tráfico real cubre solo 25 minutos. Hay que repetirla con un día completo mediante `scripts/latency_report.py`, que lee el registro de tiempos del portal. Ese registro no incluye la espera hasta que un proceso queda libre.
 - No se midieron las descargas de `/api/public/exports/`, que sirve el mismo portal.
