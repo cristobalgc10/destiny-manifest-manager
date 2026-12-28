@@ -47,6 +47,23 @@ Gunicorn con los dos procesos de `compose.yaml`. El portal y PostgreSQL comparte
 
 En 1.072 peticiones seguidas, el p95 de cada ruta quedó por debajo de 400 ms: 172 ms en objetos, 56 ms en vendedores y 96 ms en historiales. En las 501 primeras tras arrancar, el de objetos fue de 478 ms.
 
+## En producción
+
+El mismo día se guardaron 101 respuestas del portal anterior y, dos minutos después de desplegar el nuevo, se pidieron otra vez las mismas, de una en una. En total tardaron 120 s antes y 10,7 s después.
+
+| Ruta | Mediana antes → después | Máximo antes → después |
+| --- | ---: | ---: |
+| Fichas de objeto | 871 → 92 ms | 39.430 → 854 ms |
+| Historiales de vendedor | 396 → 72 ms | 2.139 → 143 ms |
+| Fichas de vendedor | 278 → 46 ms | 621 → 551 ms |
+| Directorio de vendedores | 827 → 96 ms | 1.882 → 165 ms |
+| Calendario | 542 → 39 ms | 2.406 → 48 ms |
+| Portada | 1.938 → 131 ms | 2.709 → 179 ms |
+| Búsqueda | 508 → 37 ms | 1.639 → 91 ms |
+| Comparación entre capturas | 864 → 86 ms | 1.683 → 392 ms |
+
+El contenido fue el mismo en 97. Las otras cuatro son páginas del directorio de vendedores: muestran las mismas ofertas, pero ahora con todas las clases que las ven. Antes podía faltar alguna, porque el orden no estaba definido.
+
 ## Las respuestas no cambian
 
 Se compararon 338 rutas reales con las del código anterior y las 338 dieron el mismo contenido. Para poder comparar se fijó en el código anterior el orden de las listas, que no estaba definido, y las fuentes de cada objeto se compararon sin tener en cuenta su orden. Las ventas reconstruidas desde `LiveInventoryVersion` coinciden con las 828.053 de `LiveSale`.
