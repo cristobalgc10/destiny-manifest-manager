@@ -31,7 +31,7 @@ No cambian los campos de la API, la transacción de publicación del Manifest ni
 - 30 peticiones simultáneas servidas en menos de 2 s con dos procesos.
 - Menos del 0,1 % de las respuestas por encima de 5 s.
 
-Las [medidas en una réplica](../performance/2026-12-28-public-read-path.md) los cumplen con el portal en marcha. Recién arrancado, el p95 de las fichas de objeto fue de 478 ms. Falta confirmarlos en producción, sobre todo el del primer minuto de cada hora.
+Las [medidas en una réplica](../performance/2026-12-28-public-read-path.md) los cumplen con el portal en marcha. Recién arrancado, el p95 de las fichas de objeto fue de 478 ms. En producción, durante los 25 primeros minutos, no se cumplieron los dos objetivos de p95: fue de 820 ms en las fichas de objeto y de 1,4 s en el primer minuto de la hora. Hay que repetir la medida con un día completo antes de decidir si hace falta otro cambio.
 
 ## Alternativas consideradas
 
