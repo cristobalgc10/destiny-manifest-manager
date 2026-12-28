@@ -11,11 +11,20 @@ django.setup()
 
 from django.test import RequestFactory
 from django.urls import resolve
+from admin_portal.operations.public_definitions import Definitions
 from admin_portal.operations.public_item import project_item_definition, build_public_item, load_related, read_raw_item
 
 
 class PublicItemTests(TestCase):
     def test_related_definitions_are_loaded_in_two_batches(self):
+        def present(kind, key, revision_id):
+            return {"locale": "es", "type": kind, "key": key, "capture_id": 2, "revision_id": revision_id}
+
+        # Each batch asks which revisions are present and then reads the bodies that it has not read before.
+        answers = [[present("DestinyPlugSetDefinition", "30", 1)], [{"id": 1, "body": '{"reusablePlugItems": [{"plugItemHash": 101}]}'}],
+                   [present("DestinyInventoryItemDefinition", "101", 2)],
+                   [{"id": 2, "body": '{"displayProperties": {"name": "Ventaja"}}'}]]
+
         class Cursor:
             def __init__(self, rows):
                 self.rows = rows
@@ -26,21 +35,17 @@ class PublicItemTests(TestCase):
                 self.calls = []
             def execute(self, query, params):
                 self.calls.append(params)
-                if len(self.calls) == 1:
-                    return Cursor([{"type": "DestinyPlugSetDefinition", "key": "30",
-                                    "body": {"reusablePlugItems": [{"plugItemHash": 101}]}}])
-                return Cursor([{"type": "DestinyInventoryItemDefinition", "key": "101",
-                                "body": {"displayProperties": {"name": "Ventaja"}}}])
-        store = type("StoreDouble", (), {})()
+                return Cursor(answers[len(self.calls) - 1])
+        store = type("StoreDouble", (), {"revisions": {}})()
         store.connection = Connection()
         body = {"stats": {"stats": {"11": {"value": 5}}},
                 "sockets": {"socketCategories": [{"socketCategoryHash": 40, "socketIndexes": [0]}],
                             "socketEntries": [{"singleInitialItemHash": 100, "reusablePlugSetHash": 30,
                                                "socketTypeHash": 50}]}}
-        related = load_related(store, "es", 2, body)
-        self.assertEqual(len(store.connection.calls), 2)
-        self.assertIn("40", store.connection.calls[0][1])
-        self.assertIn("50", store.connection.calls[0][1])
+        related = load_related(Definitions(store), "es", 2, body)
+        self.assertEqual(len(store.connection.calls), 4)
+        self.assertIn("40", store.connection.calls[0][2])
+        self.assertIn("50", store.connection.calls[0][2])
         self.assertEqual(related[("DestinyInventoryItemDefinition", "101")]["displayProperties"]["name"], "Ventaja")
 
     @patch("admin_portal.operations.public_item.item_sources", return_value=[{"type": "collectible_hint", "text": "Fuente: Pase"}])

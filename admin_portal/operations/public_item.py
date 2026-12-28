@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import Callable
 
 from django.utils import timezone
-from manifest_manager.store import Store
 
 from .public_db import public_store
+from .public_definitions import Definitions
 from .public_home import safe_media
 from .public_item_sources import item_sources
 
 
-def load_related(store: Store, locale: str, capture_id: int, body: dict,
+def load_related(definitions: Definitions, locale: str, capture_id: int, body: dict,
                  extra_references=()) -> dict[tuple[str, str], dict]:
     """Read direct references, then plug-set options, in two bounded batches."""
     wanted = set()
@@ -46,18 +46,9 @@ def load_related(store: Store, locale: str, capture_id: int, body: dict,
     add("DestinyDamageTypeDefinition", body.get("defaultDamageTypeHash"))
 
     def fetch(addresses):
-        if not addresses:
-            return {}
-        ordered = sorted(addresses)
-        records = store.connection.execute(
-            """WITH wanted(type, key) AS (SELECT * FROM unnest(%s::text[], %s::text[]))
-               SELECT p.type, p.key, r.body FROM wanted w
-               JOIN presence p ON p.type=w.type AND p.key=w.key AND p.locale=%s
-               JOIN revision r ON r.id=p.revision_id
-               WHERE p.from_capture<=%s AND (p.until_capture IS NULL OR p.until_capture>%s)""",
-            ([kind for kind, _ in ordered], [key for _, key in ordered], locale, capture_id, capture_id),
-        ).fetchall()
-        return {(record["type"], record["key"]): record["body"] for record in records}
+        definitions.load((locale, kind, key, capture_id) for kind, key in addresses)
+        return {address: record["body"] for address in addresses
+                if (record := definitions.get(locale, *address, capture_id))}
 
     result = fetch(wanted | set(extra_references))
     options = set()
@@ -228,7 +219,7 @@ def build_public_item(hash: str, locale: str) -> dict | None:
             row = store.get(locale, "DestinyInventoryItemDefinition", hash, capture_id)
             if row is None:
                 return None
-        related = load_related(store, locale, capture_id, row.get("body") or {})
+        related = load_related(Definitions(store), locale, capture_id, row.get("body") or {})
         def resolve(kind, key):
             return related.get((kind, str(key)))
         item = project_item_definition(hash, capture_id, row, resolve)

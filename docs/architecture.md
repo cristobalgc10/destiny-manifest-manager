@@ -28,7 +28,8 @@ flowchart LR
 | `admin_portal/operations/live_*`, `public_home.py`, `agenda.py`, `public_agenda.py`, `agenda_admin.py`, `public_vendor.py`, `public_vendor_history.py` | Capturas diarias y respuestas públicas con campos permitidos. La ficha de vendedor conserva categorías, procedencia y fecha exacta; el histórico pagina días. Los originales autenticados siguen privados. |
 | `admin_portal/operations/public_item*.py` | Proyección pública v2 de objetos de inventario, fuentes de obtención graduadas, JSON por captura y comparación histórica paginada. |
 | `admin_portal/operations/public_changes.py`, `public_item_catalog*.py` | Catálogo filtrable de armas y armaduras, páginas de cambios por actualización del Manifest y datos de sitemap. |
-| `admin_portal/operations/public_db.py` | Conexión pública de solo lectura con `statement_timeout`, middleware que rechaza caracteres de control (`400`), responde `503` ante consultas demasiado largas y añade CORS a `/api/public/`. |
+| `admin_portal/operations/public_db.py` | Conexión pública de solo lectura con `statement_timeout`, que cada proceso web reutiliza, y middleware que rechaza caracteres de control (`400`), responde `503` ante consultas demasiado largas y añade CORS a `/api/public/`. |
+| `admin_portal/operations/public_definitions.py` | Definiciones del Manifest que muestra una página: las lee en bloque, solo con los campos necesarios, y las recuerda por revisión. Consulta [ADR-0023](adr/0023-public-read-path.md). |
 | `admin_portal/operations/open_data.py`, `public_openapi_view.py`, `public_exports_view.py` | Documento OpenAPI 3.1 de la API pública y datos abiertos: exportación diaria a `DATA_DIR/exports/` servida en `/api/public/exports/`. Consulta [ADR-0020](adr/0020-open-data-and-api-docs.md). |
 | `admin_portal/operations/totp.py` | Segundo factor TOTP obligatorio del portal. Consulta [ADR-0019](adr/0019-admin-totp.md). |
 | `public_prototype/` | Web SvelteKit con portada, directorios, búsqueda, Calendario, catálogo `/items`, cambios `/changes`, `/developers`, feeds Atom y sitemaps, y fichas de actividades, objetos y vendedores. La ficha de objeto es adaptable y consulta el Manifest; Evolución compara capturas al abrirla. Envía CSP con nonce y cabeceras de seguridad. |
@@ -41,6 +42,14 @@ flowchart LR
 `Store.publish` crea captura, orígenes, revisiones, intervalos, eventos e índice derivado de nombres dentro de una transacción antes de mover `catalog_pointer`. Un fallo deja el puntero anterior. `import_run` y `import_phase` muestran el progreso por fase; `published` y `catalog_pointer` confirman la publicación. `stage_row` se limpia transaccionalmente. El esquema del gestor sigue en `SCHEMA_SQL` y usa `CREATE IF NOT EXISTS`; las tablas del portal y `definition_search` usan migraciones Django versionadas. Esta distinción es una deuda de evolución del esquema del gestor, no una migración ya resuelta.
 
 El índice `definition_search` guarda nombre, idioma, tipo y clave por `revision_id`. PostgreSQL `pg_trgm` acelera búsquedas parciales. Cada consulta cruza `presence` para seleccionar la revisión válida en la captura solicitada. El backfill por lotes incorpora revisiones previas; nuevas revisiones se indexan en la transacción de publicación si la tabla existe. Consulta [ADR-0009](adr/0009-revision-name-index.md).
+
+Dos índices parciales de `revision`, solo en `es` y `en`, responden qué vendedores listan un objeto y qué actividades lo recompensan. Los crea `SCHEMA_SQL` y la consulta pública usa sus mismas expresiones (`VENDOR_ITEMS` y `REWARD_ITEMS` en `store.py`).
+
+## Lectura pública
+
+Una página usa 15 consultas como máximo, sea cual sea el número de ventas, opciones o días. Las ofertas se leen de `LiveInventoryVersion`, que guarda cada inventario distinto una sola vez; `LiveSale` es una copia que se sigue escribiendo solo para poder volver a la versión anterior. Cada proceso recuerda hasta 30.000 definiciones reducidas (unos 55 MB), porque una revisión publicada no cambia. Tras restaurar una copia de la base hay que reiniciar el portal. Consulta [ADR-0023](adr/0023-public-read-path.md) y las [medidas](performance/2026-12-28-public-read-path.md).
+
+El portal anota la hora, el método, la ruta, el estado, el tamaño y la duración de cada respuesta, sin IP, navegador ni parámetros. `scripts/latency_report.py` resume ese registro.
 
 ## Portal y trabajador
 

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from django.db.models import Prefetch
+from django.db.models import Func, IntegerField, Prefetch, prefetch_related_objects
 
 from .public_db import public_store
 from .live_capture import reset_day
 from .models import LiveActivity, LiveObservation, LiveVendor
+from .public_definitions import Definitions
 from .public_vendor_availability import vendor_availability
 
 
@@ -25,21 +26,32 @@ def safe_media(path):
     return f"https://www.bungie.net{path}"
 
 
-def _latest_observations(vendor_hashes=None):
-    observations = []
-    vendor_hashes = EDITORIAL_VENDORS if vendor_hashes is None else vendor_hashes
-    for source, scope in SOURCE_SCOPES:
-        query = LiveObservation.objects.filter(source=source, scope_key=scope).select_related("cycle").prefetch_related(
-            "activities", Prefetch("vendors", queryset=LiveVendor.objects.filter(
-                vendor_hash__in=vendor_hashes).prefetch_related("sales")))
-        latest = query.order_by("-cycle__reset_day", "-published_at").first()
-        if latest is not None:
-            observations.append(latest)
-        if latest is None or latest.status != "published":
-            previous = query.filter(status="published").order_by("-cycle__reset_day", "-published_at").first()
-            if previous is not None:
-                observations.append(previous)
-    return observations
+def _latest_observations():
+    """Latest published observation of each source, in SOURCE_SCOPES order and without its rows."""
+    latest = (LiveObservation.objects.filter(status="published").select_related("cycle")
+              .defer("coverage", "interactables").distinct("source", "scope_key")
+              .order_by("source", "scope_key", "-cycle__reset_day", "-published_at"))
+    found = {(row.source, row.scope_key): row for row in latest}
+    return [found[pair] for pair in SOURCE_SCOPES if pair in found]
+
+
+def _load_rows(observations, vendor_hashes=(), activities=True):
+    """Attach the rows the projection reads, in a fixed order; what is left out is attached empty."""
+    public = [row for row in observations if row.source != "profile"]
+    account = [row for row in observations if row.source == "profile"]
+    rows = LiveActivity.objects.order_by("pk") if activities else LiveActivity.objects.none()
+    prefetch_related_objects(public, Prefetch("activities", rows.defer("data")))
+    # The account sees every activity of the game, but only those that are public today are shown.
+    hashes = {activity.activity_hash for row in public for activity in row.activities.all()} - {""}
+    prefetch_related_objects(account, Prefetch("activities", rows.filter(activity_hash__in=hashes)))
+    prefetch_related_objects(observations, Prefetch("vendors", LiveVendor.objects.filter(
+        vendor_hash__in=vendor_hashes).order_by("pk").prefetch_related("inventory_version")))
+
+
+def _vendors_with_sales(observations):
+    # An empty list takes 8 bytes at most. Its stored size tells without decompressing the offers of every vendor.
+    size = Func("inventory_version__entries", function="pg_column_size", output_field=IntegerField())
+    return LiveVendor.objects.alias(size=size).filter(observation__in=observations, enabled=True, size__gt=8)
 
 
 def _manifest_label(store, capture_id, locale, table, key):
@@ -230,22 +242,21 @@ def project_public_home(observations, now: datetime, locale: str, label, counts=
             "vendors": list(vendor_groups.values())[:row_limit]}
 
 
-def build_public_home(now: datetime, locale: str = "es") -> dict:
-    observations = _latest_observations()
+def _project_loaded(observations, now, locale, **options):
     with public_store() as store:
-        cache = {}
+        definitions = Definitions(store)
 
         def label(capture_id, language, table, key):
-            cache_key = (capture_id, language, table, str(key))
-            if cache_key not in cache:
-                cache[cache_key] = _manifest_label(store, *cache_key)
-            return cache[cache_key]
+            return _manifest_label(definitions, capture_id, language, table, key)
 
-        counts = {
-            "activities": LiveActivity.objects.filter(observation__in=observations, observation__status="published")
-            .exclude(milestone_hash="").values("milestone_hash").distinct().count(),
-            "vendors": LiveVendor.objects.filter(observation__in=observations, observation__status="published",
-                                                enabled=True, sales__isnull=False)
-            .values("vendor_hash").distinct().count(),
-        }
-        return project_public_home(observations, now, locale, label, counts)
+        return definitions.resolve(lambda: project_public_home(observations, now, locale, label, **options))
+
+
+def build_public_home(now: datetime, locale: str = "es") -> dict:
+    observations = _latest_observations()
+    _load_rows(observations, EDITORIAL_VENDORS)
+    counts = {
+        "activities": len({activity.milestone_hash for row in observations for activity in row.activities.all()} - {""}),
+        "vendors": _vendors_with_sales(observations).values("vendor_hash").distinct().count(),
+    }
+    return _project_loaded(observations, now, locale, counts=counts)

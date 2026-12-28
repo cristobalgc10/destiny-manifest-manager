@@ -10,6 +10,7 @@ las pruebas sin red y el contraste de solo lectura del reinicio del 22 de diciem
 | --- | --- | --- |
 | Metadatos, URL, originales, ZIP/SQLite, JSON, tablas nuevas, diferencias y CLI | [`test_source.py`](../tests/test_source.py), [`test_manifest.py`](../tests/test_manifest.py), [`test_cli.py`](../tests/test_cli.py) | `python -m unittest discover -s tests -v` |
 | Idiomas independientes, fallo de idioma y captura con misma versión | [`test_runner.py`](../tests/test_runner.py) con almacén simulado | Mismo comando, sin red ni PostgreSQL |
+| Registro de tiempos del portal sin datos del visitante e informe de latencia | [`test_latency_report.py`](../tests/test_latency_report.py) | Mismo comando; en Windows se omite la comprobación que usa Gunicorn |
 | Publicación e histórico, recuentos, idioma incompleto, reconstrucción, cambios de idiomas, reutilización, ZIP reempaquetado, rollback y falta de espacio | [`test_store.py`](../tests/test_store.py) | Requiere `TEST_DATABASE_URL` hacia PostgreSQL **exclusivo de pruebas**. Cada prueba ejecuta `TRUNCATE ... RESTART IDENTITY CASCADE`. Nunca usar base con datos que deban conservarse. |
 
 [`compose.test.yaml`](../compose.test.yaml) y [`Dockerfile.test`](../Dockerfile.test) proporcionan base y contenedor de pruebas. El 23 de septiembre de 2026 se ejecutaron 33 pruebas contra el proyecto desechable `manifestperf_test` (0 fallos). La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta estas suites. La web pública sí define `npm test`, `npm run check` y `npm run build` como verificaciones locales.
@@ -48,6 +49,8 @@ El ensayo inicial en un clon midió `definition_search`, backfill y latencia ant
 ## Web pública
 
 Las pruebas de `admin_portal.operations.tests.test_public_*` cubren proyecciones permitidas, búsqueda, fichas, historial y contratos HTTP. `test_public_vendor_db.py` crea y destruye `test_<database>` y exige `DATABASE_URL` de una base desechable; nunca apuntarla a producción. En `public_prototype/`, ejecuta `npm test`, `npm run check` y `npm run build` para reglas de presentación, carga de API y compilación.
+
+`test_public_read_path.py` protege la lectura pública ([ADR-0023](adr/0023-public-read-path.md)). Compara todas las rutas con las respuestas guardadas en `public_archive.json`, comprueba que ninguna pasa de 15 consultas ni necesita más cuando crecen las ventas, las opciones, los vendedores y los días, y repite la lectura con el rol restringido, con la memoria de definiciones llena y tras perder la conexión. Las respuestas guardadas solo se regeneran ante un cambio deliberado del contrato, con `WRITE_PUBLIC_ARCHIVE=1`.
 
 La ficha adaptable añade `test_public_item.py`, `test_public_item_sources.py` y `test_public_item_history.py` para proyección, origen graduado, captura retirada, comparación directa/indirecta y rutas HTTP. `item-detail.test.js`, `item-evolution.test.js` y `raw-items.test.js` cubren carga v2, enlaces y JSON bajo demanda. Las pruebas aisladas no sustituyen una prueba PostgreSQL con capturas sintéticas ni la inspección visual de la ficha en móvil y escritorio.
 

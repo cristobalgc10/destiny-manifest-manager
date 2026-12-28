@@ -9,10 +9,12 @@ from __future__ import annotations
 from contextlib import contextmanager
 import logging
 import os
+import threading
 
+import psycopg
 from django.db import connection, transaction
 from django.http import HttpResponse, JsonResponse
-from manifest_manager.store import Store
+from manifest_manager.store import Store as ManifestStore
 
 from .catalog import _database_url
 
@@ -20,6 +22,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT_MS = 3000
 PUBLIC_PREFIX = "/api/public/"
 CONTROL_CHARS = frozenset(chr(code) for code in (*range(0x20), 0x7F))
+_kept = None  # the store of each thread, only where keep_connection() was called
 
 
 class InvalidInput(ValueError):
@@ -43,13 +46,51 @@ def statement_timeout_ms() -> int:
     return value if value > 0 else DEFAULT_TIMEOUT_MS
 
 
+class Store(ManifestStore):
+    """Read-only store that remembers the definitions it reads for as long as its connection lives."""
+
+    def __enter__(self):
+        super().__enter__()
+        # Autocommit: a connection kept between requests must never stay inside a transaction.
+        self.connection.autocommit = True
+        # No prepared statements: a generic plan ignores how many definitions each page asks for.
+        self.connection.prepare_threshold = None
+        self.revisions = {}  # revision id -> reduced body, see public_definitions
+        return self
+
+
+def keep_connection() -> None:
+    """Keep one public connection per thread from now on. Only the web process does (wsgi.py)."""
+    global _kept
+    _kept = threading.local()
+
+
+def _limited(store, timeout_ms):
+    store.connection.execute("SELECT set_config('default_transaction_read_only', 'on', false),"
+                             " set_config('statement_timeout', %s, false)",
+                             (f"{timeout_ms or statement_timeout_ms()}ms",))
+    return store
+
+
+def _kept_store(timeout_ms):
+    store = getattr(_kept, "store", None)
+    if store is not None:
+        try:
+            return _limited(store, timeout_ms)  # this statement also proves that the connection is alive
+        except psycopg.Error:
+            _kept.store = None
+            store.__exit__(None, None, None)
+    _kept.store = _limited(Store(_database_url()).__enter__(), timeout_ms)
+    return _kept.store
+
+
 @contextmanager
 def public_store(timeout_ms: int | None = None):
+    if _kept is not None:
+        yield _kept_store(timeout_ms)
+        return
     with Store(_database_url()) as store:
-        store.connection.read_only = True
-        store.connection.execute("SELECT set_config('statement_timeout', %s, false)",
-                                 (f"{timeout_ms or statement_timeout_ms()}ms",))
-        yield store
+        yield _limited(store, timeout_ms)
 
 
 @contextmanager

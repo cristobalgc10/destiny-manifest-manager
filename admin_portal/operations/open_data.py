@@ -22,10 +22,10 @@ from pathlib import Path
 from django.db.models import Prefetch, Q
 
 from .live_capture import reset_day
-from .models import LiveCycle, LiveObservation, LiveSale, LiveVendor
+from .models import LiveCycle, LiveObservation, LiveVendor
 from .public_changes import KINDS, _counts, iter_capture_changes, list_update_captures
 from .public_db import public_store
-from .public_vendor import VENDOR_SOURCES, definitions_for_vendors, project_vendor_snapshot
+from .public_vendor import IN_VENDOR_SOURCES, definitions_for_vendors, project_vendor_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -85,11 +85,8 @@ def observed_months() -> list[tuple[int, int]]:
 
 
 def _day_rows(day: date):
-    sales = LiveSale.objects.order_by('vendor_sale_index')
-    vendors = LiveVendor.objects.prefetch_related(Prefetch('sales', queryset=sales))
-    query = LiveObservation.objects.filter(status='published', cycle__reset_day=day).filter(
-        Q(source='vendors', scope_key='public') | Q(source='character_vendors', scope_key__in=[
-            scope for source, scope in VENDOR_SOURCES if source == 'character_vendors']))
+    vendors = LiveVendor.objects.prefetch_related('inventory_version')
+    query = LiveObservation.objects.filter(IN_VENDOR_SOURCES, status='published', cycle__reset_day=day)
     return list(query.select_related('cycle').prefetch_related(Prefetch('vendors', queryset=vendors)))
 
 
@@ -168,7 +165,7 @@ def write_manifest_changes(text, capture: dict) -> int:
     """Stream every item change of one Manifest update (all kinds); returns the number of changes."""
     count = 0
     with public_store(EXPORT_TIMEOUT_MS) as store:
-        counts = _counts(store, [capture['id']], LOCALE)[capture['id']]
+        counts = _counts(store, [capture['id']], LOCALE)[0][capture['id']]
         text.write('{"schema_version":%d,"locale":"%s","capture":%s,"counts":%s,"changes":['
                    % (SCHEMA_VERSION, LOCALE,
                       _dump({'id': capture['id'], 'version': capture['version'],

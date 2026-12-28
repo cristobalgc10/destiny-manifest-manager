@@ -6,12 +6,15 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- The portal logs the duration of each answer, with nothing about the visitor, and `scripts/latency_report.py` summarizes it by route. See ADR-0023.
 - The website is notified when a Manifest is published and when the daily activities are read (`WEB_NOTICE_URL`, `WEB_NOTICE_KEY`).
 - `updating` in each agenda block: it waits for the daily capture or for a newer Manifest.
 - Each import run and capture records the `processor_version` that produced it: the package version, plus `+<revision>` when the image is built with `PROCESSOR_REVISION`. Shown by `status` and `snapshots`; captures from before the upgrade stay unknown (`null`). See ADR-0021.
 
 ### Changed
 
+- Public pages need at most 15 database statements however many offers, options or days they show, and most answer several times faster. Offers are read from the stored inventories instead of a copy per vendor and day, Manifest definitions are read in batches and remembered by each web process, and three small indexes find who sells or rewards an item. When upgrading, run `docker compose run --rm manager status` and `migrate` before starting the new portal. See ADR-0023.
+- Offers follow the order of the shop and activities the order of the capture. The order was undefined before.
 - From 16:55 UTC the worker asks Bungie for a new Manifest every minute until the day is complete, and pending live sources are retried every minute.
 - A new Manifest captures the current day again.
 - The daily open data export no longer rewrites the previous month once it is closed and its content can no longer change, and it only recomputes the days of a month that can have changed (#20).

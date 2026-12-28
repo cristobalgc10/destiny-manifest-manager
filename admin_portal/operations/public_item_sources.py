@@ -2,32 +2,76 @@
 
 from __future__ import annotations
 
-import json
-from datetime import date, datetime
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch
+from manifest_manager.store import REWARD_ITEMS, VENDOR_ITEMS
 
 from .live_capture import reset_day
-from .models import LiveActivity, LiveObservation, LiveSale, LiveVendor
+from .models import LiveObservation, LiveVendor
+from .public_definitions import Definitions
 from .public_home import _manifest_label
+from .public_vendor import IN_VENDOR_SOURCES, UNUSED_FIELDS
 from .public_vendor_availability import vendor_availability
 
+# Each vendor and class counts on the last day that it sold the item. The index live_version_items (migration
+# 0013) finds the versions that sell it, and only the versions of those days are unfolded.
+OBSERVED_SALES = """WITH shop AS (
+      SELECT v.vendor_hash, v.inventory_version_id, o.scope_key, o.manifest_capture_id, o.published_at, c.reset_day,
+        rank() OVER (PARTITION BY v.vendor_hash, o.scope_key ORDER BY c.reset_day DESC) AS age
+      FROM operations_livevendor v
+      JOIN operations_liveobservation o ON o.id=v.observation_id
+      JOIN operations_livecycle c ON c.id=o.cycle_id
+      WHERE v.inventory_version_id=ANY(ARRAY(SELECT id FROM operations_liveinventoryversion WHERE string_to_array(
+          translate(jsonb_path_query_array(entries, '$[*].item_hash')::text, '[]" ', ''), ',') @> ARRAY[%(item)s]))
+        AND v.enabled AND o.status='published' AND c.reset_day>=%(since)s
+        AND (o.source='vendors' AND o.scope_key='public'
+             OR o.source='character_vendors' AND o.scope_key IN ('class_0', 'class_1', 'class_2')))
+    SELECT shop.*, e.vendor_sale_index, e.vendor_item_index, e.quantity, e.costs
+    FROM shop JOIN operations_liveinventoryversion i ON i.id=shop.inventory_version_id,
+      jsonb_to_recordset(i.entries) AS e(
+        vendor_sale_index int, vendor_item_index int, item_hash text, quantity int, costs jsonb)
+    WHERE shop.age=1 AND e.item_hash=%(item)s
+    ORDER BY shop.reset_day DESC, shop.vendor_hash, e.vendor_sale_index, shop.scope_key<>'public', shop.scope_key"""
 
-def direct_reward_item(rewards: object, item_hash: str) -> bool:
-    """Match explicit reward item hashes, never names or generic categories."""
-    if isinstance(rewards, dict):
-        items = rewards.get("rewardItems")
-        if isinstance(items, list) and any(isinstance(item, dict) and str(item.get("itemHash")) == item_hash
-                                           for item in items):
-            return True
-        return any(direct_reward_item(value, item_hash) for key, value in rewards.items() if key != "rewardItems")
-    if isinstance(rewards, list):
-        return any(direct_reward_item(value, item_hash) for value in rewards)
-    return False
+# What the account saw in the latest profile, only for the activities that were public that day.
+OBSERVED_ACTIVITIES = """WITH profile AS (
+      SELECT o.id, o.cycle_id, o.manifest_capture_id, o.published_at, c.reset_day
+      FROM operations_liveobservation o JOIN operations_livecycle c ON c.id=o.cycle_id
+      WHERE o.source='profile' AND o.scope_key='profile' AND o.status='published'
+      ORDER BY c.reset_day DESC, o.published_at DESC LIMIT 1),
+    today AS (
+      SELECT DISTINCT ON (a.activity_hash) a.activity_hash, a.milestone_hash
+      FROM profile JOIN operations_liveobservation o ON o.cycle_id=profile.cycle_id
+      JOIN operations_liveactivity a ON a.observation_id=o.id
+      WHERE o.source='milestones' AND o.scope_key='public' AND o.status='published' AND a.activity_hash<>''
+      ORDER BY a.activity_hash, a.id DESC)
+    SELECT a.activity_hash, a.class_type, a.data, COALESCE(NULLIF(today.milestone_hash, ''), a.activity_hash) AS page,
+      profile.manifest_capture_id, profile.published_at, profile.reset_day
+    FROM profile JOIN operations_liveactivity a ON a.observation_id=profile.id
+    JOIN today ON today.activity_hash=a.activity_hash
+    ORDER BY a.id"""
+
+# Vendors that list the item and activities that reward it, through the two indexes of manifest_manager.store.
+MANIFEST_MENTIONS = f"""WITH mention AS (
+      SELECT id, type, key, body FROM revision
+      WHERE type='DestinyVendorDefinition' AND locale IN ('es', 'en') AND locale=%(locale)s
+        AND {VENDOR_ITEMS} @> ARRAY[%(item)s]
+      UNION ALL
+      SELECT id, type, key, body FROM revision
+      WHERE type IN ('DestinyActivityDefinition', 'DestinyMilestoneDefinition') AND locale IN ('es', 'en')
+        AND locale=%(locale)s AND {REWARD_ITEMS} @> ARRAY[%(item)s])
+    SELECT m.type, m.key, m.body#>>'{{displayProperties,name}}' AS name, EXISTS (
+        SELECT 1 FROM operations_livevendor v JOIN operations_liveobservation o ON o.id=v.observation_id
+        WHERE v.vendor_hash=m.key AND o.status='published') AS observed
+    FROM mention m JOIN presence p ON p.revision_id=m.id
+    WHERE p.from_capture<=%(capture)s AND (p.until_capture IS NULL OR p.until_capture>%(capture)s)
+    ORDER BY m.type, m.key"""
 
 
-def visible_reward_item(activity: dict, item_hash: str) -> bool:
+def visible_reward_item(activity: object, item_hash: str) -> bool:
+    if not isinstance(activity, dict) or activity.get("isVisible") is False:
+        return False
     for reward in activity.get("visibleRewards") or []:
         for item in reward.get("rewardItems") or [] if isinstance(reward, dict) else []:
             quantity = item.get("itemQuantity") if isinstance(item, dict) else None
@@ -37,22 +81,8 @@ def visible_reward_item(activity: dict, item_hash: str) -> bool:
     return False
 
 
-def activity_reward_is_public(activity: dict, activity_hash: str,
-                              public_hashes: set[str], item_hash: str) -> bool:
-    return activity_hash in public_hashes and activity.get("isVisible") is not False and visible_reward_item(activity, item_hash)
-
-
 def vendor_offer_url(vendor_hash: str, day: date) -> str:
     return f"/vendors/{vendor_hash}?day={day.isoformat()}"
-
-
-def latest_vendor_sales(sales: list[dict]) -> list[dict]:
-    latest = {}
-    for sale in sales:
-        key = (sale["vendor_hash"], sale["scope"], tuple(sale.get("class_variants") or []))
-        latest[key] = max(latest.get(key, ""), sale["reset_day"])
-    return [sale for sale in sales if sale["reset_day"] ==
-            latest[(sale["vendor_hash"], sale["scope"], tuple(sale.get("class_variants") or []))]]
 
 
 def project_item_sources(sales: list[dict], catalogs: list[dict], activities: list[dict],
@@ -85,131 +115,87 @@ def project_item_sources(sales: list[dict], catalogs: list[dict], activities: li
     return result
 
 
-def _sale_candidates(store, item_hash: str, locale: str, now: datetime) -> list[dict]:
-    current_day = reset_day(now)
-    rows = (LiveSale.objects.filter(item_hash=item_hash, vendor__enabled=True,
-                                    vendor__observation__status="published",
-                                    vendor__observation__cycle__reset_day__gte=current_day - timedelta(days=30))
-            .filter(Q(vendor__observation__source="vendors", vendor__observation__scope_key="public") |
-                    Q(vendor__observation__source="character_vendors",
-                      vendor__observation__scope_key__in=[f"class_{i}" for i in range(3)]))
-            .select_related("vendor__observation__cycle").order_by("-vendor__observation__cycle__reset_day",
-                                                       "vendor__vendor_hash", "vendor_sale_index"))
+def _observed_sales(store, item_hash: str, now: datetime) -> list[dict]:
+    sales = store.connection.execute(
+        OBSERVED_SALES, {"item": item_hash, "since": reset_day(now) - timedelta(days=30)}).fetchall()
+    if sales:
+        vendors = LiveVendor.objects.filter(vendor_hash__in={sale["vendor_hash"] for sale in sales})
+        observations = list(LiveObservation.objects.filter(IN_VENDOR_SOURCES, status="published",
+                                                           cycle__reset_day__in={sale["reset_day"] for sale in sales})
+                            .select_related("cycle").defer(*UNUSED_FIELDS)
+                            .prefetch_related(Prefetch("vendors", queryset=vendors)))
+        for sale in sales:
+            sale["availability"] = vendor_availability(observations, sale["vendor_hash"], sale["reset_day"])
+    return sales
+
+
+def _sale_candidates(sales: list[dict], label) -> list[dict]:
     candidates = []
-    for sale in rows:
-        vendor = sale.vendor
-        observation = vendor.observation
-        scope = "public" if observation.scope_key == "public" else "account"
-        vendor_art = _manifest_label(store, observation.manifest_capture_id, locale,
-                                     "DestinyVendorDefinition", vendor.vendor_hash)
+    for sale in sales:
+        capture_id, scope = sale["manifest_capture_id"], sale["scope_key"]
         costs = []
-        for cost in sale.costs if isinstance(sale.costs, list) else []:
+        for cost in sale["costs"] if isinstance(sale["costs"], list) else []:
             if not isinstance(cost, dict) or not isinstance(cost.get("itemHash"), int):
                 continue
-            label = _manifest_label(store, observation.manifest_capture_id, locale,
-                                    "DestinyInventoryItemDefinition", cost["itemHash"])
-            costs.append({"item_hash": str(cost["itemHash"]), "name": label["name"],
-                          "icon": label["icon"], "quantity": cost.get("quantity")})
-        candidates.append({"vendor_hash": vendor.vendor_hash, "vendor_name": vendor_art["name"],
-                           "url": vendor_offer_url(vendor.vendor_hash, observation.cycle.reset_day),
-                           "index": sale.vendor_sale_index,
-                           "vendor_item_index": sale.vendor_item_index, "quantity": sale.quantity,
-                           "costs": costs, "class_variants": ([int(observation.scope_key.removeprefix("class_"))]
-                                                         if observation.scope_key.startswith("class_") else []),
-                           "scope": scope, "reset_day": observation.cycle.reset_day.isoformat(),
-                           "observed_at": observation.published_at.isoformat(),
-                           "manifest_capture_id": observation.manifest_capture_id})
-    candidates = latest_vendor_sales(candidates)
-    if candidates:
-        vendor_hashes = {sale['vendor_hash'] for sale in candidates}
-        days = {date.fromisoformat(sale['reset_day']) for sale in candidates}
-        observations = list(LiveObservation.objects.filter(status='published', cycle__reset_day__in=days)
-                            .filter(Q(source='vendors', scope_key='public') |
-                                    Q(source='character_vendors', scope_key__in=[f'class_{i}' for i in range(3)]))
-                            .select_related('cycle').prefetch_related(Prefetch('vendors',
-                                queryset=LiveVendor.objects.filter(vendor_hash__in=vendor_hashes))))
-        availability = {(vendor_hash, day): vendor_availability(observations, vendor_hash, day)
-                        for vendor_hash in vendor_hashes for day in days}
-        for sale in candidates:
-            sale['availability'] = availability[(sale['vendor_hash'], date.fromisoformat(sale['reset_day']))]
+            art = label(capture_id, "DestinyInventoryItemDefinition", cost["itemHash"])
+            costs.append({"item_hash": str(cost["itemHash"]), "name": art["name"],
+                          "icon": art["icon"], "quantity": cost.get("quantity")})
+        candidates.append({"vendor_hash": sale["vendor_hash"],
+                           "vendor_name": label(capture_id, "DestinyVendorDefinition", sale["vendor_hash"])["name"],
+                           "url": vendor_offer_url(sale["vendor_hash"], sale["reset_day"]),
+                           "index": sale["vendor_sale_index"], "vendor_item_index": sale["vendor_item_index"],
+                           "quantity": sale["quantity"], "costs": costs,
+                           "class_variants": [int(scope.removeprefix("class_"))] if scope.startswith("class_") else [],
+                           "scope": "public" if scope == "public" else "account",
+                           "reset_day": sale["reset_day"].isoformat(),
+                           "observed_at": sale["published_at"].isoformat(),
+                           "manifest_capture_id": capture_id, "availability": sale["availability"]})
     return candidates
 
 
-def _catalog_candidates(store, item_hash: str, locale: str, capture_id: int) -> list[dict]:
-    rows = store.connection.execute(
-        """SELECT p.key, r.body FROM presence p JOIN revision r ON r.id=p.revision_id
-           WHERE p.locale=%s AND p.type='DestinyVendorDefinition'
-             AND p.from_capture<=%s AND (p.until_capture IS NULL OR p.until_capture>%s)
-             AND r.body->'itemList' @> %s::jsonb""",
-        (locale, capture_id, capture_id, json.dumps([{"itemHash": int(item_hash)}])),
-    ).fetchall()
-    observed = set(LiveVendor.objects.filter(vendor_hash__in=[row["key"] for row in rows],
-                                              observation__status="published")
-                   .values_list("vendor_hash", flat=True))
-    result = []
-    for row in rows:
-        if not any(isinstance(entry, dict) and str(entry.get("itemHash")) == item_hash
-                   for entry in (row["body"].get("itemList") or [])):
-            continue
-        name = (row["body"].get("displayProperties") or {}).get("name") or row["key"]
-        result.append({"vendor_hash": row["key"], "name": name,
-                       "url": f"/vendors/{row['key']}" if row["key"] in observed else "",
-                       "manifest_capture_id": capture_id})
-    return result
+def _observed_rewards(store, item_hash: str) -> list[dict]:
+    return [row for row in store.connection.execute(OBSERVED_ACTIVITIES).fetchall()
+            if visible_reward_item(row["data"], item_hash)]
 
 
-def _activity_candidates(store, item_hash: str, locale: str, capture_id: int) -> list[dict]:
-    result = []
-    profile = (LiveObservation.objects.filter(source="profile", scope_key="profile", status="published")
-               .select_related("cycle").order_by("-cycle__reset_day", "-published_at").first())
-    if profile is not None:
-        public = LiveActivity.objects.filter(observation__source="milestones",
-                                             observation__scope_key="public",
-                                             observation__status="published",
-                                             observation__cycle__reset_day=profile.cycle.reset_day)
-        public_hashes = {row.activity_hash: row.milestone_hash or row.activity_hash for row in public}
-        public_activity_hashes = set(public_hashes)
-        grouped = {}
-        for activity in LiveActivity.objects.filter(observation=profile).exclude(activity_hash=""):
-            if (not isinstance(activity.data, dict) or
-                    not activity_reward_is_public(activity.data, activity.activity_hash,
-                                                  public_activity_hashes, item_hash)):
-                continue
-            key = activity.activity_hash
-            if key not in grouped:
-                art = _manifest_label(store, profile.manifest_capture_id, locale,
-                                      "DestinyActivityDefinition", key)
-                grouped[key] = {"type": "observed_activity_reward", "activity_hash": key,
-                                "name": art["name"],
-                                "url": (f"/activities/{public_hashes[key]}?day={profile.cycle.reset_day.isoformat()}"
-                                        if key in public_hashes else ""),
-                                "class_variants": [], "observed_at": profile.published_at.isoformat(),
-                                "reset_day": profile.cycle.reset_day.isoformat(),
-                                "manifest_capture_id": profile.manifest_capture_id}
-            if activity.class_type in (0, 1, 2) and activity.class_type not in grouped[key]["class_variants"]:
-                grouped[key]["class_variants"].append(activity.class_type)
-        result.extend(grouped.values())
-    for table in ("DestinyActivityDefinition", "DestinyMilestoneDefinition"):
-        rows = store.connection.execute(
-            """SELECT p.key, r.body FROM presence p JOIN revision r ON r.id=p.revision_id
-               WHERE p.locale=%s AND p.type=%s
-                 AND p.from_capture<=%s AND (p.until_capture IS NULL OR p.until_capture>%s)
-                 AND jsonb_path_exists(r.body->'rewards', '$.**.itemHash ? (@ == $wanted)',
-                                       jsonb_build_object('wanted', %s::bigint))""",
-            (locale, table, capture_id, capture_id, int(item_hash)),
-        ).fetchall()
-        for row in rows:
-            if not direct_reward_item(row["body"].get("rewards"), item_hash):
-                continue
-            name = (row["body"].get("displayProperties") or {}).get("name") or row["key"]
-            result.append({"type": "manifest_activity_reward", "activity_hash": row["key"],
-                           "name": name, "url": "", "manifest_capture_id": capture_id})
-    return result
+def _activity_candidates(rewards: list[dict], label) -> list[dict]:
+    grouped = {}
+    for row in rewards:
+        key, day = row["activity_hash"], row["reset_day"].isoformat()
+        if key not in grouped:
+            grouped[key] = {"type": "observed_activity_reward", "activity_hash": key,
+                            "name": label(row["manifest_capture_id"], "DestinyActivityDefinition", key)["name"],
+                            "url": f"/activities/{row['page']}?day={day}", "class_variants": [],
+                            "observed_at": row["published_at"].isoformat(), "reset_day": day,
+                            "manifest_capture_id": row["manifest_capture_id"]}
+        if row["class_type"] in (0, 1, 2) and row["class_type"] not in grouped[key]["class_variants"]:
+            grouped[key]["class_variants"].append(row["class_type"])
+    return list(grouped.values())
+
+
+def _manifest_mentions(store, item_hash: str, locale: str, capture_id: int) -> tuple[list[dict], list[dict]]:
+    vendors, activities = [], []
+    for row in store.connection.execute(
+            MANIFEST_MENTIONS, {"item": item_hash, "locale": locale, "capture": capture_id}).fetchall():
+        key, name = row["key"], row["name"] or row["key"]
+        if row["type"] == "DestinyVendorDefinition":
+            vendors.append({"vendor_hash": key, "name": name, "url": f"/vendors/{key}" if row["observed"] else "",
+                            "manifest_capture_id": capture_id})
+        else:
+            activities.append({"type": "manifest_activity_reward", "activity_hash": key, "name": name, "url": "",
+                               "manifest_capture_id": capture_id})
+    return vendors, activities
 
 
 def item_sources(store, hash: str, locale: str, capture_id: int, now: datetime,
                  collectible_source: str = "") -> list[dict]:
-    return project_item_sources(_sale_candidates(store, hash, locale, now),
-                                _catalog_candidates(store, hash, locale, capture_id),
-                                _activity_candidates(store, hash, locale, capture_id),
-                                collectible_source, reset_day(now))
+    sales, rewards = _observed_sales(store, hash, now), _observed_rewards(store, hash)
+    catalogs, possible = _manifest_mentions(store, hash, locale, capture_id)
+    definitions = Definitions(store)
+
+    def label(observed_capture_id, table, key):
+        return _manifest_label(definitions, observed_capture_id, locale, table, key)
+
+    return definitions.resolve(lambda: project_item_sources(
+        _sale_candidates(sales, label), catalogs, _activity_candidates(rewards, label) + possible,
+        collectible_source, reset_day(now)))

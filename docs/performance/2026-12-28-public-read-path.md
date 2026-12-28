@@ -1,0 +1,65 @@
+# Lectura pública: antes y después · 2026-12-28
+
+Medidas de [ADR-0023](../adr/0023-public-read-path.md). «Antes» es el código de `ef9b1d9`; «después», esta rama.
+
+## Método
+
+Réplica local con PostgreSQL 17: 96 días de observaciones reales (65.580 inventarios de vendedor, 828.053 ventas) y tres capturas reales del Manifest en `es` y `en`. Los dos códigos se midieron en el mismo equipo, uno detrás de otro y con la base en caliente.
+
+Las rutas se midieron en un solo proceso. La columna «después» es la mediana de 7 repeticiones con las definiciones ya recordadas; «primera visita» es la primera lectura de esa página en el proceso.
+
+## Por ruta
+
+| Ruta | Consultas antes → después | Antes | Después | Primera visita |
+| --- | ---: | ---: | ---: | ---: |
+| Portada | 158 → 9 | 261 ms | 48 ms | 863 ms |
+| Actividades | 102 → 5 | 135 ms | 18 ms | 17 ms |
+| Agenda | 9 → 9 | 64 ms | 48 ms | 52 ms |
+| Calendario de diciembre | 352 → 6 | 312 ms | 20 ms | 34 ms |
+| Vendedores, página 9 | 207 → 7 | 295 ms | 34 ms | 57 ms |
+| Vendedor con muchas ofertas (Tess Everis) | 12 → 8 | 183 ms | 52 ms | 163 ms |
+| Historial de ese vendedor | 10 → 8 | 1.962 ms | 83 ms | 105 ms |
+| Xûr | 12 → 8 | 54 ms | 17 ms | 19 ms |
+| Historial de Xûr | 10 → 8 | 164 ms | 34 ms | 35 ms |
+| Búsqueda «casco» | 33 → 4 | 60 ms | 6 ms | 86 ms |
+| Cambios de una actualización | 5 → 4 | 126 ms | 81 ms | 376 ms |
+| Catálogo de armas | 4 → 4 | 48 ms | 29 ms | 32 ms |
+| Arma (Conejo de Jade) | 47 → 11 | 634 ms | 67 ms | 336 ms |
+| Casco (Corazacráneos Infranqueable) | 45 → 11 | 402 ms | 32 ms | 40 ms |
+| Moneda extraña | 12 → 7 | 228 ms | 29 ms | 93 ms |
+| Reconfigurar estilo, la peor ficha encontrada | 7.825 → 9 | 18.700 ms | 22 ms | 693 ms |
+| Comparar un arma entre dos capturas | 8 → 8 | 1.258 ms | 117 ms | 229 ms |
+| Historia de un arma | 6 → 6 | 64 ms | 26 ms | 79 ms |
+| Sitemap de vendedores | 13 → 2 | 44 ms | 11 ms | 12 ms |
+
+La primera visita de la portada incluye el arranque del proceso. Ninguna página de las pruebas pasa de 14 consultas.
+
+## Con varias peticiones a la vez
+
+Gunicorn con los dos procesos de `compose.yaml`. El portal y PostgreSQL comparten 2 CPU, y el cliente usa otras. Mezcla de fichas de objeto y de vendedor, historiales y directorios, casi siempre distintos.
+
+| Ensayo | Antes | Después |
+| --- | --- | --- |
+| 30 a la vez, recién arrancado | 4,5 s hasta servirlas todas | 1,2 s |
+| 30 a la vez, en marcha | 3,0 s | 0,5–0,9 s |
+| 20 por segundo durante 25 s | sin medir: en la ráfaga sirvió 10 por segundo | p95 0,16 s; 0,56 s mientras se llena la memoria |
+| 20 a la vez con otros 6 procesos ocupando las mismas 2 CPU | 33 de 40 pasan de 5 s | 0 de 60 pasan de 5 s; la última tarda entre 1,9 y 4,6 s |
+
+En 1.072 peticiones seguidas, el p95 de cada ruta quedó por debajo de 400 ms: 172 ms en objetos, 56 ms en vendedores y 96 ms en historiales. En las 501 primeras tras arrancar, el de objetos fue de 478 ms.
+
+## Las respuestas no cambian
+
+Se compararon 338 rutas reales con las del código anterior y las 338 dieron el mismo contenido. Para poder comparar se fijó en el código anterior el orden de las listas, que no estaba definido, y las fuentes de cada objeto se compararon sin tener en cuenta su orden. Las ventas reconstruidas desde `LiveInventoryVersion` coinciden con las 828.053 de `LiveSale`.
+
+## Costes
+
+- **Índices:** 1,4 MB, 0,2 MB y 0,9 MB. Crearlos en la réplica tardó unos 4 s.
+- **Importación:** los dos índices de `revision` añaden 0,6 s a una importación completa de `es` y `en`. Los demás idiomas no entran en ellos.
+- **Memoria:** unos 26 MB por proceso con 14.000 definiciones recordadas y unos 55 MB con el máximo de 30.000.
+
+## Límites
+
+- La réplica solo tiene dos idiomas. En producción las tablas del Manifest son mayores y las lecturas en frío, más lentas.
+- El ensayo de CPU escasa imita el primer minuto de cada hora, pero no lo reproduce. El objetivo de 1 s en ese minuto solo se puede comprobar en producción.
+- Falta la medida posterior al despliegue. Se hará con `scripts/latency_report.py`, que lee el registro de tiempos del portal. Ese registro no incluye la espera hasta que un proceso queda libre.
+- No se midieron las descargas de `/api/public/exports/`, que sirve el mismo portal.

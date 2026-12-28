@@ -8,9 +8,12 @@ from django.test.utils import CaptureQueriesContext
 from manifest_manager.store import Store
 
 from admin_portal.operations.catalog import _database_url
-from admin_portal.operations.models import LiveCycle, LiveObservation, LiveSale, LiveVendor
+from admin_portal.operations.models import LiveCycle, LiveObservation, LiveVendor, Sale
+from admin_portal.operations.public_home import _vendors_with_sales
 from admin_portal.operations.public_vendor import build_public_vendor
 from admin_portal.operations.public_vendor_history import build_public_vendor_history
+
+from .helpers import inventory
 
 
 class PublicVendorDatabaseTests(TestCase):
@@ -26,10 +29,8 @@ class PublicVendorDatabaseTests(TestCase):
         row = LiveObservation.objects.create(cycle=cycle, source='vendors', scope_key='public',
                                              status='published', published_at=when,
                                              manifest_capture_id=None)
-        vendor = LiveVendor.objects.create(observation=row, vendor_hash='12', enabled=True)
-        LiveSale.objects.bulk_create([LiveSale(vendor=vendor, vendor_item_index=i,
-                                               vendor_sale_index=i, item_hash=str(100 + i),
-                                               quantity=1, costs=[]) for i in range(sale_count)])
+        LiveVendor.objects.create(observation=row, vendor_hash='12', enabled=True, inventory_version=inventory(
+            [Sale(i, i, str(100 + i), 1, []) for i in range(sale_count)]))
         return cycle
 
     def test_history_pages_days_and_exact_day(self):
@@ -44,6 +45,16 @@ class PublicVendorDatabaseTests(TestCase):
         self.assertEqual(first['results'][0]['reset_day'], '2026-09-25')
         self.assertEqual(build_public_vendor('12', now, 'es', date(2026, 9, 25))['sales'], [])
         self.assertIsNone(build_public_vendor('12', now, 'es', date(2026, 9, 26)))
+
+    def test_only_enabled_vendors_that_sell_something_are_listed(self):
+        cycle = LiveCycle.objects.create(reset_day=date(2026, 9, 25))
+        row = LiveObservation.objects.create(cycle=cycle, source='vendors', scope_key='public', status='published')
+        sale = Sale(0, 0, '1', None, [])
+        for vendor_hash, enabled, version in (('1', True, inventory([sale])), ('2', True, inventory([])),
+                                              ('3', False, inventory([sale])), ('4', True, None)):
+            LiveVendor.objects.create(observation=row, vendor_hash=vendor_hash, enabled=enabled,
+                                      inventory_version=version)
+        self.assertEqual([vendor.vendor_hash for vendor in _vendors_with_sales([row])], ['1'])
 
     def test_other_source_does_not_add_history_day(self):
         cycle = LiveCycle.objects.create(reset_day=date(2026, 9, 25))
@@ -64,10 +75,8 @@ class PublicVendorDatabaseTests(TestCase):
         now = datetime(2026, 9, 26, tzinfo=timezone.utc)
         with CaptureQueriesContext(connection) as small:
             build_public_vendor('12', now, 'es')
-        vendor = LiveVendor.objects.get(vendor_hash='12')
-        LiveSale.objects.bulk_create([LiveSale(vendor=vendor, vendor_item_index=i,
-                                               vendor_sale_index=i, item_hash=str(100 + i), costs=[])
-                                      for i in range(1, 100)])
+        LiveVendor.objects.filter(vendor_hash='12').update(inventory_version=inventory(
+            [Sale(i, i, str(100 + i), 1, []) for i in range(100)]))
         with CaptureQueriesContext(connection) as large:
             result = build_public_vendor('12', now, 'es')
         self.assertEqual(len(result['sales']), 100)

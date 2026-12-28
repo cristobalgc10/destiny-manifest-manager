@@ -5,22 +5,13 @@ from __future__ import annotations
 from datetime import date, datetime
 
 
-from .public_db import public_store
-from .models import LiveObservation, LiveVendor
-from .public_home import _latest_observations, _manifest_label, project_public_home
+from .models import LiveObservation
+from .public_home import _latest_observations, _load_rows, _project_loaded, _vendors_with_sales
 
 
-def _project(rows, now, locale, sale_limit=8, row_limit=24):
-    with public_store() as store:
-        labels = {}
-
-        def label(capture_id, language, table, key):
-            cache_key = (capture_id, language, table, str(key))
-            if cache_key not in labels:
-                labels[cache_key] = _manifest_label(store, *cache_key)
-            return labels[cache_key]
-
-        return project_public_home(rows, now, locale, label, sale_limit=sale_limit, row_limit=row_limit)
+def _project(rows, now, locale, vendor_hashes=(), activities=True, sale_limit=8):
+    _load_rows(rows, vendor_hashes, activities)
+    return _project_loaded(rows, now, locale, sale_limit=sale_limit, row_limit=None)
 
 
 def build_public_detail(kind: str, hash: str, now: datetime, locale: str, day: date | None = None) -> dict | None:
@@ -33,26 +24,22 @@ def build_public_detail(kind: str, hash: str, now: datetime, locale: str, day: d
             if observation is not None:
                 rows.append(observation)
     else:
-        rows = _latest_observations(vendor_hashes={hash} if kind == "vendors" else set())
-    projected = _project(rows, now, locale, sale_limit=None, row_limit=None)
+        rows = _latest_observations()
+    projected = _project(rows, now, locale, {hash} if kind == "vendors" else (), sale_limit=None)
     found = next((row for row in projected[kind] if row["hash"] == hash), None)
     return {"schema_version": 1, **found} if found else None
 
 
 def build_public_directory(kind: str, page: int, now: datetime, locale: str) -> dict:
     page_size = 12
-    rows = _latest_observations(vendor_hashes=set())
+    rows = _latest_observations()
     if kind == "activities":
-        projected = _project(rows, now, locale, row_limit=None)
-        items = projected["activities"]
+        items = _project(rows, now, locale)["activities"]
         return {"schema_version": 1, "page": page, "total": len(items),
                 "results": items[(page - 1) * page_size:page * page_size]}
-    hashes = list(LiveVendor.objects.filter(observation__in=rows, observation__status="published",
-                                            enabled=True, sales__isnull=False)
-                  .order_by("vendor_hash").values_list("vendor_hash", flat=True).distinct())
+    hashes = list(_vendors_with_sales(rows).order_by("vendor_hash").values_list("vendor_hash", flat=True).distinct())
     selected = hashes[(page - 1) * page_size:page * page_size]
-    projected = _project(_latest_observations(vendor_hashes=selected), now, locale,
-                         sale_limit=4, row_limit=None) if selected else {"vendors": []}
-    by_hash = {row["hash"]: row for row in projected["vendors"]}
+    vendors = _project(rows, now, locale, selected, activities=False, sale_limit=4)["vendors"] if selected else []
+    by_hash = {row["hash"]: row for row in vendors}
     return {"schema_version": 1, "page": page, "total": len(hashes),
             "results": [by_hash[key] for key in selected if key in by_hash]}

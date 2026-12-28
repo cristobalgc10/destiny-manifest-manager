@@ -41,7 +41,7 @@ class LoadDevFixturesTests(TransactionTestCase):
             self.assertEqual({row.source for row in published}, {"milestones", "vendors"})
             self.assertEqual(published.get(source="milestones").freshness, "confirmed_current")
             self.assertEqual(LiveObservation.objects.count(), 2)
-            self.assertEqual(LiveVendor.objects.get().sales.count(), 19)
+            self.assertEqual(len(LiveVendor.objects.get().sales), 19)
             self.assertTrue(list((Path(directory) / "live-originals").rglob("*.json.gz")))
 
     def test_refuses_a_database_with_a_real_capture(self):

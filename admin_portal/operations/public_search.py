@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 from .public_db import public_store, reject_control_chars
+from .public_definitions import Definitions
 from .public_home import _manifest_label
 
 
@@ -46,10 +47,12 @@ def search_public_definitions(locale: str, query: str, kind: str = "") -> dict:
             (locale, locale, capture_id, capture_id, list(TABLES), table, table,
              query, f"%{escaped}%", query, query, f"{escaped}%"),
         ).fetchall()
+        definitions = Definitions(store)
+        definitions.load((locale, row["type"], row["key"], capture_id) for row in rows)
         results = []
         for row in rows:
             public_kind, segment = TABLES[row["type"]]
-            art = _manifest_label(store, capture_id, locale, row["type"], row["key"])
+            art = _manifest_label(definitions, capture_id, locale, row["type"], row["key"])
             results.append({"kind": public_kind, "hash": row["key"], "name": row["name"],
                             "icon": art["icon"], "url": f"/{segment}/{row['key']}"})
     return {"schema_version": 1, "capture_id": capture_id, "results": results}

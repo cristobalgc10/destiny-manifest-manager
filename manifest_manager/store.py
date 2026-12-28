@@ -14,7 +14,15 @@ from .source import validate_locale
 from .version import processor_version
 
 
-SCHEMA_SQL = """
+# The items that a vendor definition lists and that an activity or milestone rewards, as text[]. The two indexes
+# below answer them without reading any body, so the public item page must use these same expressions (ADR-0023).
+# Only numbers: an unexpected value must never stop a publication because it does not fit in an index.
+VENDOR_ITEMS = """string_to_array(translate(jsonb_path_query_array(
+    body, '$.itemList[*].itemHash ? (@.type() == "number")')::text, '[] ', ''), ',')"""
+REWARD_ITEMS = """string_to_array(translate(jsonb_path_query_array(
+    body->'rewards', '$.**.rewardItems[*].itemHash ? (@.type() == "number")')::text, '[] ', ''), ',')"""
+
+SCHEMA_SQL = f"""
 CREATE TABLE IF NOT EXISTS import_run (
     id uuid PRIMARY KEY, version text NOT NULL, started_at timestamptz NOT NULL DEFAULT now(),
     finished_at timestamptz, status text NOT NULL, error text
@@ -84,6 +92,15 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_attribute
                    WHERE attrelid = 'capture'::regclass AND attname = 'processor_version' AND NOT attisdropped) THEN
         ALTER TABLE capture ADD COLUMN IF NOT EXISTS processor_version text;
+    END IF;
+    -- CREATE INDEX IF NOT EXISTS would also wait for the publication that is filling revision.
+    IF to_regclass('revision_vendor_items') IS NULL THEN
+        CREATE INDEX IF NOT EXISTS revision_vendor_items ON revision USING gin (({VENDOR_ITEMS}))
+            WHERE type = 'DestinyVendorDefinition' AND locale IN ('es', 'en');
+    END IF;
+    IF to_regclass('revision_reward_items') IS NULL THEN
+        CREATE INDEX IF NOT EXISTS revision_reward_items ON revision USING gin (({REWARD_ITEMS}))
+            WHERE type IN ('DestinyActivityDefinition', 'DestinyMilestoneDefinition') AND locale IN ('es', 'en');
     END IF;
 END
 $$;

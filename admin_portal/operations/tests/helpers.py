@@ -7,6 +7,16 @@ def reset_manifest_store(store):
     store.connection.commit()
 
 
+def inventory(sales):
+    """Store the offers of a vendor the way the daily capture does."""
+    import uuid
+
+    from admin_portal.operations.models import LiveInventoryVersion
+
+    return LiveInventoryVersion.objects.create(digest=uuid.uuid4().hex, processor_version=1,
+                                               entries=[sale._asdict() for sale in sales])
+
+
 def login_verified(client, user):
     """Log in like the real flow: password step done and the TOTP step verified.
 
